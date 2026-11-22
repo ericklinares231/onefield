@@ -48,6 +48,7 @@ added, moved or removed.
 | File | What it adds |
 |---|---|
 | `20261122000001_firms_profiles_memberships.sql` | Firms, people (profiles) and memberships (who belongs to which firm, as admin, reviewer or tech), with security rules so each firm only sees its own data. |
+| `20261122000002_lock_rls_auto_enable.sql` | Stops Supabase's built-in "turn on security for new tables" helper from being called through the API (flagged by the Security Advisor). |
 
 ## Tests (`tests/`)
 
