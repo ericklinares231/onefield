@@ -3,7 +3,7 @@ import styles from "./login.module.css";
 
 const ERRORS: Record<string, string> = {
   email: "Enter a valid email address.",
-  rate: "Too many sign-in emails were sent. Wait a minute and try again.",
+  rate: "The sign-in email limit has been reached for now. Try again later; it can take up to an hour.",
   send: "The sign-in email could not be sent. Try again in a moment.",
   link: "That sign-in link has expired or was already used. Request a new one.",
 };
