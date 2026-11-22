@@ -3,6 +3,7 @@
 import type { JobType, MaterialCategory } from "@/lib/checks/job-setup";
 import type { Role } from "@/lib/db/memberships";
 import type { JobStatus } from "@/lib/db/jobs";
+import type { DocumentKind } from "@/lib/db/documents";
 import type { MaterialSource, MaterialUnit } from "@/lib/db/materials";
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -36,7 +37,15 @@ export const UNIT_LABEL: Record<MaterialUnit, string> = {
 
 export const SOURCE_LABEL: Record<MaterialSource, string> = {
   inspection_report: "Inspection report",
+  work_plan: "Work plan",
+  other_document: "Document",
   tech_entered: "Entered by tech",
+};
+
+export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {
+  inspection_report: "Inspection report",
+  work_plan: "Contractor work plan",
+  other: "Document",
 };
 
 /** Where a tech's on-site scope came from (stored as the row's source detail). */

@@ -22,6 +22,8 @@ changes in plain language, keep steps small, and say what to test after each cha
 - `lib/calc/`: every calculation (minutes, volume, f/cc, dew point). Pure functions.
 - `lib/checks/`: every data check (duplicate IDs, missing photos, lab totals).
 - `lib/db/`: all reading and saving of data. Screens never query the database directly.
+- `lib/extract/`: reading job details and material lists out of uploaded documents with
+  code (text layer or OCR). Copies what is printed; never guesses.
 - `lib/ai/`: report drafting prompts and calls.
 - `supabase/migrations/`: database changes, one file per change.
 - `tests/`: mirrors the folders above.

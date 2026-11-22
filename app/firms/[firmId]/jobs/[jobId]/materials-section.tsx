@@ -3,8 +3,10 @@ import styles from "@/components/ui.module.css";
 import type { Material } from "@/lib/db/materials";
 
 type Props = {
+  firmId: string;
   materials: Material[];
   isOffice: boolean;
+  workAreaAction: (formData: FormData) => Promise<void>;
   addAction: (formData: FormData) => Promise<void>;
   confirmAction: (formData: FormData) => Promise<void>;
   deleteAction: (formData: FormData) => Promise<void>;
@@ -15,7 +17,20 @@ function quantityText(m: Material): string {
   return `${m.quantity.toLocaleString("en-US")} ${UNIT_LABEL[m.unit]}`;
 }
 
-export function MaterialsSection({ materials, isOffice, addAction, confirmAction, deleteAction }: Props) {
+function sourceText(m: Material): string {
+  if (m.extractedBy === "code") return `Read by the app from ${SOURCE_LABEL[m.source].toLowerCase()}`;
+  return SOURCE_LABEL[m.source];
+}
+
+export function MaterialsSection({
+  firmId,
+  materials,
+  isOffice,
+  workAreaAction,
+  addAction,
+  confirmAction,
+  deleteAction,
+}: Props) {
   return (
     <section className={styles.card}>
       <h2 className={styles.h2}>Material list</h2>
@@ -42,16 +57,51 @@ export function MaterialsSection({ materials, isOffice, addAction, confirmAction
             <tbody>
               {materials.map((m) => (
                 <tr key={m.id}>
-                  <td>{m.workArea}</td>
+                  <td>
+                    {m.workArea ??
+                      (isOffice ? (
+                        <form action={workAreaAction} className={styles.inline}>
+                          <input type="hidden" name="materialId" value={m.id} />
+                          <label htmlFor={`wa-${m.id}`} className={styles.srOnly}>
+                            Work area
+                          </label>
+                          <input
+                            id={`wa-${m.id}`}
+                            name="workArea"
+                            required
+                            placeholder="Work area"
+                            className={styles.small}
+                            style={{ minWidth: 0, width: 110 }}
+                          />
+                          <button type="submit" className={styles.secondary}>
+                            Save
+                          </button>
+                        </form>
+                      ) : (
+                        <span className={styles.muted}>Not set</span>
+                      ))}
+                  </td>
                   <td>
                     <strong>{m.material}</strong>
                     {m.asbestosContent && <div className={styles.muted}>{m.asbestosContent}</div>}
                     {m.locations && <div className={styles.muted}>{m.locations}</div>}
+                    {m.condition && <div className={styles.muted}>Condition: {m.condition}</div>}
                   </td>
                   <td>{m.category ? CATEGORY_LABEL[m.category] : "—"}</td>
                   <td>{quantityText(m)}</td>
                   <td>
-                    {SOURCE_LABEL[m.source]}
+                    {sourceText(m)}
+                    {m.documentId && m.sourcePage !== null && (
+                      <div>
+                        <a
+                          href={`/firms/${firmId}/documents/${m.documentId}?page=${m.sourcePage}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Page {m.sourcePage} ↗
+                        </a>
+                      </div>
+                    )}
                     {m.sourceDetail && <div className={styles.muted}>{m.sourceDetail}</div>}
                   </td>
                   <td>
@@ -61,7 +111,12 @@ export function MaterialsSection({ materials, isOffice, addAction, confirmAction
                       <div className={styles.controls}>
                         <form action={confirmAction}>
                           <input type="hidden" name="materialId" value={m.id} />
-                          <button type="submit" className={styles.secondary}>
+                          <button
+                            type="submit"
+                            disabled={m.workArea === null}
+                            title={m.workArea === null ? "Add a work area first" : undefined}
+                            className={styles.secondary}
+                          >
                             Confirm
                           </button>
                         </form>

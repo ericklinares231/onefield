@@ -5,6 +5,7 @@ import styles from "@/components/ui.module.css";
 import { checkJobSetup } from "@/lib/checks/job-setup";
 import { listAssignments } from "@/lib/db/job-people";
 import { getJob } from "@/lib/db/jobs";
+import { listJobDocuments } from "@/lib/db/documents";
 import { listMaterials } from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
@@ -16,13 +17,22 @@ import {
   confirmMaterialAction,
   deleteMaterialAction,
   saveNotices,
+  setWorkAreaAction,
   unassignTech,
 } from "./actions";
+import { DocumentsSection } from "./documents-section";
 import { MaterialsSection } from "./materials-section";
 import { NoticesSection, StatusControl, TechsSection } from "./office-sections";
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   created: { text: "Job created. Assign a tech and add the material list.", ok: true },
+  "created-from-document": {
+    text: "Job created from the document. Give each row a work area, then confirm it against its page.",
+    ok: true,
+  },
+  "work-area-saved": { text: "Work area saved.", ok: true },
+  "work-area-missing": { text: "Type a work area first.", ok: false },
+  "needs-work-area": { text: "Give that row a work area before confirming it.", ok: false },
   "notices-saved": { text: "Notifications saved.", ok: true },
   "status-saved": { text: "Job status updated.", ok: true },
   assigned: { text: "Tech assigned. They'll see this job on their home screen.", ok: true },
@@ -49,10 +59,11 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
   const job = await getJob(firmId, jobId);
   if (!job) notFound();
 
-  const [materials, assigned, team] = await Promise.all([
+  const [materials, assigned, team, documents] = await Promise.all([
     listMaterials(firmId, jobId),
     listAssignments(firmId, jobId),
     isOffice ? getTeam(firmId) : Promise.resolve(null),
+    listJobDocuments(firmId, jobId),
   ]);
 
   const flags = checkJobSetup({
@@ -116,9 +127,13 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
         />
       )}
 
+      <DocumentsSection firmId={firmId} documents={documents} />
+
       <MaterialsSection
+        firmId={firmId}
         materials={materials}
         isOffice={isOffice}
+        workAreaAction={bind(setWorkAreaAction)}
         addAction={bind(addMaterialAction)}
         confirmAction={bind(confirmMaterialAction)}
         deleteAction={bind(deleteMaterialAction)}

@@ -3,11 +3,13 @@ import type { MaterialCategory } from "@/lib/checks/job-setup";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type MaterialUnit = "SF" | "LF" | "each";
-export type MaterialSource = "inspection_report" | "tech_entered";
+export type MaterialSource = "inspection_report" | "work_plan" | "other_document" | "tech_entered";
+const SOURCES: MaterialSource[] = ["inspection_report", "work_plan", "other_document", "tech_entered"];
 
 export type Material = {
   id: string;
-  workArea: string;
+  /** Can be blank on a row read from a document; required before confirming. */
+  workArea: string | null;
   material: string;
   asbestosContent: string | null;
   category: MaterialCategory | null;
@@ -16,10 +18,27 @@ export type Material = {
   unit: MaterialUnit | null;
   source: MaterialSource;
   sourceDetail: string | null;
+  condition: string | null;
+  /** The document and page this row was read from, if any. */
+  documentId: string | null;
+  sourcePage: number | null;
+  /** "code" = exactly as the app's rules read it from the document. */
+  extractedBy: "code" | "ai" | null;
   confirmed: boolean;
 };
 
-export type NewMaterial = Omit<Material, "id" | "confirmed">;
+/** A row typed in on the job page (office or tech). */
+export type NewMaterial = {
+  workArea: string;
+  material: string;
+  asbestosContent: string | null;
+  category: MaterialCategory | null;
+  locations: string | null;
+  quantity: number | null;
+  unit: MaterialUnit | null;
+  source: "inspection_report" | "tech_entered";
+  sourceDetail: string | null;
+};
 
 const CATEGORIES = ["friable", "category_1", "category_2"] as const;
 const UNITS = ["SF", "LF", "each"] as const;
@@ -38,11 +57,11 @@ export async function listMaterials(firmId: string, jobId: string): Promise<Mate
   const { data, error } = await supabase
     .from("job_materials")
     .select(
-      "id, work_area, material, asbestos_content, category, locations, quantity, unit, source, source_detail, confirmed_at",
+      "id, work_area, material, asbestos_content, category, locations, quantity, unit, source, source_detail, condition, document_id, source_page, extracted_by, confirmed_at",
     )
     .eq("firm_id", firmId)
     .eq("job_id", jobId)
-    .order("work_area")
+    .order("work_area", { nullsFirst: true })
     .order("created_at");
   if (error) {
     throw new Error(`Could not load the material list: ${error.message}`);
@@ -54,8 +73,11 @@ export async function listMaterials(firmId: string, jobId: string): Promise<Mate
     if (row.unit !== null && !isUnit(row.unit)) {
       throw new Error(`Material ${row.id} has an unknown unit`);
     }
-    if (row.source !== "inspection_report" && row.source !== "tech_entered") {
+    if (!(SOURCES as string[]).includes(row.source)) {
       throw new Error(`Material ${row.id} has an unknown source`);
+    }
+    if (row.extracted_by !== null && row.extracted_by !== "code" && row.extracted_by !== "ai") {
+      throw new Error(`Material ${row.id} has an unknown reader`);
     }
     return {
       id: row.id,
@@ -66,8 +88,12 @@ export async function listMaterials(firmId: string, jobId: string): Promise<Mate
       locations: row.locations,
       quantity: row.quantity === null ? null : Number(row.quantity),
       unit: row.unit,
-      source: row.source,
+      source: row.source as MaterialSource,
       sourceDetail: row.source_detail,
+      condition: row.condition,
+      documentId: row.document_id,
+      sourcePage: row.source_page,
+      extractedBy: row.extracted_by,
       confirmed: row.confirmed_at !== null,
     };
   });
@@ -93,12 +119,15 @@ export async function addMaterial(firmId: string, jobId: string, m: NewMaterial)
   }
 }
 
-/** Marks a row as checked by the signed-in reviewer. */
+/**
+ * Marks a row as checked by the signed-in reviewer. A row needs a work area
+ * before it can be confirmed.
+ */
 export async function confirmMaterial(
   firmId: string,
   materialId: string,
   reviewerId: string,
-): Promise<void> {
+): Promise<"confirmed" | "needs-work-area"> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("job_materials")
@@ -106,13 +135,35 @@ export async function confirmMaterial(
     .eq("firm_id", firmId)
     .eq("id", materialId)
     .is("confirmed_at", null)
+    .not("work_area", "is", null)
     .select("id");
   if (error) {
     throw new Error(`Could not confirm the material: ${error.message}`);
   }
-  if (data.length !== 1) {
-    throw new Error("That material row was not found or is already confirmed");
-  }
+  if (data.length === 1) return "confirmed";
+  const { data: row, error: readError } = await supabase
+    .from("job_materials")
+    .select("work_area, confirmed_at")
+    .eq("firm_id", firmId)
+    .eq("id", materialId)
+    .maybeSingle();
+  if (readError) throw new Error(`Could not check the material: ${readError.message}`);
+  if (row && row.confirmed_at === null && row.work_area === null) return "needs-work-area";
+  throw new Error("That material row was not found or is already confirmed");
+}
+
+/** Sets the work area of a row that isn't confirmed yet. */
+export async function setMaterialWorkArea(firmId: string, materialId: string, workArea: string): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("job_materials")
+    .update({ work_area: workArea })
+    .eq("firm_id", firmId)
+    .eq("id", materialId)
+    .is("confirmed_at", null)
+    .select("id");
+  if (error) throw new Error(`Could not save the work area: ${error.message}`);
+  if (data.length !== 1) throw new Error("That material row was not found or is already confirmed");
 }
 
 /** Deletes a row that hasn't been confirmed yet (a mistake on entry). */

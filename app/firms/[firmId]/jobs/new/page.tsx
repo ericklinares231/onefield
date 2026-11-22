@@ -1,16 +1,11 @@
 import Link from "next/link";
 import { JOB_TYPE_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
+import { NEW_JOB_PROBLEM_TEXT } from "@/lib/checks/new-job";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { createJobAction } from "./actions";
 
-const ERRORS: Record<string, string> = {
-  type: "Choose the type of job.",
-  client: "Enter the client's name.",
-  address: "Enter the job address.",
-  state: "Enter the state as two letters, e.g. VA.",
-};
 
 export default async function NewJobPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/new">) {
   const { firmId } = await params;
@@ -18,6 +13,9 @@ export default async function NewJobPage({ params, searchParams }: PageProps<"/f
   const user = await requireUser();
   const firm = await requireFirmRole(user.id, firmId, ["admin", "reviewer"]);
   const errorKey = typeof query.error === "string" ? query.error : undefined;
+  const error = errorKey && errorKey in NEW_JOB_PROBLEM_TEXT
+    ? NEW_JOB_PROBLEM_TEXT[errorKey as keyof typeof NEW_JOB_PROBLEM_TEXT]
+    : null;
   const create = createJobAction.bind(null, firmId);
 
   return (
@@ -30,11 +28,23 @@ export default async function NewJobPage({ params, searchParams }: PageProps<"/f
         <h1 className={styles.title}>New job</h1>
       </header>
 
-      {errorKey && ERRORS[errorKey] && (
+      {error && (
         <p role="alert" className={styles.warn}>
-          {ERRORS[errorKey]}
+          {error}
         </p>
       )}
+
+      <section className={`${styles.card} ${styles.stack}`}>
+        <h2 className={styles.h2}>Have the inspection report or work plan?</h2>
+        <p className={styles.muted}>
+          Upload the PDF and OneField fills in the job and its material list for you to check.
+        </p>
+        <Link href={`/firms/${firmId}/jobs/new/document`} className={styles.linkButton}>
+          Start from a document
+        </Link>
+      </section>
+
+      <h2 className={styles.h2}>Or type it in</h2>
 
       <form action={create} className={`${styles.card} ${styles.stack}`}>
         <div className={styles.field}>

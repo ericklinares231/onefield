@@ -25,8 +25,11 @@ added, moved or removed.
 | `app/login/` | `/login` | Enter your email and get a one-time sign-in link. |
 | `app/auth/confirm/` | `/auth/confirm` | Where every emailed sign-in link lands, on any device; signs you in and accepts waiting invitations. |
 | `app/firms/[firmId]/jobs/` | `/firms/…/jobs` | A firm's jobs (office sees all; techs see theirs). |
-| `app/firms/[firmId]/jobs/new/` | `/firms/…/jobs/new` | Create a job (admins and reviewers). |
-| `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, material list, notifications and status. Techs can add material rows from the site. |
+| `app/firms/[firmId]/jobs/new/` | `/firms/…/jobs/new` | Create a job by typing it in (admins and reviewers), or go to "Start from a document". |
+| `app/firms/[firmId]/jobs/new/document/` | `/firms/…/jobs/new/document` | Upload an inspection report or work plan (PDF). The browser uploads it to the firm's private folder, then the server reads every page. |
+| `app/firms/[firmId]/jobs/new/document/[documentId]/` | `/firms/…/jobs/new/document/…` | Check what was read (job details and one row per material quantity, each with its page), fix anything, then Create job. |
+| `app/firms/[firmId]/documents/[documentId]/` | `/firms/…/documents/…?page=2` | Opens a document (checks who's asking, then a link that works for 10 minutes). |
+| `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, documents, material list (with "page 2" links and a work-area box for rows read from a document), notifications and status. Techs can add material rows from the site. |
 | `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
 | `app/auth/signout/` | `/auth/signout` | Signs you out. |
 
@@ -38,20 +41,31 @@ added, moved or removed.
 | `lib/calc/time.ts` | Minutes between two clock times (11:10 to 12:36 = 86). |
 | `lib/calc/hours.ts` | Total hours on site for the daily report (to − from − lunch). |
 | `lib/calc/volume.ts` | Average pump flow and litres of air sampled. |
+| `lib/calc/material-totals.ts` | Adds up a material list per material (duct mastic 350 + 252 + 315 = 917 LF). |
 | `lib/checks/` | Every data check that raises a flag for the reviewer. |
 | `lib/checks/flow-drift.ts` | Flags a pre/post pump flow change over the firm's limit. |
 | `lib/checks/email.ts` | Cleans up a typed email address and checks it looks valid. |
 | `lib/checks/job-setup.ts` | Job setup flags: missing NESHAP date, Virginia friable material without DOLI date, unconfirmed materials, no tech. |
 | `lib/checks/uuid.ts` | Checks an id in a web address is well formed. |
+| `lib/checks/new-job.ts` | The rules for a new job's details (type, client, address, two-letter state), shared by both ways of creating a job. |
+| `lib/extract/` | Reading a job out of a document, with code only (no AI). Copies what is printed; never guesses. |
+| `lib/extract/read-pages.ts` | Reads each PDF page: uses the page's own text, or scans it (Tesseract OCR) if it's a picture. Runs on the server. |
+| `lib/extract/text.ts` | Cleans up page text: drops repeated page headers, fixes scanned floor numbers ("1*" → "1st"). |
+| `lib/extract/job-fields.ts` | Finds the address, state and job type on page 1. |
+| `lib/extract/materials.ts` | Finds each material paragraph and copies its asbestos content, category, condition and every quantity with its location. |
+| `lib/extract/us-states.ts` | State names to two-letter codes. |
 | `lib/db/` | All reading and saving of data. Screens never talk to the database directly. |
 | `lib/db/session.ts` | Who is signed in (or send them to login). |
 | `lib/db/memberships.ts` | Which firms you belong to, your role in each, and the "admins only" page check. |
 | `lib/db/team.ts` | A firm's members and invitations: list, invite, cancel, change role, remove. |
 | `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status. |
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
-| `lib/db/materials.ts` | A job's material list: list, add, confirm, delete unconfirmed rows. |
+| `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
+| `lib/db/documents.ts` | Job documents: save what was read, load a draft, list a job's documents, open links, create a job from a document (all or nothing). |
+| `lib/db/document-upload.ts` | Uploads a PDF from the browser straight to the firm's private storage folder. |
 | `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
+| `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
 | `lib/supabase/mailer.ts` | Sends a sign-in email to any address (used for sign-in and invitations). |
 | `lib/ai/` | Report drafting with AI. Empty for now. |
 | `lib/env.ts` | Reads the app's settings and stops with a clear message if one is missing. |
@@ -65,6 +79,7 @@ added, moved or removed.
 | `20261122000003_invitations.sql` | Invitations (who an admin has invited, as what) and the function that adds you to a firm when you sign in with an invited email. |
 | `20261122000004_invitations_fk_indexes.sql` | Speed-up indexes for the invitations table. |
 | `20261122000005_jobs_assignments_materials.sql` | Jobs, job assignments and material lists. Office (admins, reviewers) see all firm jobs; techs see only jobs assigned to them; techs can add material rows marked "entered by tech" but not confirm them. |
+| `20261122000006_job_documents.sql` | Job documents and a private file bucket (one folder per firm), material-row columns for condition, document and page, the "create a job from a document" function (all or nothing), and the rule that a row needs a work area before it can be confirmed. |
 
 ## Tests (`tests/`)
 
@@ -74,6 +89,9 @@ added, moved or removed.
 | `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
 | `tests/db/jobs.sql` | Proves techs see only assigned jobs, can't confirm or fake report rows, firms stay separate, and removed techs lose access. |
+| `tests/extract/` | Reading documents. Uses the Test job A report's scanned text with names and address replaced (`tests/fixtures/test-job-a-inspection-ocr.json`) and a small invented PDF. `read-pages.local.test.ts` scans the real report only if you point `TEST_JOB_A_PDF` at a copy outside the repository. |
+| `tests/stubs/` | Stand-ins that let tests load server-only files. |
+| `tests/db/documents.sql` | Proves uploads go only into your own firm's folder, techs see only their jobs' documents, a job is created from a document all or nothing, and rows can't be confirmed without a work area. |
 | `tests/db/invitations.sql` | Proves only admins can invite, only the invited email can join, and firms can't see each other's invitations. |
 
 ## Supabase settings that live outside the code

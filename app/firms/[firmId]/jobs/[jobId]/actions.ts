@@ -4,7 +4,14 @@ import { redirect } from "next/navigation";
 import { TECH_SOURCES } from "@/components/labels";
 import { assignToJob, unassignFromJob } from "@/lib/db/job-people";
 import { getJob, setJobStatus, updateJobNotices, type JobStatus } from "@/lib/db/jobs";
-import { addMaterial, confirmMaterial, deleteMaterial, isCategory, isUnit } from "@/lib/db/materials";
+import {
+  addMaterial,
+  confirmMaterial,
+  deleteMaterial,
+  isCategory,
+  isUnit,
+  setMaterialWorkArea,
+} from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 
@@ -112,8 +119,16 @@ export async function addMaterialAction(firmId: string, jobId: string, formData:
 
 export async function confirmMaterialAction(firmId: string, jobId: string, formData: FormData) {
   const user = await requireOffice(firmId);
-  await confirmMaterial(firmId, text(formData, "materialId"), user.id);
-  back(firmId, jobId, "confirmed");
+  const result = await confirmMaterial(firmId, text(formData, "materialId"), user.id);
+  back(firmId, jobId, result === "confirmed" ? "confirmed" : "needs-work-area");
+}
+
+export async function setWorkAreaAction(firmId: string, jobId: string, formData: FormData) {
+  await requireOffice(firmId);
+  const workArea = text(formData, "workArea").slice(0, 200);
+  if (!workArea) back(firmId, jobId, "work-area-missing");
+  await setMaterialWorkArea(firmId, text(formData, "materialId"), workArea);
+  back(firmId, jobId, "work-area-saved");
 }
 
 export async function deleteMaterialAction(firmId: string, jobId: string, formData: FormData) {
