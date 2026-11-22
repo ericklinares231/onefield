@@ -1,15 +1,11 @@
 import Link from "next/link";
-import { ROLES, requireFirmRole, type Role } from "@/lib/db/memberships";
+import { ROLES, requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { getTeam } from "@/lib/db/team";
 import { cancelInvite, changeRole, inviteMember, setMemberActive } from "./actions";
-import styles from "./team.module.css";
+import { ROLE_LABEL } from "@/components/labels";
+import styles from "@/components/ui.module.css";
 
-const ROLE_LABEL: Record<Role, string> = {
-  admin: "Admin",
-  reviewer: "Reviewer",
-  tech: "Field tech",
-};
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   invited: { text: "Invitation sent. They'll get a sign-in link by email.", ok: true },

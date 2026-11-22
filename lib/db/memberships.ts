@@ -1,5 +1,6 @@
 import "server-only";
 import { notFound } from "next/navigation";
+import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type Role = "admin" | "reviewer" | "tech";
@@ -15,8 +16,6 @@ export type MyFirm = {
   firmName: string;
   role: Role;
 };
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The firms the signed-in person belongs to, with their role in each.
@@ -57,7 +56,7 @@ export async function requireFirmRole(
   firmId: string,
   roles: readonly Role[],
 ): Promise<MyFirm> {
-  if (!UUID.test(firmId)) {
+  if (!isUuid(firmId)) {
     notFound();
   }
   const firm = (await listMyFirms(userId)).find((f) => f.firmId === firmId);

@@ -1,0 +1,132 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { JOB_STATUS_LABEL, JOB_TYPE_LABEL } from "@/components/labels";
+import styles from "@/components/ui.module.css";
+import { checkJobSetup } from "@/lib/checks/job-setup";
+import { listAssignments } from "@/lib/db/job-people";
+import { getJob } from "@/lib/db/jobs";
+import { listMaterials } from "@/lib/db/materials";
+import { requireFirmRole } from "@/lib/db/memberships";
+import { requireUser } from "@/lib/db/session";
+import { getTeam } from "@/lib/db/team";
+import {
+  addMaterialAction,
+  assignTech,
+  changeStatus,
+  confirmMaterialAction,
+  deleteMaterialAction,
+  saveNotices,
+  unassignTech,
+} from "./actions";
+import { MaterialsSection } from "./materials-section";
+import { NoticesSection, StatusControl, TechsSection } from "./office-sections";
+
+const MESSAGES: Record<string, { text: string; ok: boolean }> = {
+  created: { text: "Job created. Assign a tech and add the material list.", ok: true },
+  "notices-saved": { text: "Notifications saved.", ok: true },
+  "status-saved": { text: "Job status updated.", ok: true },
+  assigned: { text: "Tech assigned. They'll see this job on their home screen.", ok: true },
+  "already-assigned": { text: "That person is already assigned.", ok: false },
+  unassigned: { text: "Tech removed from this job.", ok: true },
+  "material-added": { text: "Material added.", ok: true },
+  confirmed: { text: "Material confirmed.", ok: true },
+  deleted: { text: "Material deleted.", ok: true },
+  "material-missing": { text: "Enter the work area and the material.", ok: false },
+  "bad-quantity": { text: "Enter a quantity above zero together with its unit (SF, LF or each).", ok: false },
+  "bad-category": { text: "Choose a category from the list.", ok: false },
+  "pick-source": { text: "Choose where this scope came from.", ok: false },
+  "pick-tech": { text: "Choose someone to assign.", ok: false },
+  "bad-date": { text: "Enter dates using the date picker.", ok: false },
+};
+
+export default async function JobPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/[jobId]">) {
+  const { firmId, jobId } = await params;
+  const query = await searchParams;
+  const user = await requireUser();
+  const firm = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
+  const isOffice = firm.role !== "tech";
+
+  const job = await getJob(firmId, jobId);
+  if (!job) notFound();
+
+  const [materials, assigned, team] = await Promise.all([
+    listMaterials(firmId, jobId),
+    listAssignments(firmId, jobId),
+    isOffice ? getTeam(firmId) : Promise.resolve(null),
+  ]);
+
+  const flags = checkJobSetup({
+    jobType: job.jobType,
+    state: job.state,
+    neshapNoticeDate: job.neshapNoticeDate,
+    doliNoticeDate: job.doliNoticeDate,
+    assignedTechs: assigned.length,
+    materials: materials.map((m) => ({ category: m.category, confirmed: m.confirmed })),
+  });
+
+  const msgKey = typeof query.msg === "string" ? query.msg : undefined;
+  const message = msgKey ? MESSAGES[msgKey] : undefined;
+  const bind = <A,>(fn: (firmId: string, jobId: string, formData: FormData) => Promise<A>) =>
+    fn.bind(null, firmId, jobId) as (formData: FormData) => Promise<void>;
+
+  return (
+    <main className={styles.page}>
+      <Link href={`/firms/${firmId}/jobs`} className={styles.back}>
+        ← {isOffice ? "Jobs" : "Your jobs"}
+      </Link>
+      <div className={styles.headerRow}>
+        <header className={styles.header}>
+          <p className={styles.muted}>
+            {JOB_TYPE_LABEL[job.jobType]} · {job.state}
+            {job.jobNumber ? ` · Job ${job.jobNumber}` : ""}
+          </p>
+          <h1 className={styles.title}>{job.address}</h1>
+          <p className={styles.muted}>{job.clientName}</p>
+        </header>
+        {isOffice ? (
+          <StatusControl job={job} action={bind(changeStatus)} />
+        ) : (
+          <span className={styles.badge}>{JOB_STATUS_LABEL[job.status]}</span>
+        )}
+      </div>
+
+      {message && (
+        <p role="status" className={message.ok ? styles.ok : styles.warn}>
+          {message.text}
+        </p>
+      )}
+
+      {isOffice && flags.length > 0 && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <h2 className={styles.h2}>Setup checks</h2>
+          {flags.map((f) => (
+            <p key={f.code} className={f.level === "warning" ? styles.flagWarn : styles.flagInfo}>
+              {f.message}
+            </p>
+          ))}
+        </section>
+      )}
+
+      {isOffice && team && (
+        <TechsSection
+          assigned={assigned}
+          members={team.members}
+          assignAction={bind(assignTech)}
+          unassignAction={bind(unassignTech)}
+        />
+      )}
+
+      <MaterialsSection
+        materials={materials}
+        isOffice={isOffice}
+        addAction={bind(addMaterialAction)}
+        confirmAction={bind(confirmMaterialAction)}
+        deleteAction={bind(deleteMaterialAction)}
+      />
+
+      {isOffice && job.jobType === "asbestos_monitoring" && (
+        <NoticesSection job={job} action={bind(saveNotices)} />
+      )}
+    </main>
+  );
+}
