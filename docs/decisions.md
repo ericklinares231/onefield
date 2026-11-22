@@ -1,0 +1,74 @@
+# Product decisions
+
+Every product decision, with the date and the reason, so anyone working on OneField
+(in any tool) knows what was decided and why. No real people, clients, firms or job
+addresses here: those live only in the owner's private project notes and the database.
+Add a line whenever something is decided; mark a line "Replaced" rather than
+deleting it when a decision changes.
+
+## Product and platform
+
+- **2026-11-18: Web app, not a native iPhone app.** One Next.js app for the office
+  dashboard and the field screens, installable to the phone home screen. Why: no App
+  Store review or Apple payment rules, works on Android and laptops, updates ship
+  instantly.
+- **2026-11-18: Offline mode postponed.** The app needs a connection for now. Every
+  save attempt is logged; failed saves stay on screen with "Not saved, tap to retry".
+  Decide on offline sync after 15–20 real site visits. Why: offline sync is the
+  hardest part to build; measure first whether field saves actually fail.
+- **2026-11-18: AI report drafting comes early**, tested on the pilot firm's past jobs
+  before field screens are used on site.
+- **2026-11-18: Build asbestos project monitoring end to end first**, then mold
+  assessment.
+- **2026-11-22: The app lives at app.onefields.app.** The bare domain is kept for a
+  future marketing site and forwards to the app for now.
+
+## Trust and accuracy
+
+- **AI drafts prose only.** Every number comes from stored data; a credentialed
+  reviewer signs every report before it reaches a client.
+- **AI never adds findings or corrects field data.** Inspection bullets come only from
+  checklist items the tech tapped; anything doubtful becomes a flag for the reviewer.
+- **Numbers are calculated, never typed** (minutes, volume, f/cc, total hours). Raw
+  entries are stored as entered.
+- **No fallbacks.** A missing value is never filled in with a default; it is flagged.
+- **2026-11-22: Reading documents: code first, AI as a check.** When a job is started
+  from an inspection report or work plan, the app's own code reads it (the PDF's text,
+  or free OCR for scans) and copies only what is printed. Step 2 (not built yet): the
+  AI reads the same document and labels each row "agrees", "disagrees" or "found only
+  by AI"; it never changes a row itself, and code checks that every number the AI
+  gives appears on the page it cites. Why: free, nothing leaves our servers for the
+  first pass, and the AI can't silently invent a quantity.
+- **2026-11-22: Every material row is confirmed by a reviewer**, with a link to the
+  page it came from, and needs a work area before it can be confirmed.
+
+## Field work
+
+- **2026-11-18: Day 1 starts with a full supervisor briefing**, because the
+  contractor's work plan is usually not provided. Later days start from the previous
+  day's answers; the IH confirms or changes each, and changes go in the log.
+- **2026-11-18: Air-sample minimums are firm settings**, checked before a day can be
+  closed. The IH chooses counts and locations; the app only flags shortfalls.
+- **2026-11-18: Notification dates and permit numbers are recorded on each job**
+  (NESHAP/DEQ, and DOLI when friable material is removed), and a missing one is
+  flagged before the job goes live.
+- **2026-11-22: No location tracking.** The app never asks for the phone's location;
+  GPS data is stripped from every photo. Why: 1099 techs use personal phones.
+- **2026-11-22: The tech fills in visit details** at the end of each visit (address
+  prefilled and correctable, on-site from/to prefilled from check-in/out, lunch,
+  mileage, expenses); total hours are calculated.
+- **2026-11-22: A job can start with only an address.** The tech enters the scope on
+  site with its source; the reviewer confirms those rows before reports are signed.
+- **2026-11-22: Every visit produces a daily report in the firm's own template** (Word
+  and PDF) plus a PCM data sheet (Excel and PDF); the final report compiles them.
+
+## How we build
+
+- **2026-11-22: Code, tests and docs never contain real names or addresses.** Test
+  files keep real times, flows and counts with invented names.
+- **2026-11-22: One conversation per feature.** A fresh session reads CLAUDE.md,
+  `docs/structure.md` and this file instead of a long chat history.
+- **Planned: preview before going live.** Before the pilot firm enters real data, each
+  feature goes to a separate branch with its own Vercel preview link first.
+- **Planned before real data:** move Supabase and Vercel to paid plans; decide whether
+  to switch off password sign-in in Supabase.

@@ -32,6 +32,8 @@ changes in plain language, keep steps small, and say what to test after each cha
   it and reuse it. Never create a second version of the same thing.
 - Keep `docs/structure.md` current: a plain-English map of the folders, written so a
   non-engineer can follow it.
+- Record every product decision in `docs/decisions.md` (date, decision, why), with no
+  real names. Read it at the start of each session.
 
 ## Core rules
 - Every number is calculated, never typed: sampling minutes, volume, f/cc, dew point,
