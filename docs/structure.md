@@ -21,9 +21,10 @@ added, moved or removed.
 
 | Path | Web address | What it does |
 |---|---|---|
-| `app/page.tsx` | `/` | Home: who you're signed in as and the firms you belong to. |
+| `app/page.tsx` | `/` | Home: who you're signed in as and the firms you belong to (admins get a Team button). |
 | `app/login/` | `/login` | Enter your email and get a one-time sign-in link. |
-| `app/auth/callback/` | `/auth/callback` | Where the emailed link lands; finishes signing you in. |
+| `app/auth/confirm/` | `/auth/confirm` | Where every emailed sign-in link lands, on any device; signs you in and accepts waiting invitations. |
+| `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
 | `app/auth/signout/` | `/auth/signout` | Signs you out. |
 
 ## Logic (`lib/`)
@@ -36,10 +37,14 @@ added, moved or removed.
 | `lib/calc/volume.ts` | Average pump flow and litres of air sampled. |
 | `lib/checks/` | Every data check that raises a flag for the reviewer. |
 | `lib/checks/flow-drift.ts` | Flags a pre/post pump flow change over the firm's limit. |
+| `lib/checks/email.ts` | Cleans up a typed email address and checks it looks valid. |
 | `lib/db/` | All reading and saving of data. Screens never talk to the database directly. |
 | `lib/db/session.ts` | Who is signed in (or send them to login). |
-| `lib/db/memberships.ts` | Which firms you belong to, and your role in each. |
+| `lib/db/memberships.ts` | Which firms you belong to, your role in each, and the "admins only" page check. |
+| `lib/db/team.ts` | A firm's members and invitations: list, invite, cancel, change role, remove. |
+| `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
+| `lib/supabase/mailer.ts` | Sends a sign-in email to any address (used for sign-in and invitations). |
 | `lib/ai/` | Report drafting with AI. Empty for now. |
 | `lib/env.ts` | Reads the app's settings and stops with a clear message if one is missing. |
 
@@ -49,6 +54,8 @@ added, moved or removed.
 |---|---|
 | `20261122000001_firms_profiles_memberships.sql` | Firms, people (profiles) and memberships (who belongs to which firm, as admin, reviewer or tech), with security rules so each firm only sees its own data. |
 | `20261122000002_lock_rls_auto_enable.sql` | Stops Supabase's built-in "turn on security for new tables" helper from being called through the API (flagged by the Security Advisor). |
+| `20261122000003_invitations.sql` | Invitations (who an admin has invited, as what) and the function that adds you to a firm when you sign in with an invited email. |
+| `20261122000004_invitations_fk_indexes.sql` | Speed-up indexes for the invitations table. |
 
 ## Tests (`tests/`)
 
@@ -57,3 +64,14 @@ added, moved or removed.
 | `tests/calc/` | The calculations, using real numbers from past jobs. Run with `npm test`. |
 | `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
+| `tests/db/invitations.sql` | Proves only admins can invite, only the invited email can join, and firms can't see each other's invitations. |
+
+## Supabase settings that live outside the code
+
+- **Email templates** (Authentication → Emails): the "Confirm signup" and "Magic Link"
+  emails link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
+- **Site URL** (Authentication → URL Configuration): `https://app.onefields.app`.
+- **Email sending** (Authentication → Emails → SMTP): Resend, from `noreply@onefields.app`.
+- **Known Security Advisor note:** `claim_my_invitations` is a "security definer"
+  function callable by signed-in users on purpose; it only ever uses the caller's own
+  verified email.

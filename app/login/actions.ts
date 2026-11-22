@@ -1,31 +1,22 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { normalizeEmail } from "@/lib/checks/email";
+import { sendSignInEmail } from "@/lib/supabase/mailer";
 
 // Sends a one-time sign-in link by email. No passwords are stored by OneField.
-// Supabase limits how often a link can be sent to the same address.
+// Supabase limits how many sign-in emails can be sent per hour.
 export async function sendSignInLink(formData: FormData): Promise<void> {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const email = normalizeEmail(String(formData.get("email") ?? ""));
+  if (!email) {
     redirect("/login?error=email");
   }
 
-  const origin = (await headers()).get("origin");
-  if (!origin) {
-    throw new Error("Could not tell which web address the sign-in came from");
+  let rateLimited: boolean;
+  try {
+    ({ rateLimited } = await sendSignInEmail(email));
+  } catch {
+    redirect("/login?error=send");
   }
-
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: `${origin}/auth/callback` },
-  });
-
-  if (error) {
-    const reason = error.status === 429 ? "rate" : "send";
-    redirect(`/login?error=${reason}`);
-  }
-  redirect("/login?sent=1");
+  redirect(rateLimited ? "/login?error=rate" : "/login?sent=1");
 }

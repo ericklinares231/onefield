@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { claimMyInvitations } from "@/lib/db/invitations";
 import { requireUser } from "@/lib/db/session";
 import { listMyFirms, type Role } from "@/lib/db/memberships";
 import styles from "./home.module.css";
@@ -10,6 +12,8 @@ const ROLE_LABEL: Record<Role, string> = {
 
 export default async function HomePage() {
   const user = await requireUser();
+  // Someone already signed in may have been invited since: accept it now.
+  await claimMyInvitations();
   const firms = await listMyFirms(user.id);
 
   return (
@@ -35,8 +39,15 @@ export default async function HomePage() {
           <ul className={styles.list}>
             {firms.map((firm) => (
               <li key={firm.firmId} className={styles.item}>
-                <span className={styles.firmName}>{firm.firmName}</span>
-                <span className={styles.role}>{ROLE_LABEL[firm.role]}</span>
+                <div className={styles.firmInfo}>
+                  <span className={styles.firmName}>{firm.firmName}</span>
+                  <span className={styles.role}>{ROLE_LABEL[firm.role]}</span>
+                </div>
+                {firm.role === "admin" && (
+                  <Link href={`/firms/${firm.firmId}/team`} className={styles.teamLink}>
+                    Team
+                  </Link>
+                )}
               </li>
             ))}
           </ul>

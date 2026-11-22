@@ -1,13 +1,22 @@
 import "server-only";
+import { notFound } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type Role = "admin" | "reviewer" | "tech";
+
+export const ROLES: readonly Role[] = ["admin", "reviewer", "tech"];
+
+export function isRole(value: unknown): value is Role {
+  return typeof value === "string" && (ROLES as readonly string[]).includes(value);
+}
 
 export type MyFirm = {
   firmId: string;
   firmName: string;
   role: Role;
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * The firms the signed-in person belongs to, with their role in each.
@@ -31,6 +40,29 @@ export async function listMyFirms(userId: string): Promise<MyFirm[]> {
     if (!firm) {
       throw new Error(`Membership in firm ${row.firm_id} has no firm record`);
     }
-    return { firmId: row.firm_id, firmName: firm.name, role: row.role as Role };
+    if (!isRole(row.role)) {
+      throw new Error(`Membership in firm ${row.firm_id} has an unknown role`);
+    }
+    return { firmId: row.firm_id, firmName: firm.name, role: row.role };
   });
+}
+
+/**
+ * The signed-in person's firm, if they hold one of the given roles in it.
+ * Anything else (bad id, not a member, wrong role) shows "page not found",
+ * so nobody learns whether another firm exists.
+ */
+export async function requireFirmRole(
+  userId: string,
+  firmId: string,
+  roles: readonly Role[],
+): Promise<MyFirm> {
+  if (!UUID.test(firmId)) {
+    notFound();
+  }
+  const firm = (await listMyFirms(userId)).find((f) => f.firmId === firmId);
+  if (!firm || !roles.includes(firm.role)) {
+    notFound();
+  }
+  return firm;
 }
