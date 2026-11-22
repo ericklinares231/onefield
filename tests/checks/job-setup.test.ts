@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { checkJobSetup, type JobSetupInput } from "@/lib/checks/job-setup";
+
+const base: JobSetupInput = {
+  jobType: "asbestos_monitoring",
+  state: "VA",
+  neshapNoticeDate: "2026-10-20",
+  doliNoticeDate: null,
+  assignedTechs: 1,
+  materials: [{ category: "category_1", confirmed: true }],
+};
+
+const codes = (job: JobSetupInput) => checkJobSetup(job).map((f) => f.code);
+
+describe("checkJobSetup", () => {
+  it("a complete job has no flags", () => {
+    expect(codes(base)).toEqual([]);
+  });
+
+  // Required case: a Virginia job with friable material and no DOLI date.
+  it("flags a Virginia job with friable material and no DOLI notice date", () => {
+    const job = { ...base, materials: [{ category: "friable" as const, confirmed: true }] };
+    expect(codes(job)).toContain("doli-missing");
+  });
+  it("does not flag DOLI once the date is entered", () => {
+    const job = {
+      ...base,
+      doliNoticeDate: "2026-10-10",
+      materials: [{ category: "friable" as const, confirmed: true }],
+    };
+    expect(codes(job)).not.toContain("doli-missing");
+  });
+  it("does not ask for DOLI outside Virginia", () => {
+    const job = { ...base, state: "MD", materials: [{ category: "friable" as const, confirmed: true }] };
+    expect(codes(job)).not.toContain("doli-missing");
+  });
+  it("does not ask for DOLI when nothing is friable", () => {
+    expect(codes(base)).not.toContain("doli-missing");
+  });
+
+  it("flags a missing NESHAP date on asbestos jobs only", () => {
+    expect(codes({ ...base, neshapNoticeDate: null })).toContain("neshap-missing");
+    expect(codes({ ...base, jobType: "mold_assessment", neshapNoticeDate: null })).not.toContain(
+      "neshap-missing",
+    );
+  });
+
+  it("flags a job with no tech assigned", () => {
+    expect(codes({ ...base, assignedTechs: 0 })).toContain("no-tech");
+  });
+
+  it("counts unconfirmed material rows", () => {
+    const flags = checkJobSetup({
+      ...base,
+      materials: [
+        { category: null, confirmed: false },
+        { category: "category_2", confirmed: false },
+        { category: "category_1", confirmed: true },
+      ],
+    });
+    const flag = flags.find((f) => f.code === "unconfirmed-materials");
+    expect(flag?.message).toBe("2 material rows need a reviewer's confirmation.");
+  });
+
+  it("notes (but does not warn about) an address-only job with no material list", () => {
+    const flag = checkJobSetup({ ...base, materials: [] }).find((f) => f.code === "no-materials");
+    expect(flag?.level).toBe("info");
+  });
+});
