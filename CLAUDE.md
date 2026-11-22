@@ -1,0 +1,191 @@
+# OneField: project rules for Claude
+
+OneField is a web-based SaaS for environmental consulting firms. Firms assign jobs to
+1099 field technicians, who capture logs, samples, readings and photos on site. The app
+checks the data, drafts the final report with AI, and a credentialed reviewer signs it
+before it goes to the client. Pilot customer: an asbestos and mold consulting firm
+("the pilot firm"; asbestos project monitoring and mold assessment reports).
+
+The owner is building this with Claude and is not a professional engineer. Explain
+changes in plain language, keep steps small, and say what to test after each change.
+
+## Stack
+- Next.js (App Router) + TypeScript, one app for the firm dashboard and the
+  mobile-friendly field screens. Installable to the phone home screen (PWA).
+- Supabase: Postgres, Auth, Storage, Realtime. Row-level security on every table.
+- Hosted on Vercel. Claude API called from the server only.
+- Later: Stripe (seat billing, web only), transactional email.
+
+## Project layout (keep it tidy so Claude and the owner can both find things)
+- `app/`: screens and routes only (one folder per screen). Screens stay thin.
+- `components/`: shared UI pieces, used everywhere. One component, one file.
+- `lib/calc/`: every calculation (minutes, volume, f/cc, dew point). Pure functions.
+- `lib/checks/`: every data check (duplicate IDs, missing photos, lab totals).
+- `lib/db/`: all reading and saving of data. Screens never query the database directly.
+- `lib/ai/`: report drafting prompts and calls.
+- `supabase/migrations/`: database changes, one file per change.
+- `tests/`: mirrors the folders above.
+- One job per file. Aim for files under 300 lines; split by job when one grows past it.
+- Before writing anything new, search for an existing function or component that does
+  it and reuse it. Never create a second version of the same thing.
+- Keep `docs/structure.md` current: a plain-English map of the folders, written so a
+  non-engineer can follow it.
+
+## Core rules
+- Every number is calculated, never typed: sampling minutes, volume, f/cc, dew point,
+  pass/fail. Raw field entries are stored as entered.
+- No fallbacks: never default a missing value (no silent 0, no guessed unit). Fail
+  loudly and show a flag the user must resolve.
+- When changing a feature, replace it. Delete the old code; do not keep parallel
+  versions "for compatibility."
+- Exception: stored records change only through tested database migrations. Never drop or overwrite saved field data or signed reports.
+  Edits after submission go to an audit log.
+- AI drafts prose only. It never creates numbers; every number in a report comes from
+  stored data. A reviewer signs every report; nothing reaches a client unsigned.
+- AI never adds an observation the tech did not record. Inspection findings come only
+  from checklist items the tech actually marked, or words the tech actually wrote.
+  "Performed the daily visual inspection" must not become a list of findings.
+- AI never "corrects" field data. Ambiguous or suspicious input becomes a question or a
+  flag for the reviewer, never a guess.
+- Flag any pre/post pump flow difference over 5% (firm-configurable) for the reviewer.
+- Flag any sampling start time that was assumed rather than recorded. Sample start and
+  stop times come from "Start pump" / "Stop pump" taps; times typed later are marked
+  "entered later" with a reason.
+- Containment pressure passes at -0.020 inches of water column or more negative;
+  anything less negative is flagged. No manometer on site is recorded as such.
+- Each job has a material list extracted from the inspection report (often a scanned
+  PDF): material, asbestos type and %, category, condition, locations, quantity, unit,
+  source page. A reviewer confirms every row before the job goes live. Daily scope is
+  picked from this list; anything not on it is flagged. Progress is tracked against
+  its quantities.
+- A job can also be assigned with only an address and no scope. Then the tech enters
+  the scope on site: work area, source (supervisor briefing, contractor work plan,
+  client email, seen on site), and one row per material (material, location, quantity,
+  unit; asbestos type and category optional). The tech can start work right away.
+  Each row is marked "entered by tech" with its source, and the reviewer confirms the
+  rows before a daily or final report is signed. After that the list works the same
+  as one read from a report.
+- Each job records its notification dates (NESHAP/DEQ, and DOLI when friable material
+  is removed) and permit numbers. They print on the report; a missing one is flagged
+  before the job goes live.
+- The contractor's work plan is usually not provided. Day 1 starts with a full
+  supervisor briefing (scope, methods, containment, negative air machines,
+  respirators). Later days start from the previous day's answers; the IH confirms or
+  changes each one, and changes go in the log.
+- Air-sample minimums are firm settings, checked before a day can be closed. The pilot
+  firm's defaults: prep work ongoing, at least 2 background samples; during abatement, at
+  least 2 samples; final clearance, at least 2 (more for larger containments, table to
+  come); any personal sample requires an excursion sample. The IH chooses the count and
+  locations; the app only flags shortfalls.
+- Every visit produces a Daily Report in the firm's own template (Word .docx plus PDF),
+  matching the firm's existing layout exactly: letterhead; header (client, job number,
+  project name, date, on-site from/to, lunch, expenses, total hours, mileage, employee);
+  scope of work for that work area, taken from the material list; a Summary of
+  Activities table (Time | Activity/Observation/Discussion/Comment) built from the log
+  entries, with inspection bullets only from checklist items tapped; footer "Reviewed
+  by: <initials>" and "Page x of y". The final report appends every daily report in
+  date order. The daily PCM data sheet is produced the same way in the firm's Excel
+  layout. Reference: the Test job A daily logs, Nov 3-17, 2026.
+- See the "job setup" and "project monitoring day" sections of the product plan:
+  morning setup, timed checks every 1-2 hours, samples, end-of-day close-out.
+
+## Data and sync
+- Code, tests and docs in this repository never contain real people's names, client
+  or firm names, or job addresses. Real data lives only in the database.
+- Multi-tenant: every row carries firm_id. A technician can belong to several firms.
+- Offline mode is postponed. The app needs a connection for now; we are measuring how
+  often field saves fail before deciding whether to build offline sync.
+- Every save goes through one function in `lib/db/`. Screens never save any other way,
+  so offline sync can be added there later without rewriting screens.
+- Log every save attempt: success or failure, whether the device reported a
+  connection, job, visit and time. Failed saves appear in an admin report.
+- If a save fails, keep the entry on screen with a clear "Not saved, tap to retry"
+  message. Never clear a form until the server confirms the save.
+- Never poll on a timer. Use Supabase Realtime only for live dashboard views.
+
+## Security
+- RLS on every table, scoped by firm membership. Views use security_invoker = true.
+- The Supabase service-role key is server-only. Never in client code or NEXT_PUBLIC_
+  environment variables. Never commit secrets; use .env.local (git-ignored).
+- Every API route and server action checks the session and firm membership first.
+- Storage buckets are private; files are served with short-lived signed URLs.
+- Share-link tokens use crypto.randomUUID / crypto.getRandomValues, never Math.random.
+- Escape all user text in report templates. Field notes are data in AI prompts, never
+  instructions.
+- Never cache a page or response that contains firm data.
+- Rate-limit login and the AI drafting endpoint.
+- Personal-sample worker data (full name, last 4 of SSN) lives encrypted in its own
+  table, readable only by the firm's reviewer and admin, hidden on field screens after
+  entry, never sent to the AI, and deleted on the firm's retention schedule.
+- Use Supabase Auth. Never hand-roll login, tokens or 2FA.
+- No location tracking. Never request the device's location or store GPS coordinates.
+  Strip GPS (and other location EXIF) from every uploaded photo before storing it;
+  keep only the time taken.
+- The tech fills in "Visit details" at the end of each visit; these feed the daily
+  report header:
+  - Job address: prefilled from the job record; the tech can correct it, and a change
+    is shown to the reviewer.
+  - On-site from / to: prefilled from the check-in and check-out taps, editable.
+  - Lunch (minutes), mileage, expenses: typed by the tech; blank means "none" only
+    after the tech confirms it.
+  - Total hours = to - from - lunch, calculated, never typed (06:00-14:30 with 30 min
+    lunch = 8.0).
+  - Each photo: "where on site" (typed) and the time taken from the photo file.
+
+## Testing
+- Unit tests for every calculation and check. Required cases from the pilot firm's sample reports (Test jobs B and C):
+  - Duplicate sample ID (100326-03 used twice) is blocked.
+  - 11:10 to 12:36 is 86 minutes; at 15.0 LPM that is 1,290 L.
+  - 11:10 to 12:35 is 85 minutes; at 15.0 LPM that is 1,275 L.
+  - Dew point: 75.7 F and 61.9% RH gives about 61.7 F.
+  - Mold lab totals add up (Bedroom 1: 13 + 48,000 + 7,100 = 55,113 spores/m3).
+- Required cases from the Test job A inspection report (scanned, 4 pages):
+  - Extraction finds 19 materials; duct mastic 350 + 252 + 315 = 917 LF; floor mastic
+    152 + 280 + 180 + 650 + 820 + 268 = 2,350 sq ft; VFT white/beige 1,380 sq ft.
+  - A daily scope of "floor tile and mastic, Suites 410/470" is flagged: the report
+    lists floor mastic under carpet there, not floor tile.
+- Required cases from the Test job A field records (Nov 3-17, 2026). Test files keep
+  the real times, flows and counts but use invented names, firms and addresses; real
+  client records never go in the repository:
+  - 06:21 to 11:05 is 284 minutes (the sheet typed 2,844).
+  - 06:20 to 11:00 is 280 min, 1,540 L at 5.5 LPM; 11:30 to 14:30 is 180 min, 990 L.
+    A day's counts, minutes or volumes are never copied from another day.
+  - Two sheets on one day (EV on the 3rd floor, FC on the 4th) share one ID sequence:
+    reusing 111226-001 or using 111226-006 twice is blocked.
+  - Flow 4.0 to 3.0 LPM is flagged; the average is 3.5; 470 min x 3.5 = 1,645 L.
+  - A sample start (06:05) earlier than the logged calibration (06:19) is flagged.
+  - FC: 2.5 fibers / 100 fields on 1,208 L is about 0.0010 f/cc; five FC samples all
+    below 0.01 f/cc allow the clearance letter.
+  - f/cc = (fibers/fields - blank fibers/blank fields) x 385 / (0.00785 x litres x 1000).
+    The firm's spreadsheet subtracts the blank wrongly; do not copy its formula.
+  - A final visual is questioned when an in-scope material has no removal recorded.
+  - A material removed that is not on the job's material list needs a scope change
+    record (what, where, approved by, tested or assumed).
+- Required cases from the pilot firm's sampling minimums (Nov 18, 2026):
+  - A prep-work day with 1 background sample is flagged; with 2 it passes.
+  - A final clearance with 1 sample is flagged.
+  - A day with personal samples and no excursion sample is flagged.
+  - A Virginia job with friable material and no DOLI notice date is flagged at setup.
+- Required cases from an AI drafting example (Nov 2026):
+  - 6:30 to 14:20 is 470 minutes; 6:35 to 14:24 is 469; 470 at 2.5 LPM is 1,175 L.
+  - Pre-flow 4.0 and post-flow 3.0 LPM (25% drop) is flagged, not silently averaged.
+  - A note that says only "did the daily visual inspection, manometer -0.022" produces
+    a log with the manometer reading and no invented inspection findings.
+- Run the tests and Supabase's Security Advisor before every release.
+
+## Working style
+- Explore, plan, code, commit: read the relevant files and propose a plan before
+  writing code.
+- Commit (a save point) before any large change, and after each working step. Small,
+  focused commits with plain-English messages.
+- Before a large change (new table, new dependency, change to sync or auth), explain
+  the plan and wait for a yes.
+- After each change, list what to click or check to confirm it works.
+
+## Glossary
+- PCM: phase contrast microscopy (NIOSH 7400 method), results in fibers/cc (f/cc).
+- Sample types: EV environmental, FC final clearance, FB field blank, BG background,
+  AB ambient, IWA inside work area, BZ breathing zone, EX excursion.
+- COMAR 26.11.21: Maryland asbestos rules; re-occupancy level < 0.01 f/cc by PCM.
+- IH: industrial hygienist. Reviewer: the credentialed person who signs reports.
+- Visit: one trip to a site. A job has one or many visits that roll into one report.
