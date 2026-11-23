@@ -38,6 +38,13 @@ export async function readDocumentAction(
       if (e.reason === "too-many-pages") {
         return { error: `That PDF is too long to read in one go (limit ${MAX_PAGES} pages). Upload just the pages with the material list.` };
       }
+      if (e.reason === "scanner-failed") {
+        console.error(`Document scan failed: ${e.message}`);
+        return {
+          error:
+            "The scanner couldn't read this document right now. Tap Try again; if it keeps happening, tell us, and type the job in by hand meanwhile.",
+        };
+      }
       return { error: "The PDF couldn't be opened. It may be damaged or password-protected." };
     }
     throw e;

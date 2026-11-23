@@ -15,10 +15,13 @@ export const MAX_PAGES = 40;
 const MIN_TEXT_CHARS = 200;
 /** Scan resolution; 300 dots per inch reads small print reliably. */
 const OCR_DPI = 300;
+/** A page normally scans in about 5 seconds; give up well before the server's limit. */
+const PAGE_SCAN_SECONDS = 60;
+const SCANNER_START_SECONDS = 60;
 
 export class DocumentReadError extends Error {
   constructor(
-    readonly reason: "not-pdf" | "too-many-pages" | "unreadable",
+    readonly reason: "not-pdf" | "too-many-pages" | "unreadable" | "scanner-failed",
     message: string,
   ) {
     super(message);
@@ -30,6 +33,25 @@ function isPdf(data: Uint8Array): boolean {
   return data.length > 5 && String.fromCharCode(...data.subarray(0, 5)) === "%PDF-";
 }
 
+/**
+ * Waits for a step, but stops with an error after a time limit, so a stuck
+ * scanner can never leave the screen spinning.
+ */
+async function withTimeLimit<T>(step: Promise<T>, seconds: number, what: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new DocumentReadError("scanner-failed", `${what} took longer than ${seconds} seconds`)),
+      seconds * 1000,
+    );
+  });
+  try {
+    return await Promise.race([step, limit]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function startScanner(): Promise<Worker> {
   const { createWorker, OEM } = await import("tesseract.js");
   return createWorker("eng", OEM.LSTM_ONLY, {
@@ -37,6 +59,7 @@ async function startScanner(): Promise<Worker> {
     langPath: path.join(process.cwd(), "node_modules/@tesseract.js-data/eng/4.0.0_best_int"),
     gzip: true,
     cacheMethod: "none",
+    errorHandler: (e: unknown) => console.error("Scanner error:", e),
   });
 }
 
@@ -85,8 +108,12 @@ export async function readPdfPages(data: Uint8Array): Promise<PageText[]> {
         viewport,
       }).promise;
       page.cleanup();
-      scanner ??= await startScanner();
-      const result = await scanner.recognize(canvas.toBuffer("image/png"));
+      scanner ??= await withTimeLimit(startScanner(), SCANNER_START_SECONDS, "Starting the scanner");
+      const result = await withTimeLimit(
+        scanner.recognize(canvas.toBuffer("image/png")),
+        PAGE_SCAN_SECONDS,
+        `Scanning page ${n}`,
+      );
       pages.push({ page: n, text: result.data.text, method: "ocr" });
     }
     return pages;
