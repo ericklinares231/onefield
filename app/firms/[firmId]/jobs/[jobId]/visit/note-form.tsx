@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "@/components/ui.module.css";
-import { typedTimeToIso, useFieldSave } from "@/lib/db/use-field-save";
+import { useFieldSave } from "@/lib/db/use-field-save";
+import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "./entered-later-fields";
 import { SaveStatus } from "./save-status";
 
 /** Add a line to the visit log, now or "this happened earlier" with a reason. */
@@ -11,21 +12,14 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
   const router = useRouter();
   const save = useFieldSave(firmId);
   const [body, setBody] = useState("");
-  const [earlier, setEarlier] = useState(false);
-  const [time, setTime] = useState("");
-  const [reason, setReason] = useState("");
+  const [later, setLater] = useState(NOT_LATER);
   const [problem, setProblem] = useState<string | null>(null);
 
   async function add() {
     setProblem(null);
     if (!body.trim()) return setProblem("Type something to add to the log.");
-    let enteredLater = null;
-    if (earlier) {
-      const at = typedTimeToIso(time);
-      if (!at) return setProblem("Enter the time it happened.");
-      if (!reason.trim()) return setProblem("Say why it's being added later.");
-      enteredLater = { at, reason };
-    }
+    const enteredLater = enteredLaterFrom(later, "Enter the time it happened.", "Say why it's being added later.");
+    if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
     const ok = await save.run({
       type: "add-note",
       lineId: crypto.randomUUID(),
@@ -40,9 +34,7 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
   // Only cleared once the server has confirmed the save.
   function cleared() {
     setBody("");
-    setEarlier(false);
-    setTime("");
-    setReason("");
+    setLater(NOT_LATER);
     router.refresh();
   }
 
@@ -65,26 +57,15 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
         className={styles.input}
         style={{ minHeight: 90, paddingTop: 10 }}
       />
-      <label className={styles.inline}>
-        <input type="checkbox" checked={earlier} onChange={(e) => setEarlier(e.target.checked)} disabled={busy || failed} />
-        This happened earlier
-      </label>
-      {earlier && (
-        <div className={styles.grid2}>
-          <div className={styles.field}>
-            <label htmlFor="noteTime" className={styles.label}>
-              Time it happened
-            </label>
-            <input id="noteTime" type="time" value={time} onChange={(e) => setTime(e.target.value)} disabled={busy || failed} className={styles.input} />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="noteReason" className={styles.label}>
-              Why it&apos;s added later
-            </label>
-            <input id="noteReason" value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy || failed} placeholder="e.g. No signal in the basement" className={styles.input} />
-          </div>
-        </div>
-      )}
+      <EnteredLaterFields
+        id="note"
+        value={later}
+        onChange={setLater}
+        disabled={busy || failed}
+        checkboxLabel="This happened earlier"
+        timeLabel="Time it happened"
+        reasonPlaceholder="e.g. No signal in the basement"
+      />
       {problem && <p className={styles.flagWarn}>{problem}</p>}
       {save.state.status === "failed" ? (
         <SaveStatus

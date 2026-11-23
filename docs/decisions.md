@@ -72,6 +72,31 @@ deleting it when a decision changes.
   that never reached the server is remembered on the phone (times and ids only, never
   what was typed) and reported with the next save that works. Admins see the "Field
   save report".
+- **2026-11-22: Morning setup is one briefing and one pre-work inspection per work
+  area per visit.** A visit that covers two floors gets one of each per floor. Why:
+  the Test job A records show one visit spanning two work areas, each with its own
+  setup and pressure reading.
+- **2026-11-22: Later days start from the latest briefing for the same job and work
+  area**, even if another tech gave it. Each line (supervisor, containment, negative
+  air, respirators and PPE, personal samples) must be tapped Same or Change before
+  saving; what changed is worked out by comparing the two briefings, never typed.
+  Techs assigned to a job can read its earlier briefings for this, but not other
+  techs' inspections. Why: the IH confirms or changes each answer, and the record of
+  changes can't drift from the answers.
+- **2026-11-22: The pre-work checklist is 9 fixed items** (the pilot firm's, taken from
+  the Test job B daily log), with firm-editable lists later. Only tapped items are
+  stored and become report bullets; each is OK or Problem (a problem needs a note).
+  Numbers in a bullet (machine count, respirator type) come from the briefing. The
+  bullet says "poly sheeting", not "6-mil poly", because the thickness isn't recorded.
+- **2026-11-22: The manometer is a reading stored as typed, or "No manometer on site"**,
+  one or the other. Pass/fail (-0.020 in. w.c. or more negative) is calculated and
+  never stored. A positive reading is never given a minus sign by the app: the tech is
+  asked "did you mean negative?" and must tick that it really is positive.
+- **2026-11-22: The tech authorizes work to start, or records "not yet" with a reason.**
+  A failing reading or a problem item doesn't block authorization; it's flagged for
+  the reviewer. Why: the IH makes the call on site.
+- **2026-11-22: Scope for the day** (picking materials from the list, shown on the
+  Briefing mockup) is the next step, separate from the briefing.
 - **2026-11-22: The tech fills in visit details** at the end of each visit (address
   prefilled and correctable, on-site from/to prefilled from check-in/out, lunch,
   mileage, expenses); total hours are calculated.

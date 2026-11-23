@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { ReactNode } from "react";
+import { BriefingSummary } from "@/components/briefing-summary";
+import { InspectionSummary } from "@/components/inspection-summary";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { getJob } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
+import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
 import { getVisit, listVisitLog } from "@/lib/db/visits";
 
@@ -14,7 +18,31 @@ export default async function VisitLogPage({ params }: PageProps<"/firms/[firmId
   await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
   if (!job || !visit) notFound();
-  const lines = await listVisitLog(firmId, visitId);
+  const [lines, setups] = await Promise.all([listVisitLog(firmId, visitId), listVisitMorningSetup(firmId, visitId)]);
+
+  // Log lines, briefings and inspections, each at its own time.
+  const rows: { key: string; at: string; content: ReactNode }[] = [
+    ...lines.map((l) => ({
+      key: l.id,
+      at: l.at,
+      content: (
+        <>
+          <span style={{ whiteSpace: "pre-wrap" }}>{l.body}</span>
+          {l.enteredLater && (
+            <div className={styles.flagWarn} style={{ marginTop: 4 }}>
+              Entered later (saved <LocalTime iso={l.savedAt} />): {l.laterReason}
+            </div>
+          )}
+        </>
+      ),
+    })),
+    ...setups.flatMap(({ briefing, previous, inspection }) => [
+      { key: briefing.id, at: briefing.at, content: <BriefingSummary briefing={briefing} previous={previous} /> },
+      ...(inspection
+        ? [{ key: inspection.id, at: inspection.at, content: <InspectionSummary inspection={inspection} briefing={briefing} /> }]
+        : []),
+    ]),
+  ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   return (
     <main className={styles.page}>
@@ -41,17 +69,10 @@ export default async function VisitLogPage({ params }: PageProps<"/firms/[firmId
               <td><LocalTime iso={visit.checkedInAt} /></td>
               <td>Checked in on site.</td>
             </tr>
-            {lines.map((l) => (
-              <tr key={l.id}>
-                <td><LocalTime iso={l.at} /></td>
-                <td>
-                  <span style={{ whiteSpace: "pre-wrap" }}>{l.body}</span>
-                  {l.enteredLater && (
-                    <div className={styles.flagWarn} style={{ marginTop: 4 }}>
-                      Entered later (saved <LocalTime iso={l.savedAt} />): {l.laterReason}
-                    </div>
-                  )}
-                </td>
+            {rows.map((r) => (
+              <tr key={r.key}>
+                <td><LocalTime iso={r.at} /></td>
+                <td>{r.content}</td>
               </tr>
             ))}
             {visit.checkedOutAt && (

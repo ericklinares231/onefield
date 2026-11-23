@@ -1,0 +1,102 @@
+import "server-only";
+// Saving a pre-work inspection: the tapped checklist items and the manometer
+// (a reading as typed, or "no manometer on site"), all or nothing. Called
+// only by saveFieldEntry (field-save.ts).
+
+import { readTypedManometer } from "@/lib/checks/pressure";
+import { isUuid } from "@/lib/checks/uuid";
+import { ITEM_LABEL, itemsFor, type TappedItem } from "@/lib/checklists/pre-work";
+import type { FieldSaveRequest } from "./field-save-types";
+import { entryTime, fail, loadMyOpenVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
+import { listVisitMorningSetup } from "./morning-setup";
+
+const MAX_NOTE = 1000;
+const MAX_REASON = 500;
+
+type CleanItem = TappedItem & { label_shown: string };
+
+function cleanItems(tapped: TappedItem[], allowed: readonly string[]): CleanItem[] | string {
+  if (!Array.isArray(tapped)) return "Something went wrong. Reload the page.";
+  const seen = new Set<string>();
+  const out: CleanItem[] = [];
+  for (const t of tapped) {
+    if (!allowed.includes(t.item) || seen.has(t.item)) return "Something went wrong with the checklist. Reload the page.";
+    seen.add(t.item);
+    if (t.result !== "ok" && t.result !== "problem") return "Something went wrong with the checklist. Reload the page.";
+    const note = typeof t.note === "string" && t.note.trim() ? t.note.trim() : null;
+    if (note && note.length > MAX_NOTE) return `Keep each checklist note under ${MAX_NOTE} characters.`;
+    if (t.result === "problem" && !note) return `Say what the problem is with "${ITEM_LABEL[t.item]}".`;
+    out.push({ item: t.item, result: t.result, note, label_shown: ITEM_LABEL[t.item] });
+  }
+  return out;
+}
+
+export async function saveInspection(
+  supabase: Supabase,
+  firmId: string,
+  userId: string,
+  r: Extract<FieldSaveRequest, { type: "save-inspection" }>,
+): Promise<Outcome> {
+  if (!isUuid(r.inspectionId) || !isUuid(r.briefingId)) return fail("Something went wrong. Reload the page.", "bad id");
+
+  // A retry of an inspection that already reached the server.
+  const { data: existing, error: existsError } = await supabase
+    .from("pre_work_inspections")
+    .select("id")
+    .eq("firm_id", firmId)
+    .eq("id", r.inspectionId)
+    .maybeSingle();
+  if (existsError) throw new Error(`Could not check the inspection: ${existsError.message}`);
+  if (existing) return { ok: true };
+
+  const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
+  if ("ok" in visit) return visit;
+  const setup = (await listVisitMorningSetup(firmId, visit.id)).find((s) => s.briefing.id === r.briefingId);
+  if (!setup) return fail("Save the supervisor briefing for this work area first.", "briefing not found");
+  if (setup.inspection) {
+    return setup.inspection.id === r.inspectionId
+      ? { ok: true } // a retry
+      : fail(`"${setup.briefing.workArea}" already has a pre-work inspection on this visit.`, "inspection exists");
+  }
+
+  const time = entryTime(r.tappedAt, r.enteredLater, Date.parse(visit.checked_in_at));
+  if ("ok" in time) return time;
+
+  let reading: number | null = null;
+  if ("typed" in r.manometer) {
+    const typed = readTypedManometer(r.manometer.typed);
+    if (!typed.ok) return fail(typed.problem, "bad manometer reading");
+    reading = typed.reading;
+  } else if (r.manometer.none !== true) {
+    return fail("Enter the manometer reading, or tap \"No manometer on site\".", "no manometer answer");
+  }
+
+  const items = cleanItems(r.items, itemsFor(setup.briefing.answers));
+  if (typeof items === "string") return fail(items, "checklist");
+
+  if (typeof r.workAuthorized !== "boolean") return fail("Something went wrong. Reload the page.", "bad authorization");
+  const notAuthorizedReason = r.workAuthorized ? null : (r.notAuthorizedReason ?? "").trim().slice(0, MAX_REASON);
+  if (!r.workAuthorized && !notAuthorizedReason) return fail("Say why work isn't authorized to start yet.", "no reason");
+
+  const { error } = await supabase.rpc("save_pre_work_inspection", {
+    p_inspection: {
+      id: r.inspectionId,
+      firm_id: firmId,
+      job_id: visit.job_id,
+      visit_id: visit.id,
+      briefing_id: r.briefingId,
+      at: time.at.toISOString(),
+      entered_later: r.enteredLater !== null,
+      later_reason: time.laterReason,
+      manometer_reading: reading === null ? null : reading.toFixed(3),
+      no_manometer: reading === null,
+      work_authorized: r.workAuthorized,
+      not_authorized_reason: notAuthorizedReason,
+    },
+    p_items: items,
+  });
+  if (!error) return { ok: true };
+  if (error.code === "23505") return fail(`"${setup.briefing.workArea}" already has a pre-work inspection on this visit.`, error.message);
+  if (error.code === "42501") return fail("You've checked out of this visit, so it can't take new entries.", error.message);
+  return fail(NOT_SAVED_RETRY, error.message);
+}

@@ -5,6 +5,7 @@ import styles from "@/components/ui.module.css";
 import { listAssignments } from "@/lib/db/job-people";
 import { getJob } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
+import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInButton } from "./check-in-button";
@@ -22,7 +23,9 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
-  const lines = hereVisit ? await listVisitLog(firmId, hereVisit.id) : [];
+  const [lines, setups] = hereVisit
+    ? await Promise.all([listVisitLog(firmId, hereVisit.id), listVisitMorningSetup(firmId, hereVisit.id)])
+    : [[], []];
 
   return (
     <main className={styles.page}>
@@ -57,6 +60,30 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
 
       {hereVisit && (
         <>
+          <section className={`${styles.card} ${styles.stack}`}>
+            <h2 className={styles.h2}>Morning setup</h2>
+            {setups.length === 0 ? (
+              <p style={{ margin: 0 }}>Supervisor briefing, pre-work inspection and manometer, before work starts.</p>
+            ) : (
+              <ul className={styles.list}>
+                {setups.map((s) => (
+                  <li key={s.briefing.id} className={styles.row}>
+                    <span className={styles.name}>{s.briefing.workArea}</span>
+                    <span className={s.inspection ? styles.badge : styles.muted}>
+                      {!s.inspection
+                        ? "Briefing done · inspection to do"
+                        : s.inspection.workAuthorized
+                          ? "Work authorized"
+                          : "Inspected · not authorized yet"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <Link href={`/firms/${firmId}/jobs/${jobId}/visit/setup`} className={styles.linkButton}>
+              {setups.length === 0 ? "Start morning setup" : "Open morning setup"}
+            </Link>
+          </section>
           <section className={`${styles.card} ${styles.stack}`}>
             <h2 className={styles.h2}>Today&apos;s visit</h2>
             <p style={{ margin: 0 }}>

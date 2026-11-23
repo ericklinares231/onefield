@@ -9,7 +9,7 @@ added, moved or removed.
 |---|---|
 | `CLAUDE.md` | The project rules Claude follows when writing code. Read it first. |
 | `app/` | The screens and web addresses of the app. One folder per screen. |
-| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look), `labels.ts` (the words shown for stored codes) and `local-time.tsx` (shows a stored time in the reader's own time zone). |
+| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look), `labels.ts` (the words shown for stored codes), `local-time.tsx` (shows a stored time in the reader's own time zone), `choice-buttons.tsx` (big one-tap answers like Full / Mini / None), `briefing-summary.tsx` and `inspection-summary.tsx` (a saved briefing or pre-work inspection, read-only). |
 | `lib/` | The app's logic, kept out of the screens so it can be tested. |
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
@@ -31,6 +31,7 @@ added, moved or removed.
 | `app/firms/[firmId]/documents/[documentId]/` | `/firms/…/documents/…?page=2` | Opens a document (checks who's asking, then a link that works for 10 minutes). |
 | `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, documents, material list (with "page 2" links and a work-area box for rows read from a document), notifications, status, and (admins only) Delete job. Techs can add material rows from the site. |
 | `app/firms/[firmId]/jobs/[jobId]/visit/` | `/firms/…/jobs/…/visit` | The tech's screen for today's visit: big Check in button, add to the log (now, or "this happened earlier" with a reason), check out. Failed saves stay on screen with Retry. |
+| `app/firms/[firmId]/jobs/[jobId]/visit/setup/` | `/firms/…/jobs/…/visit/setup` | Morning setup for today's visit, per work area: pick the work area, the supervisor briefing (all questions on day 1; Same / Change on each line on later days), then the pre-work inspection (tap checklist items, manometer reading or "No manometer on site", Authorize work to start or "Not yet" with a reason). |
 | `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/` | `/firms/…/jobs/…/visits/…` | One visit's log, read-only, in the daily report's Time / Activity layout. |
 | `app/firms/[firmId]/saves/` | `/firms/…/saves` | Field save report (admins): how many field saves failed and whether the phone was offline. |
 | `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
@@ -51,6 +52,9 @@ added, moved or removed.
 | `lib/checks/job-setup.ts` | Job setup flags: missing NESHAP date, Virginia friable material without DOLI date, unconfirmed materials, no tech. |
 | `lib/checks/uuid.ts` | Checks an id in a web address is well formed. |
 | `lib/checks/tap-time.ts` | Checks the time a phone says something happened (refuses a clock that's wrong; a typed time can't be before check-in or in the future). |
+| `lib/checks/pressure.ts` | Manometer pass/fail (-0.020 in. w.c. or more negative passes) and reading a typed value without ever adding a minus sign. |
+| `lib/checks/briefing.ts` | The supervisor briefing: what a complete set of answers is, the "full containment with no machines" flag, and what changed since the briefing it was carried over from. |
+| `lib/checklists/pre-work.ts` | The 9 pre-work inspection items and the report bullet for each tapped item (numbers come from the briefing; untapped items say nothing). |
 | `lib/checks/new-job.ts` | The rules for a new job's details (type, client, address, two-letter state), shared by both ways of creating a job. |
 | `lib/extract/` | Reading a job out of a document, with code only (no AI). Copies what is printed; never guesses. |
 | `lib/extract/read-pages.ts` | Reads each PDF page: uses the page's own text, or scans it (Tesseract OCR) if it's a picture. Runs on the server. |
@@ -66,10 +70,12 @@ added, moved or removed.
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/field-save.ts` | **The one function every field save goes through**: checks times, saves, logs the attempt (and earlier failed ones). Safe to retry. |
+| `lib/db/field-save-visit.ts`, `field-save-briefing.ts`, `field-save-inspection.ts` | The pieces field-save.ts hands each kind of save to: check in / log / check out, the supervisor briefing, and the pre-work inspection. `field-save-shared.ts` holds what they share (finding your open visit, the time of an entry). |
 | `lib/db/field-save-action.ts` | The server action field screens call to save (checks who is asking, then calls field-save.ts). |
-| `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out) and what it gets back. |
+| `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out, briefing, pre-work inspection) and what it gets back. |
 | `lib/db/use-field-save.ts` | Phone side of saving: keeps a failed save on screen for Retry and remembers failures (times only) to report with the next save. |
 | `lib/db/visits.ts` | Reading visits and their logs. |
+| `lib/db/morning-setup.ts` | Reading briefings and pre-work inspections, the earlier briefing a new one starts from, and the work areas to pick from. |
 | `lib/db/save-attempts.ts` | Reading the field save log (admins). |
 | `lib/db/documents.ts` | Job documents: save what was read, load a draft, list a job's documents, open links, create a job from a document (all or nothing). |
 | `lib/db/document-upload.ts` | Uploads a PDF from the browser straight to the firm's private storage folder. |
@@ -98,7 +104,8 @@ added, moved or removed.
 | Path | What it checks |
 |---|---|
 | `tests/calc/` | The calculations, using real numbers from past jobs. Run with `npm test`. |
-| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged. |
+| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes. |
+| `tests/checklists/` | Only tapped checklist items become report bullets; nothing tapped means no findings. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
 | `tests/db/jobs.sql` | Proves techs see only assigned jobs, can't confirm or fake report rows, firms stay separate, and removed techs lose access. |
 | `tests/extract/` | Reading documents. Uses the Test job A report's scanned text with names and address replaced (`tests/fixtures/test-job-a-inspection-ocr.json`) and a small invented PDF. `read-pages.local.test.ts` scans the real report only if you point `TEST_JOB_A_PDF` at a copy outside the repository. |
@@ -106,6 +113,7 @@ added, moved or removed.
 | `tests/db/documents.sql` | Proves uploads go only into your own firm's folder, techs see only their jobs' documents, a job is created from a document all or nothing, and rows can't be confirmed without a work area. |
 | `tests/db/delete_jobs.sql` | Proves only the firm's admin can delete a job, everything attached goes with it, and reviewers, techs and other firms can't. |
 | `tests/db/visits.sql` | Proves only the assigned tech can check in and write to their own open visit, log lines can't be changed, one open visit per person, office can read but not write, only admins read the save log, and a job with a visit can't be deleted. |
+| `tests/db/morning_setup.sql` | Proves only the tech writes morning setup into their own open visit, nothing can be edited or deleted, containment needs its negative air answers, the manometer is a reading or "no manometer" (never both or neither), an inspection saves all or nothing, the next day's tech can read the earlier briefing but not another tech's inspection, and firms stay separate. |
 | `tests/db/invitations.sql` | Proves only admins can invite, only the invited email can join, and firms can't see each other's invitations. |
 
 ## Supabase settings that live outside the code
