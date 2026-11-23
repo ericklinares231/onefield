@@ -142,6 +142,6 @@ export async function deleteJobAction(firmId: string, jobId: string, formData: F
   const user = await requireUser();
   await requireFirmRole(user.id, firmId, ["admin"]);
   if (text(formData, "confirm").toLowerCase() !== "delete") back(firmId, jobId, "type-delete");
-  await deleteJob(firmId, jobId);
+  if ((await deleteJob(firmId, jobId)) === "has-visits") back(firmId, jobId, "has-visits");
   redirect(`/firms/${firmId}/jobs?msg=job-deleted`);
 }

@@ -1,0 +1,98 @@
+"use client";
+// How field screens save. Sends the request to the server; if the server
+// can't be reached, the screen keeps everything and shows "Not saved, tap to
+// retry", and the failure is remembered on this phone (times and ids only,
+// never what was typed) so it can be reported with the next save that works.
+import { useState } from "react";
+import { fieldSaveAction } from "./field-save-action";
+import type { FailedAttempt, FieldSaveRequest, FieldSaveResult } from "./field-save-types";
+
+const STORE_KEY = "onefield.failedSaves";
+const MAX_KEPT = 20;
+
+function readFailures(): FailedAttempt[] {
+  try {
+    const raw = window.localStorage.getItem(STORE_KEY);
+    const list = raw ? (JSON.parse(raw) as unknown) : [];
+    return Array.isArray(list) ? (list as FailedAttempt[]).slice(0, MAX_KEPT) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeFailures(list: FailedAttempt[]): void {
+  try {
+    if (list.length === 0) window.localStorage.removeItem(STORE_KEY);
+    else window.localStorage.setItem(STORE_KEY, JSON.stringify(list.slice(-MAX_KEPT)));
+  } catch {
+    // Storage can be unavailable (private browsing); the save still works.
+  }
+}
+
+export const NOT_SAVED = "Not saved. Check your connection and tap to retry.";
+
+export async function saveField(firmId: string, request: FieldSaveRequest): Promise<FieldSaveResult> {
+  const deviceOnline = typeof navigator === "undefined" ? null : navigator.onLine;
+  const earlier = readFailures();
+  try {
+    const result = await fieldSaveAction(firmId, request, { deviceOnline, earlierFailures: earlier });
+    // The server got the earlier failures, so stop keeping them here.
+    writeFailures(readFailures().slice(earlier.length));
+    return result;
+  } catch (e) {
+    writeFailures([
+      ...readFailures(),
+      {
+        action: request.type,
+        jobId: request.type === "check-in" ? request.jobId : null,
+        visitId: request.visitId,
+        triedAt: new Date().toISOString(),
+        deviceOnline,
+        error: String(e).slice(0, 200),
+      },
+    ]);
+    return { ok: false, message: NOT_SAVED };
+  }
+}
+
+
+type SaveState =
+  | { status: "idle" }
+  | { status: "saving"; request: FieldSaveRequest }
+  | { status: "failed"; request: FieldSaveRequest; message: string };
+
+/**
+ * For a field screen: save, and on failure keep the exact same request
+ * (same ids, same tapped time) so "tap to retry" sends it again unchanged.
+ */
+export function useFieldSave(firmId: string) {
+  const [state, setState] = useState<SaveState>({ status: "idle" });
+
+  async function run(request: FieldSaveRequest): Promise<boolean> {
+    setState({ status: "saving", request });
+    const result = await saveField(firmId, request);
+    if (result.ok) {
+      setState({ status: "idle" });
+      return true;
+    }
+    setState({ status: "failed", request, message: result.message });
+    return false;
+  }
+
+  return {
+    state,
+    run,
+    retry: () => (state.status === "failed" ? run(state.request) : Promise.resolve(false)),
+    reset: () => setState({ status: "idle" }),
+  };
+}
+
+/** "14:30" typed on the phone → that time today (or yesterday, if today's would be in the future). */
+export function typedTimeToIso(hhmm: string): string | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm);
+  if (!m) return null;
+  const d = new Date();
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  if (d.getTime() > Date.now() + 2 * 60 * 1000) d.setDate(d.getDate() - 1);
+  return d.toISOString();
+}

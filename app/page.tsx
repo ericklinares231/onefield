@@ -68,9 +68,14 @@ export default async function HomePage() {
                     Jobs
                   </Link>
                   {firm.role === "admin" && (
-                    <Link href={`/firms/${firm.firmId}/team`} className={styles.teamLink}>
-                      Team
-                    </Link>
+                    <>
+                      <Link href={`/firms/${firm.firmId}/team`} className={styles.teamLink}>
+                        Team
+                      </Link>
+                      <Link href={`/firms/${firm.firmId}/saves`} className={styles.teamLink}>
+                        Save report
+                      </Link>
+                    </>
                   )}
                 </div>
               </li>

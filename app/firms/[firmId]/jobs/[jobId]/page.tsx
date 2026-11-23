@@ -7,6 +7,7 @@ import { listAssignments } from "@/lib/db/job-people";
 import { getJob } from "@/lib/db/jobs";
 import { listJobDocuments } from "@/lib/db/documents";
 import { listMaterials } from "@/lib/db/materials";
+import { getMyOpenVisit, listJobVisits } from "@/lib/db/visits";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { getTeam } from "@/lib/db/team";
@@ -22,6 +23,7 @@ import {
   unassignTech,
 } from "./actions";
 import { DocumentsSection } from "./documents-section";
+import { VisitsSection } from "./visits-section";
 import { MaterialsSection } from "./materials-section";
 import { DeleteJobSection } from "./delete-job-section";
 import { NoticesSection, StatusControl, TechsSection } from "./office-sections";
@@ -35,6 +37,8 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   "work-area-saved": { text: "Work area saved.", ok: true },
   "work-area-missing": { text: "Type a work area first.", ok: false },
   "needs-work-area": { text: "Give that row a work area before confirming it.", ok: false },
+  "checked-out": { text: "Checked out. Your visit is saved.", ok: true },
+  "has-visits": { text: "This job has field work recorded, so it can't be deleted.", ok: false },
   "type-delete": { text: "Type the word delete to confirm, then tap Delete job.", ok: false },
   "notices-saved": { text: "Notifications saved.", ok: true },
   "status-saved": { text: "Job status updated.", ok: true },
@@ -62,12 +66,15 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
   const job = await getJob(firmId, jobId);
   if (!job) notFound();
 
-  const [materials, assigned, team, documents] = await Promise.all([
+  const [materials, assigned, team, documents, visits, openVisit] = await Promise.all([
     listMaterials(firmId, jobId),
     listAssignments(firmId, jobId),
     isOffice ? getTeam(firmId) : Promise.resolve(null),
     listJobDocuments(firmId, jobId),
+    listJobVisits(firmId, jobId),
+    getMyOpenVisit(user.id),
   ]);
+  const isAssigned = assigned.some((a) => a.userId === user.id);
 
   const flags = checkJobSetup({
     jobType: job.jobType,
@@ -130,6 +137,16 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
         />
       )}
 
+      {(isAssigned || visits.length > 0) && (
+        <VisitsSection
+          firmId={firmId}
+          jobId={jobId}
+          visits={visits}
+          canVisit={isAssigned && job.status !== "complete"}
+          hasOpenVisitHere={openVisit?.jobId === jobId}
+        />
+      )}
+
       <DocumentsSection firmId={firmId} documents={documents} />
 
       <MaterialsSection
@@ -151,6 +168,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
           materialCount={materials.length}
           documentCount={documents.length}
           techCount={assigned.length}
+          visitCount={visits.length}
           action={bind(deleteJobAction)}
         />
       )}

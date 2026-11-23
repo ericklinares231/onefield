@@ -9,7 +9,7 @@ added, moved or removed.
 |---|---|
 | `CLAUDE.md` | The project rules Claude follows when writing code. Read it first. |
 | `app/` | The screens and web addresses of the app. One folder per screen. |
-| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look) and `labels.ts` (the words shown for stored codes). |
+| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look), `labels.ts` (the words shown for stored codes) and `local-time.tsx` (shows a stored time in the reader's own time zone). |
 | `lib/` | The app's logic, kept out of the screens so it can be tested. |
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
@@ -30,6 +30,9 @@ added, moved or removed.
 | `app/firms/[firmId]/jobs/new/document/[documentId]/` | `/firms/…/jobs/new/document/…` | Check what was read (job details and one row per material quantity, each with its page), fix anything, then Create job. |
 | `app/firms/[firmId]/documents/[documentId]/` | `/firms/…/documents/…?page=2` | Opens a document (checks who's asking, then a link that works for 10 minutes). |
 | `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, documents, material list (with "page 2" links and a work-area box for rows read from a document), notifications, status, and (admins only) Delete job. Techs can add material rows from the site. |
+| `app/firms/[firmId]/jobs/[jobId]/visit/` | `/firms/…/jobs/…/visit` | The tech's screen for today's visit: big Check in button, add to the log (now, or "this happened earlier" with a reason), check out. Failed saves stay on screen with Retry. |
+| `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/` | `/firms/…/jobs/…/visits/…` | One visit's log, read-only, in the daily report's Time / Activity layout. |
+| `app/firms/[firmId]/saves/` | `/firms/…/saves` | Field save report (admins): how many field saves failed and whether the phone was offline. |
 | `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
 | `app/auth/signout/` | `/auth/signout` | Signs you out. |
 
@@ -47,6 +50,7 @@ added, moved or removed.
 | `lib/checks/email.ts` | Cleans up a typed email address and checks it looks valid. |
 | `lib/checks/job-setup.ts` | Job setup flags: missing NESHAP date, Virginia friable material without DOLI date, unconfirmed materials, no tech. |
 | `lib/checks/uuid.ts` | Checks an id in a web address is well formed. |
+| `lib/checks/tap-time.ts` | Checks the time a phone says something happened (refuses a clock that's wrong; a typed time can't be before check-in or in the future). |
 | `lib/checks/new-job.ts` | The rules for a new job's details (type, client, address, two-letter state), shared by both ways of creating a job. |
 | `lib/extract/` | Reading a job out of a document, with code only (no AI). Copies what is printed; never guesses. |
 | `lib/extract/read-pages.ts` | Reads each PDF page: uses the page's own text, or scans it (Tesseract OCR) if it's a picture. Runs on the server. |
@@ -61,6 +65,12 @@ added, moved or removed.
 | `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status, delete (admins; also removes the job's files). |
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
+| `lib/db/field-save.ts` | **The one function every field save goes through**: checks times, saves, logs the attempt (and earlier failed ones). Safe to retry. |
+| `lib/db/field-save-action.ts` | The server action field screens call to save (checks who is asking, then calls field-save.ts). |
+| `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out) and what it gets back. |
+| `lib/db/use-field-save.ts` | Phone side of saving: keeps a failed save on screen for Retry and remembers failures (times only) to report with the next save. |
+| `lib/db/visits.ts` | Reading visits and their logs. |
+| `lib/db/save-attempts.ts` | Reading the field save log (admins). |
 | `lib/db/documents.ts` | Job documents: save what was read, load a draft, list a job's documents, open links, create a job from a document (all or nothing). |
 | `lib/db/document-upload.ts` | Uploads a PDF from the browser straight to the firm's private storage folder. |
 | `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
@@ -80,6 +90,7 @@ added, moved or removed.
 | `20261122000004_invitations_fk_indexes.sql` | Speed-up indexes for the invitations table. |
 | `20261122000005_jobs_assignments_materials.sql` | Jobs, job assignments and material lists. Office (admins, reviewers) see all firm jobs; techs see only jobs assigned to them; techs can add material rows marked "entered by tech" but not confirm them. |
 | `20261122000006_job_documents.sql` | Job documents and a private file bucket (one folder per firm), material-row columns for condition, document and page, the "create a job from a document" function (all or nothing), and the rule that a row needs a work area before it can be confirmed. |
+| `20261122000008_visits.sql` | Visits (check-in and check-out times, tapped and saved), the visit log (add-only; "entered later" needs a reason), and the save log (admins read it). One open visit per person; a job with visits can't be deleted. |
 | `20261122000007_delete_jobs.sql` | Lets a firm's admins delete a job (its assignments, material list and documents go with it) and remove the job's files. |
 
 ## Tests (`tests/`)
@@ -94,6 +105,7 @@ added, moved or removed.
 | `tests/stubs/` | Stand-ins that let tests load server-only files. |
 | `tests/db/documents.sql` | Proves uploads go only into your own firm's folder, techs see only their jobs' documents, a job is created from a document all or nothing, and rows can't be confirmed without a work area. |
 | `tests/db/delete_jobs.sql` | Proves only the firm's admin can delete a job, everything attached goes with it, and reviewers, techs and other firms can't. |
+| `tests/db/visits.sql` | Proves only the assigned tech can check in and write to their own open visit, log lines can't be changed, one open visit per person, office can read but not write, only admins read the save log, and a job with a visit can't be deleted. |
 | `tests/db/invitations.sql` | Proves only admins can invite, only the invited email can join, and firms can't see each other's invitations. |
 
 ## Supabase settings that live outside the code

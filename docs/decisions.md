@@ -60,6 +60,18 @@ deleting it when a decision changes.
   flagged before the job goes live.
 - **2026-11-22: No location tracking.** The app never asks for the phone's location;
   GPS data is stripped from every photo. Why: 1099 techs use personal phones.
+- **2026-11-22: Visit times come from taps on the phone.** Check-in, check-out and each
+  log line keep the moment the button was pressed and, separately, when the server
+  received it, so a save retried later keeps the real time. A phone clock more than
+  2 minutes ahead is refused. Anything typed afterwards is marked "entered later"
+  with a reason and can't be earlier than check-in.
+- **2026-11-22: Log entries can't be edited or deleted**, and a person can be checked
+  in at only one job at a time. (Corrections after submission will go to an audit
+  log.) The office can read visits but never write into a tech's log.
+- **2026-11-22: Measuring failed saves.** Every field save attempt is logged; a save
+  that never reached the server is remembered on the phone (times and ids only, never
+  what was typed) and reported with the next save that works. Admins see the "Field
+  save report".
 - **2026-11-22: The tech fills in visit details** at the end of each visit (address
   prefilled and correctable, on-site from/to prefilled from check-in/out, lunch,
   mileage, expenses); total hours are calculated.
