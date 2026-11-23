@@ -13,7 +13,7 @@ added, moved or removed.
 | `lib/` | The app's logic, kept out of the screens so it can be tested. |
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
-| `docs/` | Notes like this one, and `decisions.md`: every product decision with its date and reason. |
+| `docs/` | Notes like this one; `decisions.md`: every product decision with its date and reason; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
 | `proxy.ts` | Runs before every page: keeps you signed in and sends signed-out visitors to the login page. |
 | `.env.example` | The names of the settings the app needs (no real values). |
 

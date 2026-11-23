@@ -177,6 +177,50 @@ changes in plain language, keep steps small, and say what to test after each cha
     a log with the manometer reading and no invented inspection findings.
 - Run the tests and Supabase's Security Advisor before every release.
 
+## UX rules
+- Before designing or changing any screen, read `docs/ux-guidelines.md` (20 UX laws and
+  the implementation checklist). The field rules below come first for screens techs use
+  on site; where they differ from the guidelines, these win.
+
+### Field rules (gloves, respirator, Tyvek, sun glare, weak signal)
+1. Big targets: every tap target on field screens is at least 60x60 pt with at least
+   12 pt between targets. The main action is a full-width button at the bottom, within
+   thumb reach. Nothing that saves or deletes is a small icon-only button.
+2. Tap, don't type: pick lists from job data (material list, work areas, sample types),
+   Same/Change against the last answer, defaults from the job and the previous day.
+   About 5-7 choices per screen. Typing is for numbers and short notes only.
+3. One step at a time, with progress: one decision per screen in multi-step flows; rare
+   options behind "More". Every flow shows "Step x of y"; the visit screen shows what's
+   done today and what's left ("Morning setup done", "3 of 4 samples logged").
+4. Resume anywhere: a tech interrupted mid-flow (phone locks, call, signal drops) comes
+   back to the same step with their answers still filled in. Input is never lost on an
+   error.
+5. Flags stand out: problems (failing manometer, duplicate sample ID, minutes that don't
+   match the times, flow drift, missing minimum samples) use red or amber plus an icon
+   and plain words, never color alone. Normal items stay plain so flags are obvious.
+6. Every tap answers fast: a pressed or working state within 0.4 s, then "Saved" or
+   "Not saved, tap to retry". Keep field pages light; test on a throttled (slow 3G)
+   connection.
+7. The app does the math: show calculated results (hours, volumes, minutes, pass/fail,
+   drift, minimum counts) and how they were worked out; never ask the tech for them.
+8. End on something finished: end of day lands on a summary and daily report preview,
+   not a bare "Saved".
+9. Readable outdoors: body text at least 17 pt, high contrast, readable in direct sun.
+   Standard iPhone/web controls, no custom gestures.
+
+### Where OneField overrides `docs/ux-guidelines.md`
+- No optimistic "Saved" for field records: they are a legal record, so "Saved" appears
+  only after the server confirms (see Data and sync).
+- Flags warn, they don't block: "disable impossible actions" applies only to truly
+  impossible ones (e.g. check out with no open visit). A failing reading or a missing
+  sample is flagged for the reviewer, not blocked, unless this file or
+  `docs/decisions.md` says it is blocked (e.g. duplicate sample IDs).
+- Accept late and imperfect input: entries made later need a time and a reason; "I
+  forgot to check out" is allowed; the visit log is add-only, so corrections are new
+  entries, never edits or undo.
+- Keep confirmations that protect records: "remove unnecessary confirmations" never
+  applies to deleting, signing, authorizing work or anything irreversible.
+
 ## Working style
 - Explore, plan, code, commit: read the relevant files and propose a plan before
   writing code.
