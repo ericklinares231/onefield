@@ -107,6 +107,14 @@ deleting it when a decision changes.
 
 ## How we build
 
+- **2026-11-23: UX rules for every screen.** The owner's UX guidelines (20 laws) live in
+  `docs/ux-guidelines.md`; CLAUDE.md adds field-screen rules for gloved hands, sun glare
+  and weak signal (60 pt targets, 17 pt text, step x of y, resume where you left off,
+  flags in color plus icon plus words). Four deliberate exceptions to the guidelines:
+  no optimistic "Saved" for field records, flags warn instead of block, the visit log
+  stays add-only (no undo), and confirmations stay for deleting, signing and
+  authorizing. Why: techs work in PPE on site, and field records are a legal record.
+
 - **2026-11-22: Code, tests and docs never contain real names or addresses.** Test
   files keep real times, flows and counts with invented names.
 - **2026-11-22: One conversation per feature.** A fresh session reads CLAUDE.md,
