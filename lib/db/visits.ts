@@ -65,13 +65,17 @@ export type VisitSummary = {
   lineCount: number;
 };
 
-/** A job's visits, newest first (office sees all; a tech sees their own). */
+/**
+ * A job's visits, newest first (office sees all; a tech sees their own).
+ * visit_log has two links to visits (by firm and by job), so the count names
+ * the one to follow; without it the database refuses the query.
+ */
 export async function listJobVisits(firmId: string, jobId: string): Promise<VisitSummary[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("visits")
     .select(
-      "id, checked_in_at, checked_out_at, checkout_entered_later, checkout_reason, profiles(email, full_name), visit_log(count)",
+      "id, checked_in_at, checked_out_at, checkout_entered_later, checkout_reason, profiles(email, full_name), visit_log!visit_log_visit_id_firm_id_fkey(count)",
     )
     .eq("firm_id", firmId)
     .eq("job_id", jobId)
