@@ -5,8 +5,9 @@ import { listFirmJobs } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 
-export default async function JobsPage({ params }: PageProps<"/firms/[firmId]/jobs">) {
+export default async function JobsPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs">) {
   const { firmId } = await params;
+  const query = await searchParams;
   const user = await requireUser();
   const firm = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const isOffice = firm.role !== "tech";
@@ -28,6 +29,12 @@ export default async function JobsPage({ params }: PageProps<"/firms/[firmId]/jo
           </Link>
         )}
       </div>
+
+      {query.msg === "job-deleted" && (
+        <p role="status" className={styles.ok}>
+          Job deleted, along with its material list and documents.
+        </p>
+      )}
 
       <section className={styles.card}>
         {jobs.length === 0 ? (

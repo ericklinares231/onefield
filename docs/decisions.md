@@ -42,6 +42,12 @@ deleting it when a decision changes.
 - **2026-11-22: Every material row is confirmed by a reviewer**, with a link to the
   page it came from, and needs a work area before it can be confirmed.
 
+- **2026-11-22: Admins can delete a job that never happened.** They type "delete" to
+  confirm; the job's material list, documents and assignments go with it. Once visits
+  exist, a job with any recorded field work can't be deleted (field data is never
+  deleted); such a job will be marked cancelled instead. Why: clean up jobs entered by
+  mistake without risking real records.
+
 ## Field work
 
 - **2026-11-18: Day 1 starts with a full supervisor briefing**, because the

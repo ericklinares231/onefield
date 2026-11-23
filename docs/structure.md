@@ -29,7 +29,7 @@ added, moved or removed.
 | `app/firms/[firmId]/jobs/new/document/` | `/firms/…/jobs/new/document` | Upload an inspection report or work plan (PDF). The browser uploads it to the firm's private folder, then the server reads every page. |
 | `app/firms/[firmId]/jobs/new/document/[documentId]/` | `/firms/…/jobs/new/document/…` | Check what was read (job details and one row per material quantity, each with its page), fix anything, then Create job. |
 | `app/firms/[firmId]/documents/[documentId]/` | `/firms/…/documents/…?page=2` | Opens a document (checks who's asking, then a link that works for 10 minutes). |
-| `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, documents, material list (with "page 2" links and a work-area box for rows read from a document), notifications and status. Techs can add material rows from the site. |
+| `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, documents, material list (with "page 2" links and a work-area box for rows read from a document), notifications, status, and (admins only) Delete job. Techs can add material rows from the site. |
 | `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
 | `app/auth/signout/` | `/auth/signout` | Signs you out. |
 
@@ -58,7 +58,7 @@ added, moved or removed.
 | `lib/db/session.ts` | Who is signed in (or send them to login). |
 | `lib/db/memberships.ts` | Which firms you belong to, your role in each, and the "admins only" page check. |
 | `lib/db/team.ts` | A firm's members and invitations: list, invite, cancel, change role, remove. |
-| `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status. |
+| `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status, delete (admins; also removes the job's files). |
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/documents.ts` | Job documents: save what was read, load a draft, list a job's documents, open links, create a job from a document (all or nothing). |
@@ -80,6 +80,7 @@ added, moved or removed.
 | `20261122000004_invitations_fk_indexes.sql` | Speed-up indexes for the invitations table. |
 | `20261122000005_jobs_assignments_materials.sql` | Jobs, job assignments and material lists. Office (admins, reviewers) see all firm jobs; techs see only jobs assigned to them; techs can add material rows marked "entered by tech" but not confirm them. |
 | `20261122000006_job_documents.sql` | Job documents and a private file bucket (one folder per firm), material-row columns for condition, document and page, the "create a job from a document" function (all or nothing), and the rule that a row needs a work area before it can be confirmed. |
+| `20261122000007_delete_jobs.sql` | Lets a firm's admins delete a job (its assignments, material list and documents go with it) and remove the job's files. |
 
 ## Tests (`tests/`)
 
@@ -92,6 +93,7 @@ added, moved or removed.
 | `tests/extract/` | Reading documents. Uses the Test job A report's scanned text with names and address replaced (`tests/fixtures/test-job-a-inspection-ocr.json`) and a small invented PDF. `read-pages.local.test.ts` scans the real report only if you point `TEST_JOB_A_PDF` at a copy outside the repository. |
 | `tests/stubs/` | Stand-ins that let tests load server-only files. |
 | `tests/db/documents.sql` | Proves uploads go only into your own firm's folder, techs see only their jobs' documents, a job is created from a document all or nothing, and rows can't be confirmed without a work area. |
+| `tests/db/delete_jobs.sql` | Proves only the firm's admin can delete a job, everything attached goes with it, and reviewers, techs and other firms can't. |
 | `tests/db/invitations.sql` | Proves only admins can invite, only the invited email can join, and firms can't see each other's invitations. |
 
 ## Supabase settings that live outside the code

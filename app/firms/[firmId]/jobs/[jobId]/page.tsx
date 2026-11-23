@@ -15,6 +15,7 @@ import {
   assignTech,
   changeStatus,
   confirmMaterialAction,
+  deleteJobAction,
   deleteMaterialAction,
   saveNotices,
   setWorkAreaAction,
@@ -22,6 +23,7 @@ import {
 } from "./actions";
 import { DocumentsSection } from "./documents-section";
 import { MaterialsSection } from "./materials-section";
+import { DeleteJobSection } from "./delete-job-section";
 import { NoticesSection, StatusControl, TechsSection } from "./office-sections";
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
@@ -33,6 +35,7 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   "work-area-saved": { text: "Work area saved.", ok: true },
   "work-area-missing": { text: "Type a work area first.", ok: false },
   "needs-work-area": { text: "Give that row a work area before confirming it.", ok: false },
+  "type-delete": { text: "Type the word delete to confirm, then tap Delete job.", ok: false },
   "notices-saved": { text: "Notifications saved.", ok: true },
   "status-saved": { text: "Job status updated.", ok: true },
   assigned: { text: "Tech assigned. They'll see this job on their home screen.", ok: true },
@@ -141,6 +144,15 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
 
       {isOffice && job.jobType === "asbestos_monitoring" && (
         <NoticesSection job={job} action={bind(saveNotices)} />
+      )}
+
+      {firm.role === "admin" && (
+        <DeleteJobSection
+          materialCount={materials.length}
+          documentCount={documents.length}
+          techCount={assigned.length}
+          action={bind(deleteJobAction)}
+        />
       )}
     </main>
   );

@@ -177,3 +177,33 @@ async function updateJob(firmId: string, jobId: string, values: Record<string, u
     throw new Error("That job was not found or you can't change it");
   }
 }
+
+/**
+ * Permanently deletes a job that never happened (admins only; the database
+ * enforces it). Its assignments, material list and documents go with it, then
+ * the uploaded files are removed from storage.
+ */
+export async function deleteJob(firmId: string, jobId: string): Promise<void> {
+  if (!isUuid(jobId)) throw new Error("That job was not found");
+  const supabase = await createSupabaseServerClient();
+
+  const { data: docs, error: docsError } = await supabase
+    .from("job_documents")
+    .select("storage_path")
+    .eq("firm_id", firmId)
+    .eq("job_id", jobId);
+  if (docsError) throw new Error(`Could not load the job's documents: ${docsError.message}`);
+
+  const { data, error } = await supabase.from("jobs").delete().eq("firm_id", firmId).eq("id", jobId).select("id");
+  if (error) throw new Error(`Could not delete the job: ${error.message}`);
+  if (data.length !== 1) throw new Error("That job was not found or you can't delete it");
+
+  if (docs.length > 0) {
+    const { error: filesError } = await supabase.storage
+      .from("job-documents")
+      .remove(docs.map((d) => d.storage_path));
+    // The job is already gone; leftover files stay private to the firm. Report
+    // it in the server log rather than telling the admin the delete failed.
+    if (filesError) console.error(`Job ${jobId} deleted but its files were not removed: ${filesError.message}`);
+  }
+}

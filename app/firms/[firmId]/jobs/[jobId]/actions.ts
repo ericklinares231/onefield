@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { TECH_SOURCES } from "@/components/labels";
 import { assignToJob, unassignFromJob } from "@/lib/db/job-people";
-import { getJob, setJobStatus, updateJobNotices, type JobStatus } from "@/lib/db/jobs";
+import { deleteJob, getJob, setJobStatus, updateJobNotices, type JobStatus } from "@/lib/db/jobs";
 import {
   addMaterial,
   confirmMaterial,
@@ -135,4 +135,13 @@ export async function deleteMaterialAction(firmId: string, jobId: string, formDa
   await requireOffice(firmId);
   await deleteMaterial(firmId, text(formData, "materialId"));
   back(firmId, jobId, "deleted");
+}
+
+/** Admins only, and only after typing "delete" to confirm. */
+export async function deleteJobAction(firmId: string, jobId: string, formData: FormData) {
+  const user = await requireUser();
+  await requireFirmRole(user.id, firmId, ["admin"]);
+  if (text(formData, "confirm").toLowerCase() !== "delete") back(firmId, jobId, "type-delete");
+  await deleteJob(firmId, jobId);
+  redirect(`/firms/${firmId}/jobs?msg=job-deleted`);
 }
