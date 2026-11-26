@@ -3,6 +3,7 @@
 // Nothing starts answered on day 1: no default containment, count or respirator.
 
 import { ChoiceButtons } from "@/components/choice-buttons";
+import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import {
   type BriefingAnswers,
@@ -79,6 +80,29 @@ export function draftToAnswers(d: Draft): BriefingAnswers | null {
   };
 }
 
+/** What's still missing in one line of the briefing (null when it's answered). Full checks: checkBriefingAnswers. */
+export function groupProblem(group: BriefingGroup, d: Draft): string | null {
+  switch (group) {
+    case "supervisor":
+      return d.supervisorName.trim() ? null : "Enter the abatement supervisor's name.";
+    case "containment":
+      if (d.containment === null) return "Tap the containment.";
+      if (d.containment !== "none" && d.decon === null) return "Tap the decon setup.";
+      if (d.decon === "other" && !d.deconOther.trim()) return "Describe the decon setup.";
+      return null;
+    case "negativeAir":
+      if (!/^\d{1,2}$/.test(d.negativeAirCount.trim())) return "Enter how many negative air machines (0 if none).";
+      if (Number(d.negativeAirCount) > 0 && d.exhaust === null) return "Tap where the machines exhaust.";
+      if (d.exhaust === "other" && !d.exhaustOther.trim()) return "Say where the machines exhaust.";
+      return null;
+    case "ppe":
+      if (d.respirator === null) return "Tap the respirator type.";
+      return d.fullBodySuits === null ? "Tap whether workers wear full-body suits." : null;
+    case "personalSamples":
+      return d.personalSamplesRequested === null ? "Tap whether personal samples were requested." : null;
+  }
+}
+
 const YES_NO = [
   { value: true, text: "Yes" },
   { value: false, text: "No" },
@@ -89,6 +113,8 @@ export function GroupEditor(props: {
   draft: Draft;
   setDraft: (update: (d: Draft) => Draft) => void;
   disabled: boolean;
+  /** Supervisors named in earlier briefings on this job, to tap instead of typing. */
+  supervisorNames?: string[];
 }) {
   const { group, draft: d, disabled } = props;
   const set = (patch: Partial<Draft>) => props.setDraft((old) => ({ ...old, ...patch }));
@@ -96,15 +122,26 @@ export function GroupEditor(props: {
   switch (group) {
     case "supervisor":
       return (
-        <input
-          aria-label="Abatement supervisor's name"
-          value={d.supervisorName}
-          onChange={(e) => set({ supervisorName: e.target.value })}
-          disabled={disabled}
-          placeholder="Supervisor's name"
-          autoComplete="off"
-          className={styles.input}
-        />
+        <>
+          {(props.supervisorNames ?? []).length > 0 && (
+            <ChoiceButtons
+              label="Supervisors on this job before"
+              options={(props.supervisorNames ?? []).map((n) => ({ value: n, text: n }))}
+              value={d.supervisorName.trim() || null}
+              onChange={(supervisorName) => set({ supervisorName })}
+              disabled={disabled}
+            />
+          )}
+          <input
+            aria-label="Abatement supervisor's name"
+            value={d.supervisorName}
+            onChange={(e) => set({ supervisorName: e.target.value })}
+            disabled={disabled}
+            placeholder={(props.supervisorNames ?? []).length > 0 ? "Or type a name" : "Supervisor's name"}
+            autoComplete="off"
+            className={styles.input}
+          />
+        </>
       );
     case "containment":
       return (
@@ -145,8 +182,17 @@ export function GroupEditor(props: {
     case "negativeAir":
       return (
         <>
-          <label className={styles.inline}>
-            How many machines
+          <span className={styles.label}>How many machines</span>
+          <div className={f.number}>
+            <button
+              type="button"
+              aria-label="One fewer machine"
+              onClick={() => set({ negativeAirCount: String(Math.max(0, (Number(d.negativeAirCount) || 0) - 1)) })}
+              disabled={disabled || !(Number(d.negativeAirCount) > 0)}
+              className={styles.choice}
+            >
+              −
+            </button>
             <input
               aria-label="Number of negative air machines"
               value={d.negativeAirCount}
@@ -155,9 +201,17 @@ export function GroupEditor(props: {
               inputMode="numeric"
               pattern="[0-9]*"
               className={styles.input}
-              style={{ width: 80, textAlign: "right" }}
             />
-          </label>
+            <button
+              type="button"
+              aria-label="One more machine"
+              onClick={() => set({ negativeAirCount: String(Math.min(50, (/^\d+$/.test(d.negativeAirCount.trim()) ? Number(d.negativeAirCount) : -1) + 1)) })}
+              disabled={disabled}
+              className={styles.choice}
+            >
+              +
+            </button>
+          </div>
           {/^\d+$/.test(d.negativeAirCount.trim()) && Number(d.negativeAirCount) > 0 && (
             <>
               <ChoiceButtons
@@ -194,7 +248,7 @@ export function GroupEditor(props: {
             onChange={(respirator) => set({ respirator })}
             disabled={disabled}
           />
-          <span className={styles.muted}>Full-body protective suits?</span>
+          <span className={styles.label}>Full-body protective suits?</span>
           <ChoiceButtons label="Full-body suits" options={YES_NO} value={d.fullBodySuits} onChange={(fullBodySuits) => set({ fullBodySuits })} disabled={disabled} />
         </>
       );

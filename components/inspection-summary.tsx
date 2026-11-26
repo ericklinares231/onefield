@@ -4,6 +4,7 @@ import { checkPressure, formatReading } from "@/lib/checks/pressure";
 import { inspectionBullets, itemsFor } from "@/lib/checklists/pre-work";
 import type { BriefingRecord, InspectionRecord } from "@/lib/db/morning-setup";
 import { LocalTime } from "./local-time";
+import { Flag } from "./flag";
 import styles from "./ui.module.css";
 
 export function InspectionSummary({ inspection, briefing }: { inspection: InspectionRecord; briefing: BriefingRecord }) {
@@ -31,23 +32,23 @@ export function InspectionSummary({ inspection, briefing }: { inspection: Inspec
         </>
       )}
       {pressure.status === "no-manometer" ? (
-        <p className={styles.flagInfo}>No manometer on site.</p>
+        <Flag kind="info">No manometer on site.</Flag>
       ) : pressure.status === "pass" ? (
-        <p className={styles.ok}>Manometer {formatReading(pressure.reading)}: passes (-0.020 or more negative).</p>
+        <Flag kind="ok">Manometer {formatReading(pressure.reading)}: passes (-0.020 or more negative).</Flag>
       ) : (
-        <p className={styles.flagWarn}>
+        <Flag kind="review">
           Manometer {formatReading(pressure.reading)}: does not meet -0.020 in. w.c. Flagged for the reviewer.
-        </p>
+        </Flag>
       )}
       {inspection.workAuthorized ? (
         <span>Work authorized to start.</span>
       ) : (
-        <p className={styles.flagWarn}>Work not authorized yet: {inspection.notAuthorizedReason}</p>
+        <Flag kind="review">Work not authorized yet: {inspection.notAuthorizedReason}</Flag>
       )}
       {inspection.enteredLater && (
-        <p className={styles.flagWarn}>
+        <Flag kind="review">
           Entered later (saved <LocalTime iso={inspection.savedAt} />): {inspection.laterReason}
-        </p>
+        </Flag>
       )}
     </div>
   );

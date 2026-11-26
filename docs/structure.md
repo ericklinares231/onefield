@@ -9,7 +9,7 @@ added, moved or removed.
 |---|---|
 | `CLAUDE.md` | The project rules Claude follows when writing code. Read it first. |
 | `app/` | The screens and web addresses of the app. One folder per screen. |
-| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look), `labels.ts` (the words shown for stored codes), `local-time.tsx` (shows a stored time in the reader's own time zone), `choice-buttons.tsx` (big one-tap answers like Full / Mini / None), `briefing-summary.tsx` and `inspection-summary.tsx` (a saved briefing or pre-work inspection, read-only). |
+| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look), `labels.ts` (the words shown for stored codes), `local-time.tsx` (shows a stored time in the reader's own time zone), `choice-buttons.tsx` (big one-tap answers like Full / Mini / None), `briefing-summary.tsx`, `inspection-summary.tsx` and `scope-summary.tsx` (a saved briefing, pre-work inspection or today's scope, read-only), `sign-out-button.tsx`. Field screens: `field-page.tsx` (the frame: back link, title, "Step x of y", big sizes; and `BottomBar` for the main action), `field.module.css` (the field sizes: 60 px targets, 17 px text), `flag.tsx` (a flag in color + icon + words), `toggle.tsx` (a big on/off answer instead of a tick box). |
 | `lib/` | The app's logic, kept out of the screens so it can be tested. |
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
@@ -30,8 +30,8 @@ added, moved or removed.
 | `app/firms/[firmId]/jobs/new/document/[documentId]/` | `/firms/…/jobs/new/document/…` | Check what was read (job details and one row per material quantity, each with its page), fix anything, then Create job. |
 | `app/firms/[firmId]/documents/[documentId]/` | `/firms/…/documents/…?page=2` | Opens a document (checks who's asking, then a link that works for 10 minutes). |
 | `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, documents, material list (with "page 2" links and a work-area box for rows read from a document), notifications, status, and (admins only) Delete job. Techs can add material rows from the site. |
-| `app/firms/[firmId]/jobs/[jobId]/visit/` | `/firms/…/jobs/…/visit` | The tech's screen for today's visit: big Check in button, add to the log (now, or "this happened earlier" with a reason), check out. Failed saves stay on screen with Retry. |
-| `app/firms/[firmId]/jobs/[jobId]/visit/setup/` | `/firms/…/jobs/…/visit/setup` | Morning setup for today's visit, per work area: pick the work area, the supervisor briefing (all questions on day 1; Same / Change on each line on later days), then the pre-work inspection (tap checklist items, manometer reading or "No manometer on site", Authorize work to start or "Not yet" with a reason). |
+| `app/firms/[firmId]/jobs/[jobId]/visit/` | `/firms/…/jobs/…/visit` | The tech's screen for today's visit: big Check in button, "Today" (what's done and what's left per work area), add to the log (now, or "this happened earlier" with a reason), check out. Failed saves stay on screen with Retry; unsaved entries are kept on the phone. |
+| `app/firms/[firmId]/jobs/[jobId]/visit/setup/` | `/firms/…/jobs/…/visit/setup?area=…` | Morning setup for today's visit, per work area, one step at a time: Step 1 of 3 supervisor briefing (one question per screen on day 1; Same / Change on each line on later days), Step 2 of 3 today's scope (`scope-form.tsx`: pick from the list and the removal method; `scope-entry-form.tsx` and `site-material-form.tsx`: enter it on site when the job came with only an address; `scope-change-form.tsx`: the scope change record for something not on the list), Step 3 of 3 pre-work inspection (checklist, `manometer-screen.tsx`, authorize). `area-done.tsx` is the finish screen. The step comes from what's saved, so the tech comes back to it. |
 | `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/` | `/firms/…/jobs/…/visits/…` | One visit's log, read-only, in the daily report's Time / Activity layout. |
 | `app/firms/[firmId]/saves/` | `/firms/…/saves` | Field save report (admins): how many field saves failed and whether the phone was offline. |
 | `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
@@ -53,6 +53,10 @@ added, moved or removed.
 | `lib/checks/uuid.ts` | Checks an id in a web address is well formed. |
 | `lib/checks/tap-time.ts` | Checks the time a phone says something happened (refuses a clock that's wrong; a typed time can't be before check-in or in the future). |
 | `lib/checks/pressure.ts` | Manometer pass/fail (-0.020 in. w.c. or more negative passes) and reading a typed value without ever adding a minus sign. |
+| `lib/checks/scope.ts` | Today's scope against the material list: on the list, from another work area, not on the list (with what the list has at that place), needs a scope change; which jobs have a list yet; what a new day starts from. |
+| `lib/checks/setup-steps.ts` | Which morning setup step a work area is on (briefing → scope → inspection → done), and the words on the visit screen. |
+| `lib/checks/quantity.ts` | A typed quantity and its unit: both or neither, never guessed. |
+| `lib/checklists/removal-methods.ts` | The fixed list of removal methods (and "Other"). |
 | `lib/checks/briefing.ts` | The supervisor briefing: what a complete set of answers is, the "full containment with no machines" flag, and what changed since the briefing it was carried over from. |
 | `lib/checklists/pre-work.ts` | The 9 pre-work inspection items and the report bullet for each tapped item (numbers come from the briefing; untapped items say nothing). |
 | `lib/checks/new-job.ts` | The rules for a new job's details (type, client, address, two-letter state), shared by both ways of creating a job. |
@@ -70,10 +74,12 @@ added, moved or removed.
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/field-save.ts` | **The one function every field save goes through**: checks times, saves, logs the attempt (and earlier failed ones). Safe to retry. |
-| `lib/db/field-save-visit.ts`, `field-save-briefing.ts`, `field-save-inspection.ts` | The pieces field-save.ts hands each kind of save to: check in / log / check out, the supervisor briefing, and the pre-work inspection. `field-save-shared.ts` holds what they share (finding your open visit, the time of an entry). |
+| `lib/db/field-save-visit.ts`, `field-save-briefing.ts`, `field-save-inspection.ts`, `field-save-scope.ts` | The pieces field-save.ts hands each kind of save to: check in / log / check out, the supervisor briefing, the pre-work inspection, and today's scope and scope changes. `field-save-shared.ts` holds what they share (finding your open visit, the time of an entry). |
 | `lib/db/field-save-action.ts` | The server action field screens call to save (checks who is asking, then calls field-save.ts). |
 | `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out, briefing, pre-work inspection) and what it gets back. |
 | `lib/db/use-field-save.ts` | Phone side of saving: keeps a failed save on screen for Retry and remembers failures (times only) to report with the next save. |
+| `lib/db/use-draft.ts` | Keeps a field form's unsaved answers on the phone, so an interrupted tech comes back to them; deleted on save, check-out and sign-out. |
+| `lib/db/visit-scope.ts` | Reading today's scope, its items and scope changes; the earlier scope a new day starts from; earlier approvers on the job. |
 | `lib/db/visits.ts` | Reading visits and their logs. |
 | `lib/db/morning-setup.ts` | Reading briefings and pre-work inspections, the earlier briefing a new one starts from, and the work areas to pick from. |
 | `lib/db/save-attempts.ts` | Reading the field save log (admins). |
@@ -98,13 +104,15 @@ added, moved or removed.
 | `20261122000006_job_documents.sql` | Job documents and a private file bucket (one folder per firm), material-row columns for condition, document and page, the "create a job from a document" function (all or nothing), and the rule that a row needs a work area before it can be confirmed. |
 | `20261122000008_visits.sql` | Visits (check-in and check-out times, tapped and saved), the visit log (add-only; "entered later" needs a reason), and the save log (admins read it). One open visit per person; a job with visits can't be deleted. |
 | `20261122000007_delete_jobs.sql` | Lets a firm's admins delete a job (its assignments, material list and documents go with it) and remove the job's files. |
+| `20261122000009_morning_setup.sql` | Supervisor briefings and pre-work inspections (with their tapped checklist items), one of each per work area per visit; add-only. |
+| `20261126000010_visit_scope.sql` | Today's scope per work area per visit (picked list rows or typed material + where, with the removal method), scope change records (which add the material to the list as "entered by tech"), the all-or-nothing save functions, and the missing visit_log index. Add-only; a list row in a scope can't be deleted. |
 
 ## Tests (`tests/`)
 
 | Path | What it checks |
 |---|---|
 | `tests/calc/` | The calculations, using real numbers from past jobs. Run with `npm test`. |
-| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes. |
+| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic, Suites 410/470" is flagged because the report lists floor mastic below carpet there. |
 | `tests/checklists/` | Only tapped checklist items become report bullets; nothing tapped means no findings. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
 | `tests/db/jobs.sql` | Proves techs see only assigned jobs, can't confirm or fake report rows, firms stay separate, and removed techs lose access. |
@@ -113,6 +121,7 @@ added, moved or removed.
 | `tests/db/documents.sql` | Proves uploads go only into your own firm's folder, techs see only their jobs' documents, a job is created from a document all or nothing, and rows can't be confirmed without a work area. |
 | `tests/db/delete_jobs.sql` | Proves only the firm's admin can delete a job, everything attached goes with it, and reviewers, techs and other firms can't. |
 | `tests/db/visits.sql` | Proves only the assigned tech can check in and write to their own open visit, log lines can't be changed, one open visit per person, office can read but not write, only admins read the save log, and a job with a visit can't be deleted. |
+| `tests/db/visit_scope.sql` | Proves only the tech writes today's scope into their own open visit, nothing can be edited or deleted, an item is a list row or typed what + where, a row from another job can't be picked, saves are all or nothing and retries save nothing twice, site rows and scope changes land on the list as "entered by tech", the next day's tech can read the earlier scope, firms stay separate, and the visit_log index exists. |
 | `tests/db/morning_setup.sql` | Proves only the tech writes morning setup into their own open visit, nothing can be edited or deleted, containment needs its negative air answers, the manometer is a reading or "no manometer" (never both or neither), an inspection saves all or nothing, the next day's tech can read the earlier briefing but not another tech's inspection, and firms stay separate. |
 | `tests/db/invitations.sql` | Proves only admins can invite, only the invited email can join, and firms can't see each other's invitations. |
 

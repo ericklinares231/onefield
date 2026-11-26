@@ -1,49 +1,89 @@
 "use client";
-// Pick the work area for a briefing: one from the job's material list or an
-// earlier briefing, or type a new one.
+// Morning setup's first screen: the work areas already set up today (tap to
+// open where you left off), and a new one to start: picked from the job's
+// material list or earlier briefings, or typed.
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BottomBar } from "@/components/field-page";
+import f from "@/components/field.module.css";
+import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
+import { type AreaProgress, progressText } from "@/lib/checks/setup-steps";
 
-export function WorkAreaPicker({ choices, done }: { choices: string[]; done: string[] }) {
+type Area = { workArea: string; progress: AreaProgress; authorized: boolean | null };
+
+export function WorkAreaPicker({ choices, areas }: { choices: string[]; areas: Area[] }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
-  const isDone = (area: string) => done.some((d) => d.trim().toLowerCase() === area.trim().toLowerCase());
+  const [picked, setPicked] = useState<string | null>(null);
+  const isDone = (area: string) => areas.some((d) => d.workArea.trim().toLowerCase() === area.trim().toLowerCase());
   const open = choices.filter((c) => !isDone(c));
   const start = (area: string) => router.push(`?area=${encodeURIComponent(area.trim())}`);
+  const chosen = picked ?? (typed.trim() || null);
 
   return (
-    <section className={`${styles.card} ${styles.stack}`}>
-      <h2 className={styles.h2}>Start a briefing</h2>
-      <p className={styles.muted}>Which work area is this briefing for? A visit that covers two areas gets one briefing each.</p>
-      {open.length > 0 && (
-        <div className={styles.choices}>
-          {open.map((area) => (
-            <button key={area} type="button" onClick={() => start(area)} className={styles.choice}>
-              {area}
-            </button>
+    <>
+      {areas.length > 0 && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <h2 className={styles.h2}>Today</h2>
+          {areas.map((a) => (
+            <Link key={a.workArea} href={`?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>
+              <span className={f.toggleText}>
+                <strong>{a.workArea}</strong>
+                <span className={f.toggleHint}>{progressText(a.progress, a.authorized)}</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </Link>
           ))}
-        </div>
+        </section>
       )}
-      <div className={styles.inline}>
-        <label htmlFor="newArea" className={styles.srOnly}>
-          Another work area
+
+      <section className={`${styles.card} ${styles.stack}`}>
+        <h2 className={styles.h2}>{areas.length > 0 ? "Another work area" : "Which work area?"}</h2>
+        <p className={styles.muted}>A visit that covers two areas sets up each one.</p>
+        {open.length > 0 && (
+          <div className={styles.stack} role="group" aria-label="Work areas">
+            {open.map((area) => (
+              <button
+                key={area}
+                type="button"
+                aria-pressed={picked === area}
+                onClick={() => {
+                  setPicked(picked === area ? null : area);
+                  setTyped("");
+                }}
+                className={styles.choice}
+                style={{ textAlign: "left" }}
+              >
+                {area}
+              </button>
+            ))}
+          </div>
+        )}
+        <label htmlFor="newArea" className={styles.label}>
+          {open.length > 0 ? "Or type another work area" : "Work area"}
         </label>
         <input
           id="newArea"
           value={typed}
-          onChange={(e) => setTyped(e.target.value)}
-          placeholder={open.length > 0 ? "Or type another work area" : "Work area, e.g. 3rd floor"}
+          onChange={(e) => {
+            setTyped(e.target.value);
+            setPicked(null);
+          }}
+          placeholder="e.g. 3rd floor"
           maxLength={120}
           className={styles.input}
-          style={{ flex: 1 }}
         />
-        <button type="button" onClick={() => typed.trim() && start(typed)} disabled={!typed.trim() || isDone(typed)} className={styles.secondary} style={{ minHeight: 44 }}>
-          Start
+        {typed.trim() && isDone(typed) && <Flag kind="info">That work area is already set up on this visit. Tap it above to open it.</Flag>}
+      </section>
+
+      <BottomBar>
+        <button type="button" onClick={() => chosen && start(chosen)} disabled={!chosen || isDone(chosen)} className={styles.primary}>
+          {chosen ? `Start: ${chosen}` : "Pick a work area"}
         </button>
-      </div>
-      {typed.trim() && isDone(typed) && <p className={styles.flagInfo}>That work area already has a briefing on this visit.</p>}
-    </section>
+      </BottomBar>
+    </>
   );
 }

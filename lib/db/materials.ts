@@ -27,7 +27,7 @@ export type Material = {
   confirmed: boolean;
 };
 
-/** A row typed in on the job page (office or tech). */
+/** A row typed in on the job page by the office. */
 export type NewMaterial = {
   workArea: string;
   material: string;
@@ -166,8 +166,11 @@ export async function setMaterialWorkArea(firmId: string, materialId: string, wo
   if (data.length !== 1) throw new Error("That material row was not found or is already confirmed");
 }
 
-/** Deletes a row that hasn't been confirmed yet (a mistake on entry). */
-export async function deleteMaterial(firmId: string, materialId: string): Promise<void> {
+/**
+ * Deletes a row that hasn't been confirmed yet (a mistake on entry). A row
+ * that's in a visit's scope can't be deleted: field records point at it.
+ */
+export async function deleteMaterial(firmId: string, materialId: string): Promise<"deleted" | "in-scope"> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("job_materials")
@@ -176,10 +179,12 @@ export async function deleteMaterial(firmId: string, materialId: string): Promis
     .eq("id", materialId)
     .is("confirmed_at", null)
     .select("id");
+  if (error?.code === "23503") return "in-scope";
   if (error) {
     throw new Error(`Could not delete the material: ${error.message}`);
   }
   if (data.length !== 1) {
     throw new Error("That material row was not found or is already confirmed");
   }
+  return "deleted";
 }

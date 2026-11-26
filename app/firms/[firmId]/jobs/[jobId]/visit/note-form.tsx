@@ -2,17 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
+import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "./entered-later-fields";
-import { SaveStatus } from "./save-status";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "./entered-later-fields";
+import { SavedNote, SaveStatus } from "./save-status";
 
-/** Add a line to the visit log, now or "this happened earlier" with a reason. */
+type NoteDraft = { lineId: string; body: string; later: LaterState };
+
+/** Add a line to the visit log, now or "this happened earlier" with a reason. Kept on the phone until saved. */
 export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string }) {
   const router = useRouter();
   const save = useFieldSave(firmId);
-  const [body, setBody] = useState("");
-  const [later, setLater] = useState(NOT_LATER);
+  // The line's id is kept with the draft, so a retry after a reload can't save it twice.
+  const draft = useDraft<NoteDraft>(`${visitId}:note`, () => ({ lineId: crypto.randomUUID(), body: "", later: NOT_LATER }));
+  const { body, later } = draft.value;
+  const set = (patch: Partial<NoteDraft>) => draft.setValue((d) => ({ ...d, ...patch }));
   const [problem, setProblem] = useState<string | null>(null);
 
   async function add() {
@@ -22,7 +28,7 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
     const ok = await save.run({
       type: "add-note",
-      lineId: crypto.randomUUID(),
+      lineId: draft.value.lineId,
       visitId,
       tappedAt: new Date().toISOString(),
       body,
@@ -33,8 +39,7 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
 
   // Only cleared once the server has confirmed the save.
   function cleared() {
-    setBody("");
-    setLater(NOT_LATER);
+    draft.clear();
     router.refresh();
   }
 
@@ -44,29 +49,30 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
   return (
     <section className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Add to the log</h2>
+      {draft.restored && <Flag kind="info">Your unsaved entry is back, as you left it.</Flag>}
       <label htmlFor="note" className={styles.srOnly}>
         What happened
       </label>
       <textarea
         id="note"
         value={body}
-        onChange={(e) => setBody(e.target.value)}
+        onChange={(e) => set({ body: e.target.value })}
         rows={3}
         disabled={busy || failed}
         placeholder="e.g. Met the abatement supervisor to go over today's scope."
         className={styles.input}
-        style={{ minHeight: 90, paddingTop: 10 }}
+        style={{ minHeight: 110, paddingTop: 10 }}
       />
       <EnteredLaterFields
         id="note"
         value={later}
-        onChange={setLater}
+        onChange={(v) => set({ later: v })}
         disabled={busy || failed}
         checkboxLabel="This happened earlier"
         timeLabel="Time it happened"
         reasonPlaceholder="e.g. No signal in the basement"
       />
-      {problem && <p className={styles.flagWarn}>{problem}</p>}
+      {problem && <Flag kind="fix">{problem}</Flag>}
       {save.state.status === "failed" ? (
         <SaveStatus
           message={save.state.message}
@@ -78,6 +84,7 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
           {busy ? "Saving…" : "Add to log"}
         </button>
       )}
+      {!body && <SavedNote at={save.savedAt} what="Log entry" />}
     </section>
   );
 }

@@ -1,0 +1,207 @@
+/* Field screens: gloves, respirator, sun glare (CLAUDE.md, field rules).
+   Setting these sizes on the page makes every shared control (ui.module.css)
+   60 px tall with 12 px gaps and 17 px text. */
+.fieldPage {
+  --f-control: 60px;
+  --f-gap: 12px;
+  --f-text: 17px;
+  --f-small: 17px;
+  --f-strong: 18px;
+  --muted: #3f4a53;
+  font-size: 17px;
+  line-height: 1.4;
+  /* Room for the bottom bar. */
+  padding-bottom: 200px;
+}
+
+.stepLine {
+  margin: 0;
+  font-weight: 700;
+  color: var(--accent-dark);
+}
+
+/* The main action, full width, pinned to the bottom within thumb reach. */
+.bottomBar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+
+.bottomInner {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bottomInner > * {
+  width: 100%;
+  margin: 0;
+}
+
+/* A two-across grid of big answers (OK / Problem, Tested / Assumed). */
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+}
+
+.pair > button {
+  width: 100%;
+}
+
+/* A big on/off answer instead of a tiny tick box. */
+.toggle {
+  font: inherit;
+  min-height: 60px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.toggle[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.toggle:active:not(:disabled) {
+  filter: brightness(0.92);
+}
+
+.toggleBox {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--muted);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+}
+
+.toggle[aria-pressed="true"] .toggleBox {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.toggleText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.toggleHint {
+  color: var(--muted);
+}
+
+/* Flags: color + icon + words, never color alone. */
+.flag {
+  margin: 0;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 10px;
+  line-height: 1.4;
+}
+
+.flag svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.flagReview {
+  background: var(--warn-tint);
+  color: var(--warn);
+  border: 1px solid #e8c48a;
+}
+
+.flagNotSaved {
+  background: var(--danger-tint);
+  color: var(--danger);
+  border: 1px solid #f0b4b4;
+}
+
+.flagFix {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+}
+
+.flagInfo {
+  background: var(--ground);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.flagOk {
+  background: var(--accent-tint);
+  color: var(--accent-dark);
+  border: 1px solid #b9ddd6;
+}
+
+.flagBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* A row you tap to open something (a work area, a flagged item). */
+.rowLink {
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.rowLink:active {
+  filter: brightness(0.92);
+}
+
+.number {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.number input {
+  width: 96px;
+  text-align: center;
+  font-weight: 700;
+}
+
+.srOnlyText {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

@@ -9,6 +9,8 @@
   --accent-tint: #e3f1ee;
   --warn: #8a4b05;
   --warn-tint: #fdf3e2;
+  --danger: #9b1c1c;
+  --danger-tint: #fdecec;
 }
 
 * {

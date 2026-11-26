@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JOB_TYPE_LABEL, ROLE_LABEL } from "@/components/labels";
+import { SignOutButton } from "@/components/sign-out-button";
 import { claimMyInvitations } from "@/lib/db/invitations";
 import { listMyAssignedJobs } from "@/lib/db/jobs";
 import { listMyFirms } from "@/lib/db/memberships";
@@ -18,11 +19,7 @@ export default async function HomePage() {
     <main className={styles.page}>
       <header className={styles.header}>
         <span className={styles.brand}>OneField</span>
-        <form action="/auth/signout" method="post">
-          <button type="submit" className={styles.signOut}>
-            Sign out
-          </button>
-        </form>
+        <SignOutButton className={styles.signOut} />
       </header>
 
       <p className={styles.muted}>Signed in as {user.email}</p>

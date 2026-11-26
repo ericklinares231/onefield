@@ -96,7 +96,35 @@ deleting it when a decision changes.
   A failing reading or a problem item doesn't block authorization; it's flagged for
   the reviewer. Why: the IH makes the call on site.
 - **2026-11-22: Scope for the day** (picking materials from the list, shown on the
-  Briefing mockup) is the next step, separate from the briefing.
+  Briefing mockup) is the next step, separate from the briefing. Replaced by the
+  2026-11-26 entries below.
+- **2026-11-26: Morning setup is three steps per work area**: Step 1 of 3 supervisor
+  briefing, 2 of 3 today's scope, 3 of 3 pre-work inspection. Today's scope is not
+  required: the tech can skip it and add it later (the visit screen says it's missing).
+  Why: on some days the scope isn't known before work starts.
+- **2026-11-26: Today's scope is picked from the work area's material list**, with a
+  removal method from a fixed list (wet scraping with hand tools; mastic remover + floor
+  buffer; chipping hammer; removed whole; glove bag; other with a few words), to confirm
+  with the pilot firm's IH. Later days start from the last scope for that work area
+  (any tech). Whether an item is on the list is worked out each time, never stored.
+- **2026-11-26: Anything not on the work area's list is flagged, not blocked.** The
+  tech types what and where; the screen shows what the list has at that place (same
+  room or suite number) and a similar material listed elsewhere. A row picked from
+  another work area is flagged the same way. Each needs a scope change record (what,
+  where, approved by, tested or assumed); saving one adds the material to the work
+  area's list as "entered by tech" for the reviewer to confirm. The mockup locked the
+  final visual until the change was recorded; we flag instead (flags warn, they don't
+  block).
+- **2026-11-26: A job with no list yet** (no rows from a document or the office, and
+  none confirmed) gets the "enter scope" screen: source once (supervisor briefing,
+  contractor work plan, client email, seen on site), then one row per material. Rows go
+  on the list as "entered by tech" and straight into today's scope. Once the reviewer
+  confirms rows, anything new is a scope change. Techs add rows only this way (the
+  job page's tech form was removed: one way to do it).
+- **2026-11-26: Unsaved answers are kept on the phone** until the server confirms the
+  save, so a tech who is interrupted comes back to the same screen with their answers.
+  Deleted on save, check-out and sign-out; ignored after a day. This widens the
+  2026-11-22 "times and ids only" rule, which still applies to the failed-save report.
 - **2026-11-22: The tech fills in visit details** at the end of each visit (address
   prefilled and correctable, on-site from/to prefilled from check-in/out, lunch,
   mileage, expenses); total hours are calculated.
@@ -114,6 +142,18 @@ deleting it when a decision changes.
   no optimistic "Saved" for field records, flags warn instead of block, the visit log
   stays add-only (no undo), and confirmations stay for deleting, signing and
   authorizing. Why: techs work in PPE on site, and field records are a legal record.
+
+- **2026-11-26: Field screens follow the field rules everywhere**: 60 px targets with
+  12 px gaps, 17 px text, the main action pinned full width at the bottom (other choices
+  at the end of the page), big toggles instead of tick boxes, one question per screen on
+  day 1, flags in color + icon + words, "Saved at 6:42" only after the server confirms,
+  and a finish screen for each work area. Office screens keep their sizes.
+- **2026-11-26: Name the link when a query pulls in a related table that links twice.**
+  Several tables link to visits (and to each other) both by firm and by job. A query
+  that pulls in a related table must name the link, e.g.
+  `visit_log!visit_log_visit_id_firm_id_fkey(count)`, or the database refuses it and the
+  page crashes (the job page did on 2026-11-22). New code reads such tables one at a
+  time instead.
 
 - **2026-11-22: Code, tests and docs never contain real names or addresses.** Test
   files keep real times, flows and counts with invented names.

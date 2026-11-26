@@ -1,6 +1,7 @@
 "use client";
-// "This happened earlier": a tickbox that opens a time and a reason. Used by
+// "This happened earlier": a big toggle that opens a time and a reason. Used by
 // every field form that can record something after the fact.
+import { Toggle } from "@/components/toggle";
 import styles from "@/components/ui.module.css";
 import { typedTimeToIso } from "@/lib/db/use-field-save";
 import type { EnteredLater } from "@/lib/db/field-save-types";
@@ -29,10 +30,9 @@ export function EnteredLaterFields(props: {
   const { id, value, onChange, disabled } = props;
   return (
     <>
-      <label className={styles.inline}>
-        <input type="checkbox" checked={value.earlier} onChange={(e) => onChange({ ...value, earlier: e.target.checked })} disabled={disabled} />
+      <Toggle checked={value.earlier} onChange={(earlier) => onChange({ ...value, earlier })} disabled={disabled}>
         {props.checkboxLabel}
-      </label>
+      </Toggle>
       {value.earlier && (
         <div className={styles.grid2}>
           <div className={styles.field}>

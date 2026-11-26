@@ -6,12 +6,13 @@ import "server-only";
 // phone, so a retry after a lost reply doesn't save it twice.
 //
 // The handlers live next door: field-save-visit (check in, log, check out),
-// field-save-briefing and field-save-inspection (morning setup).
+// field-save-briefing, field-save-inspection and field-save-scope (morning setup).
 
 import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { saveBriefing } from "./field-save-briefing";
 import { saveInspection } from "./field-save-inspection";
+import { saveScope, saveScopeChange } from "./field-save-scope";
 import { fail, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
 import type { FieldSaveContext, FieldSaveRequest, FieldSaveResult } from "./field-save-types";
 import { addNote, checkIn, checkOut } from "./field-save-visit";
@@ -38,6 +39,10 @@ function handle(supabase: Supabase, firmId: string, userId: string, request: Fie
       return saveBriefing(supabase, firmId, userId, request);
     case "save-inspection":
       return saveInspection(supabase, firmId, userId, request);
+    case "save-scope":
+      return saveScope(supabase, firmId, userId, request);
+    case "save-scope-change":
+      return saveScopeChange(supabase, firmId, userId, request);
   }
 }
 

@@ -1,17 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { TECH_SOURCES } from "@/components/labels";
 import { assignToJob, unassignFromJob } from "@/lib/db/job-people";
 import { deleteJob, getJob, setJobStatus, updateJobNotices, type JobStatus } from "@/lib/db/jobs";
-import {
-  addMaterial,
-  confirmMaterial,
-  deleteMaterial,
-  isCategory,
-  isUnit,
-  setMaterialWorkArea,
-} from "@/lib/db/materials";
+import { readQuantity } from "@/lib/checks/quantity";
+import { addMaterial, confirmMaterial, deleteMaterial, isCategory, setMaterialWorkArea } from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 
@@ -70,38 +63,22 @@ export async function unassignTech(firmId: string, jobId: string, formData: Form
   back(firmId, jobId, "unassigned");
 }
 
+/**
+ * The office adds a row to the material list. (Techs add rows on site through
+ * morning setup, which saves through field-save.ts: the one way they do it.)
+ */
 export async function addMaterialAction(firmId: string, jobId: string, formData: FormData) {
-  const user = await requireUser();
-  const firm = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
+  await requireOffice(firmId);
   if (!(await getJob(firmId, jobId))) back(firmId, jobId, "not-found");
-  const isOffice = firm.role !== "tech";
 
   const workArea = text(formData, "workArea");
   const material = text(formData, "material");
   const category = text(formData, "category");
-  const quantityText = text(formData, "quantity");
-  const unit = text(formData, "unit");
-  const sourceDetail = text(formData, "sourceDetail");
-
   if (!workArea || !material) back(firmId, jobId, "material-missing");
-
   const parsedCategory = !category ? null : isCategory(category) ? category : back(firmId, jobId, "bad-category");
-
   // A quantity needs a unit and a unit needs a quantity: never guess either.
-  let quantity: number | null = null;
-  let parsedUnit: "SF" | "LF" | "each" | null = null;
-  if (quantityText || unit) {
-    quantity = Number(quantityText);
-    if (!quantityText || !Number.isFinite(quantity) || quantity <= 0 || !isUnit(unit)) {
-      back(firmId, jobId, "bad-quantity");
-    }
-    parsedUnit = unit;
-  }
-
-  // Techs must say where an on-site scope came from.
-  if (!isOffice && !(TECH_SOURCES as readonly string[]).includes(sourceDetail)) {
-    back(firmId, jobId, "pick-source");
-  }
+  const qty = readQuantity(text(formData, "quantity"), text(formData, "unit"));
+  if (!qty.ok) back(firmId, jobId, "bad-quantity");
 
   await addMaterial(firmId, jobId, {
     workArea,
@@ -109,10 +86,10 @@ export async function addMaterialAction(firmId: string, jobId: string, formData:
     asbestosContent: text(formData, "asbestosContent") || null,
     category: parsedCategory,
     locations: text(formData, "locations") || null,
-    quantity,
-    unit: parsedUnit,
-    source: isOffice ? "inspection_report" : "tech_entered",
-    sourceDetail: sourceDetail || null,
+    quantity: qty.quantity,
+    unit: qty.unit,
+    source: "inspection_report",
+    sourceDetail: text(formData, "sourceDetail") || null,
   });
   back(firmId, jobId, "material-added");
 }
@@ -133,8 +110,8 @@ export async function setWorkAreaAction(firmId: string, jobId: string, formData:
 
 export async function deleteMaterialAction(firmId: string, jobId: string, formData: FormData) {
   await requireOffice(firmId);
-  await deleteMaterial(firmId, text(formData, "materialId"));
-  back(firmId, jobId, "deleted");
+  const result = await deleteMaterial(firmId, text(formData, "materialId"));
+  back(firmId, jobId, result === "deleted" ? "deleted" : "material-in-scope");
 }
 
 /** Admins only, and only after typing "delete" to confirm. */

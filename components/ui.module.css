@@ -7,10 +7,12 @@
   gap: 14px;
 }
 
+/* Field screens (components/field-page.tsx) set the --f-* sizes: 60 px
+   targets, 17 px text, 12 px gaps. Office screens keep the defaults. */
 .back {
   font-weight: 600;
   text-decoration: none;
-  min-height: 32px;
+  min-height: var(--f-control, 32px);
   display: inline-flex;
   align-items: center;
 }
@@ -24,11 +26,12 @@
 .title {
   margin: 0;
   font-size: 26px;
+  overflow-wrap: anywhere;
 }
 
 .h2 {
   margin: 0 0 10px;
-  font-size: 13px;
+  font-size: var(--f-small, 13px);
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -37,7 +40,7 @@
 
 .muted {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--f-small, 13px);
   color: var(--muted);
 }
 
@@ -55,14 +58,15 @@
 }
 
 .label {
-  font-size: 13px;
+  font-size: var(--f-small, 13px);
   font-weight: 600;
 }
 
 .input,
 .small {
   font: inherit;
-  font-size: 16px;
+  font-size: var(--f-text, 16px);
+  min-height: var(--f-control, 0);
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -78,25 +82,26 @@
 .primary {
   font: inherit;
   margin-top: 6px;
-  min-height: 48px;
+  min-height: var(--f-control, 48px);
+  padding: 0 16px;
   border: none;
   border-radius: 12px;
   background: var(--accent);
   color: #ffffff;
-  font-size: 16px;
+  font-size: var(--f-strong, 16px);
   font-weight: 700;
   cursor: pointer;
 }
 
 .secondary {
   font: inherit;
-  min-height: 40px;
+  min-height: var(--f-control, 40px);
   padding: 0 12px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--ground);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--f-text, 14px);
   font-weight: 600;
   cursor: pointer;
 }
@@ -142,7 +147,7 @@
 .controls {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--f-gap, 6px);
 }
 
 .inline {
@@ -152,7 +157,7 @@
 }
 
 .badge {
-  font-size: 13px;
+  font-size: var(--f-small, 13px);
   font-weight: 600;
   color: var(--accent-dark);
   background: var(--accent-tint);
@@ -190,7 +195,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--f-text, 14px);
 }
 
 .table th {
@@ -228,7 +233,7 @@
   margin: 0;
   padding: 8px 10px;
   border-radius: 8px;
-  font-size: 14px;
+  font-size: var(--f-text, 14px);
 }
 
 .flagWarn {
@@ -244,11 +249,12 @@
 .stack {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--f-gap, 6px);
 }
 
 .linkButton {
-  min-height: 44px;
+  min-height: var(--f-control, 44px);
+  font-size: var(--f-strong, inherit);
   padding: 0 16px;
   display: inline-flex;
   align-items: center;
@@ -277,18 +283,19 @@
 .choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--f-gap, 6px);
 }
 
 .choice {
   font: inherit;
-  min-height: 44px;
-  padding: 0 14px;
+  min-height: var(--f-control, 44px);
+  min-width: var(--f-control, 0);
+  padding: 0 16px;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--f-text, 15px);
   font-weight: 600;
   cursor: pointer;
 }
@@ -302,4 +309,20 @@
 .choiceWarn[aria-pressed="true"] {
   background: var(--warn);
   border-color: var(--warn);
+}
+
+/* A pressed look within a tap, so every button answers at once. */
+.primary:active:not(:disabled),
+.secondary:active:not(:disabled),
+.choice:active:not(:disabled),
+.linkButton:active {
+  filter: brightness(0.88);
+  transform: scale(0.99);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.choice:disabled {
+  opacity: 0.7;
+  cursor: default;
 }

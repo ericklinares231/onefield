@@ -9,6 +9,8 @@ export function ChoiceButtons<T extends string | boolean>(props: {
   value: T | null;
   onChange: (value: T) => void;
   disabled?: boolean;
+  /** Share the row equally (OK / Problem side by side). */
+  fill?: boolean;
 }) {
   return (
     <div role="group" aria-label={props.label} className={styles.choices}>
@@ -20,6 +22,7 @@ export function ChoiceButtons<T extends string | boolean>(props: {
           onClick={() => props.onChange(o.value)}
           disabled={props.disabled}
           className={`${styles.choice} ${o.warn ? styles.choiceWarn : ""}`}
+          style={props.fill ? { flex: "1 1 0" } : undefined}
         >
           {o.text}
         </button>

@@ -3,6 +3,7 @@
 import { BRIEFING_GROUPS, briefingChanges, briefingFlags, describeGroup, GROUP_LABEL } from "@/lib/checks/briefing";
 import type { BriefingRecord } from "@/lib/db/morning-setup";
 import { LocalTime } from "./local-time";
+import { Flag } from "./flag";
 import styles from "./ui.module.css";
 
 export function BriefingSummary({ briefing, previous }: { briefing: BriefingRecord; previous: BriefingRecord | null }) {
@@ -20,15 +21,15 @@ export function BriefingSummary({ briefing, previous }: { briefing: BriefingReco
         ))}
       </ul>
       {briefing.carriedFrom && !previous && (
-        <p className={styles.flagInfo}>Carried over from an earlier briefing you can&apos;t see.</p>
+        <Flag kind="info">Carried over from an earlier briefing you can&apos;t see.</Flag>
       )}
       {previous &&
         (changes.length === 0 ? (
-          <p className={styles.flagInfo}>
+          <Flag kind="info">
             Same as <LocalTime iso={previous.at} withDate />, each line confirmed.
-          </p>
+          </Flag>
         ) : (
-          <div className={styles.flagInfo}>
+          <Flag kind="info">
             Changed since <LocalTime iso={previous.at} withDate />:
             <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
               {changes.map((c) => (
@@ -37,17 +38,17 @@ export function BriefingSummary({ briefing, previous }: { briefing: BriefingReco
                 </li>
               ))}
             </ul>
-          </div>
+          </Flag>
         ))}
       {flags.map((f) => (
-        <p key={f} className={styles.flagWarn}>
+        <Flag key={f} kind="review">
           {f}
-        </p>
+        </Flag>
       ))}
       {briefing.enteredLater && (
-        <p className={styles.flagWarn}>
+        <Flag kind="review">
           Entered later (saved <LocalTime iso={briefing.savedAt} />): {briefing.laterReason}
-        </p>
+        </Flag>
       )}
     </div>
   );

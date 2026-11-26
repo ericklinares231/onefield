@@ -1,0 +1,97 @@
+// The end of morning setup for one work area: what was done, any flags for
+// the reviewer, and what's next (never a bare "Saved").
+import Link from "next/link";
+import { BriefingSummary } from "@/components/briefing-summary";
+import { BottomBar } from "@/components/field-page";
+import { Flag } from "@/components/flag";
+import { InspectionSummary } from "@/components/inspection-summary";
+import { LocalTime } from "@/components/local-time";
+import { ScopeSummary } from "@/components/scope-summary";
+import styles from "@/components/ui.module.css";
+import { briefingFlags } from "@/lib/checks/briefing";
+import { checkPressure } from "@/lib/checks/pressure";
+import { type ListRow, scopeFlag, scopeStatus } from "@/lib/checks/scope";
+import type { MorningSetup } from "@/lib/db/morning-setup";
+import type { ScopeRecord } from "@/lib/db/visit-scope";
+
+const linkStyle = { display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" } as const;
+
+/** How many things in this work area's setup the reviewer will see flagged. */
+function countFlags(setup: MorningSetup, scope: ScopeRecord | null, rows: ListRow[]): number {
+  const { briefing, inspection } = setup;
+  let n = briefingFlags(briefing.answers).length + (briefing.enteredLater ? 1 : 0);
+  if (inspection) {
+    n += inspection.items.filter((i) => i.result === "problem").length;
+    if (checkPressure(inspection.manometer).status === "fail") n += 1;
+    if (!inspection.workAuthorized) n += 1;
+    if (inspection.enteredLater) n += 1;
+  }
+  for (const item of scope?.items ?? []) {
+    const status = scopeStatus(
+      item.materialId
+        ? { materialId: item.materialId, typedMaterial: null, typedLocation: null }
+        : { materialId: null, typedMaterial: item.typedMaterial ?? "", typedLocation: item.typedLocation ?? "" },
+      rows,
+      briefing.workArea,
+    );
+    const change = scope?.changes.find((c) => c.scopeItemId === item.id) ?? null;
+    if (scopeFlag(status, briefing.workArea, change)?.level === "review") n += 1;
+    if (item.enteredLater) n += 1;
+  }
+  return n;
+}
+
+export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null; rows: ListRow[]; areaHref: string; visitHref: string }) {
+  const { setup, scope, rows, areaHref } = props;
+  const { briefing, inspection, previous } = setup;
+  const flags = countFlags(setup, scope, rows);
+  return (
+    <>
+      {inspection?.workAuthorized ? (
+        <Flag kind="ok">
+          <strong>{briefing.workArea} is set up.</strong> Work authorized at <LocalTime iso={inspection.at} />.
+        </Flag>
+      ) : (
+        <Flag kind="review">
+          <strong>{briefing.workArea}: work not authorized yet.</strong> {inspection?.notAuthorizedReason}
+        </Flag>
+      )}
+      {flags > 0 ? (
+        <Flag kind="review">
+          {flags} {flags === 1 ? "thing is" : "things are"} flagged for the reviewer (shown below).
+        </Flag>
+      ) : (
+        <Flag kind="ok">Nothing flagged.</Flag>
+      )}
+
+      <section className={styles.card}>
+        <BriefingSummary briefing={briefing} previous={previous} />
+      </section>
+      <section className={`${styles.card} ${styles.stack}`}>
+        <strong>Today&apos;s scope · {briefing.workArea}</strong>
+        {scope ? (
+          <ScopeSummary scope={scope} rows={rows} workArea={briefing.workArea} changeHref={(id) => `${areaHref}&change=${id}`} />
+        ) : (
+          <Flag kind="info">Not entered. You can add it now or later today.</Flag>
+        )}
+      </section>
+      {inspection && (
+        <section className={styles.card}>
+          <InspectionSummary inspection={inspection} briefing={briefing} />
+        </section>
+      )}
+
+      <Link href={`${areaHref}&step=scope`} className={styles.secondary} style={linkStyle}>
+        {scope ? "Add to today's scope" : "Enter today's scope"}
+      </Link>
+      <Link href="?" className={styles.secondary} style={linkStyle}>
+        Set up another work area
+      </Link>
+      <BottomBar>
+        <Link href={props.visitHref} className={styles.linkButton}>
+          Back to today&apos;s visit
+        </Link>
+      </BottomBar>
+    </>
+  );
+}

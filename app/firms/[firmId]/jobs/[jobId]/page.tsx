@@ -48,10 +48,10 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   "material-added": { text: "Material added.", ok: true },
   confirmed: { text: "Material confirmed.", ok: true },
   deleted: { text: "Material deleted.", ok: true },
+  "material-in-scope": { text: "That row is in a visit's scope, so it can't be deleted.", ok: false },
   "material-missing": { text: "Enter the work area and the material.", ok: false },
   "bad-quantity": { text: "Enter a quantity above zero together with its unit (SF, LF or each).", ok: false },
   "bad-category": { text: "Choose a category from the list.", ok: false },
-  "pick-source": { text: "Choose where this scope came from.", ok: false },
   "pick-tech": { text: "Choose someone to assign.", ok: false },
   "bad-date": { text: "Enter dates using the date picker.", ok: false },
 };

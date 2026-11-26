@@ -67,12 +67,16 @@ type SaveState =
  */
 export function useFieldSave(firmId: string) {
   const [state, setState] = useState<SaveState>({ status: "idle" });
+  // When the server last confirmed a save, for "Saved ✓ 6:42" (never shown before it confirms).
+  const [savedAt, setSavedAt] = useState<string | null>(null);
 
   async function run(request: FieldSaveRequest): Promise<boolean> {
     setState({ status: "saving", request });
+    setSavedAt(null);
     const result = await saveField(firmId, request);
     if (result.ok) {
       setState({ status: "idle" });
+      setSavedAt(new Date().toISOString());
       return true;
     }
     setState({ status: "failed", request, message: result.message });
@@ -81,6 +85,7 @@ export function useFieldSave(firmId: string) {
 
   return {
     state,
+    savedAt,
     run,
     retry: () => (state.status === "failed" ? run(state.request) : Promise.resolve(false)),
     reset: () => setState({ status: "idle" }),

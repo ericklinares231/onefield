@@ -1,109 +1,163 @@
 "use client";
-// The pre-work inspection for one work area: tap what you checked (only
-// tapped items go in the report), the manometer reading or "No manometer on
-// site", then authorize work to start (or say why not yet).
+// Step 3 of 3: the pre-work inspection for one work area, a few short screens:
+// the checklist (up to 5 items a screen; only tapped items go in the report),
+// the manometer reading or "No manometer on site", then authorize work to
+// start (or say why not yet). Kept on the phone until the server confirms.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ChoiceButtons } from "@/components/choice-buttons";
+import { BottomBar } from "@/components/field-page";
+import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import type { BriefingAnswers } from "@/lib/checks/briefing";
 import { checkPressure, formatReading, readTypedManometer } from "@/lib/checks/pressure";
 import { ITEM_LABEL, type ItemResult, itemsFor, type PreWorkItem } from "@/lib/checklists/pre-work";
+import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "../entered-later-fields";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
 import { SaveStatus } from "../save-status";
+import { ManometerScreen } from "./manometer-screen";
 
 type ItemState = { result: ItemResult | null; note: string };
+type Saved = {
+  inspectionId: string;
+  items: Record<string, ItemState>;
+  typed: string;
+  noManometer: boolean;
+  positiveOk: boolean;
+  notYet: boolean;
+  notYetReason: string;
+  later: LaterState;
+  screen: number;
+};
+
+const PER_SCREEN = 5;
 
 export function InspectionForm(props: { firmId: string; visitId: string; briefingId: string; workArea: string; briefing: BriefingAnswers }) {
   const { firmId, visitId, briefingId, workArea } = props;
   const router = useRouter();
   const save = useFieldSave(firmId);
-  const [inspectionId] = useState(() => crypto.randomUUID());
-  const items = itemsFor(props.briefing);
-  const [state, setState] = useState<Record<string, ItemState>>({});
-  const [typed, setTyped] = useState("");
-  const [noManometer, setNoManometer] = useState(false);
-  const [positiveOk, setPositiveOk] = useState(false);
-  const [notYet, setNotYet] = useState(false);
-  const [notYetReason, setNotYetReason] = useState("");
-  const [later, setLater] = useState(NOT_LATER);
+  const stored = useDraft<Saved>(`${visitId}:${workArea.toLowerCase()}:inspection`, () => ({
+    inspectionId: crypto.randomUUID(),
+    items: {},
+    typed: "",
+    noManometer: false,
+    positiveOk: false,
+    notYet: false,
+    notYetReason: "",
+    later: NOT_LATER,
+    screen: 0,
+  }));
+  const d = stored.value;
+  const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
   const [problem, setProblem] = useState<string | null>(null);
 
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
-  const finish = () => router.refresh();
+  const finish = () => {
+    stored.clear();
+    router.refresh();
+  };
 
-  const tappedCount = items.filter((i) => state[i]?.result).length;
-  const reading = noManometer ? null : readTypedManometer(typed);
+  const items = itemsFor(props.briefing);
+  const chunks: PreWorkItem[][] = [];
+  for (let i = 0; i < items.length; i += PER_SCREEN) chunks.push(items.slice(i, i + PER_SCREEN));
+  const screens = chunks.length + 2; // checklist parts, manometer, authorize
+  const screen = Math.min(d.screen, screens - 1);
+  const tappedCount = items.filter((i) => d.items[i]?.result).length;
+  const reading = d.noManometer ? null : readTypedManometer(d.typed);
   const pressure = reading && reading.ok ? checkPressure({ reading: reading.reading }) : null;
-  const setItem = (item: PreWorkItem, patch: Partial<ItemState>) =>
-    setState((s) => ({ ...s, [item]: { result: s[item]?.result ?? null, note: s[item]?.note ?? "", ...patch } }));
+  const setItem = (item: PreWorkItem, p: Partial<ItemState>) =>
+    stored.setValue((s) => ({ ...s, items: { ...s.items, [item]: { result: s.items[item]?.result ?? null, note: s.items[item]?.note ?? "", ...p } } }));
 
-  function flipSign() {
-    const t = typed.trim();
-    setTyped(t.startsWith("-") ? t.slice(1) : `-${t.replace(/^\+/, "")}`);
+  /** What must be fixed on this screen before moving on, or null. */
+  function screenProblem(n: number): string | null {
+    if (n < chunks.length) {
+      for (const item of chunks[n]) {
+        const s = d.items[item];
+        if (s?.result === "problem" && !s.note.trim()) return `Say what the problem is with "${ITEM_LABEL[item]}".`;
+      }
+      return null;
+    }
+    if (n === chunks.length && !d.noManometer) {
+      if (!reading || !reading.ok) return reading && !reading.ok ? reading.problem : "Enter the manometer reading, or tap \"No manometer on site\".";
+      if (reading.looksPositive && !d.positiveOk) return "The reading is positive. If that's what the manometer shows, tap \"The reading really is positive\".";
+    }
+    return null;
+  }
+
+  function next() {
+    setProblem(null);
+    const missing = screenProblem(screen);
+    if (missing) return setProblem(missing);
+    patch({ screen: screen + 1 });
   }
 
   async function submit(workAuthorized: boolean) {
     setProblem(null);
-    if (!noManometer) {
-      if (!reading || !reading.ok) return setProblem(reading && !reading.ok ? reading.problem : "Enter the manometer reading.");
-      if (reading.looksPositive && !positiveOk) {
-        return setProblem("The reading is positive. If that's what the manometer shows, tick \"The reading really is positive\".");
+    for (let n = 0; n < screens - 1; n++) {
+      const missing = screenProblem(n);
+      if (missing) {
+        patch({ screen: n });
+        return setProblem(missing);
       }
     }
-    for (const item of items) {
-      const s = state[item];
-      if (s?.result === "problem" && !s.note.trim()) return setProblem(`Say what the problem is with "${ITEM_LABEL[item]}".`);
-    }
-    if (!workAuthorized && !notYetReason.trim()) return setProblem("Say why work isn't authorized to start yet.");
-    const enteredLater = enteredLaterFrom(later, "Enter the time of the inspection.", "Say why it's entered later.");
+    if (!workAuthorized && !d.notYetReason.trim()) return setProblem("Say why work isn't authorized to start yet.");
+    const enteredLater = enteredLaterFrom(d.later, "Enter the time of the inspection.", "Say why it's entered later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
 
     const ok = await save.run({
       type: "save-inspection",
-      inspectionId,
+      inspectionId: d.inspectionId,
       briefingId,
       visitId,
       tappedAt: new Date().toISOString(),
       enteredLater,
-      manometer: noManometer ? { none: true } : { typed },
+      manometer: d.noManometer ? { none: true } : { typed: d.typed },
       items: items.flatMap((item) => {
-        const s = state[item];
+        const s = d.items[item];
         return s?.result ? [{ item, result: s.result, note: s.note.trim() || null }] : [];
       }),
       workAuthorized,
-      notAuthorizedReason: workAuthorized ? null : notYetReason,
+      notAuthorizedReason: workAuthorized ? null : d.notYetReason,
     });
     if (ok) finish();
   }
 
-  return (
-    <section className={`${styles.card} ${styles.stack}`}>
-      <h2 className={styles.h2}>Pre-work inspection · {workArea}</h2>
-      <p className={styles.muted}>
-        Tap what you checked. Only tapped items go in the report ({tappedCount} of {items.length} tapped).
-      </p>
+  const back = screen > 0 && !busy && !failed && (
+    <button type="button" onClick={() => patch({ screen: screen - 1 })} className={styles.secondary}>
+      Back
+    </button>
+  );
+  const position = <p className={styles.muted}>Part {screen + 1} of {screens}</p>;
 
-      <ul className={styles.list}>
-        {items.map((item) => {
-          const s = state[item];
+  // --- Checklist ------------------------------------------------------------
+  if (screen < chunks.length) {
+    return (
+      <>
+        {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
+        {position}
+        <p style={{ margin: 0 }}>
+          Tap what you checked. Only tapped items go in the report ({tappedCount} of {items.length} tapped so far).
+        </p>
+        {chunks[screen].map((item) => {
+          const s = d.items[item];
           return (
-            <li key={item} className={styles.stack} style={{ padding: "10px 0", borderTop: "1px solid var(--line)" }}>
+            <section key={item} className={`${styles.card} ${styles.stack}`}>
               <span>{ITEM_LABEL[item]}</span>
               <ChoiceButtons
-                label={ITEM_LABEL[item]}
-                options={[
-                  { value: "ok" as ItemResult, text: "OK" },
-                  { value: "problem" as ItemResult, text: "Problem", warn: true },
-                ]}
-                value={s?.result ?? null}
-                onChange={(result) => setItem(item, { result: s?.result === result ? null : result })}
-                disabled={locked}
-              />
+                  fill
+                  label={ITEM_LABEL[item]}
+                  options={[
+                    { value: "ok" as ItemResult, text: "OK" },
+                    { value: "problem" as ItemResult, text: "Problem", warn: true },
+                  ]}
+                  value={s?.result ?? null}
+                  onChange={(result) => setItem(item, { result: s?.result === result ? null : result })}
+                  disabled={locked}
+                />
               {s?.result && (
                 <input
                   aria-label={`Note for ${ITEM_LABEL[item]}`}
@@ -114,98 +168,113 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
                   className={styles.input}
                 />
               )}
-            </li>
+              {s?.result === "problem" && <Flag kind="review">Problem: flagged for the reviewer.</Flag>}
+            </section>
           );
         })}
-      </ul>
+        {problem && <Flag kind="fix">{problem}</Flag>}
+        <BottomBar>
+          <button type="button" onClick={next} className={styles.primary}>
+            Next
+          </button>
+          {back}
+        </BottomBar>
+      </>
+    );
+  }
 
-      <div className={styles.stack} style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-        <label htmlFor={`mano-${briefingId}`} className={styles.label}>
-          Manometer (in. w.c.)
-        </label>
-        {!noManometer && (
-          <div className={styles.inline}>
-            <button type="button" onClick={flipSign} disabled={locked} className={styles.choice} aria-label="Switch plus or minus">
-              ±
-            </button>
-            <input
-              id={`mano-${briefingId}`}
-              value={typed}
-              onChange={(e) => {
-                setTyped(e.target.value);
-                setPositiveOk(false);
-              }}
-              disabled={locked}
-              inputMode="decimal"
-              placeholder="-0.022"
-              className={styles.input}
-              style={{ width: 120, textAlign: "right", fontWeight: 600 }}
-            />
-            {pressure?.status === "pass" && <span className={styles.badge}>Pass</span>}
-            {pressure?.status === "fail" && <span className={styles.flagWarn}>Below -0.020: flagged</span>}
-          </div>
-        )}
-        {!noManometer && reading?.ok && reading.looksPositive && (
-          <div className={styles.flagWarn}>
-            {formatReading(reading.reading)} is a positive reading. Did you mean negative? Tap ± to switch, or:
-            <label className={styles.inline} style={{ marginTop: 6 }}>
-              <input type="checkbox" checked={positiveOk} onChange={(e) => setPositiveOk(e.target.checked)} disabled={locked} />
-              The reading really is positive
-            </label>
-          </div>
-        )}
-        <label className={styles.inline}>
-          <input type="checkbox" checked={noManometer} onChange={(e) => setNoManometer(e.target.checked)} disabled={locked} />
-          No manometer on site
-        </label>
-      </div>
+  // --- Manometer --------------------------------------------------------------
+  if (screen === chunks.length) {
+    return (
+      <>
+        {position}
+        <ManometerScreen
+          id={`mano-${briefingId}`}
+          typed={d.typed}
+          noManometer={d.noManometer}
+          positiveOk={d.positiveOk}
+          onChange={(p) => patch(p)}
+          disabled={locked}
+        />
+        {problem && <Flag kind="fix">{problem}</Flag>}
+        <BottomBar>
+          <button type="button" onClick={next} className={styles.primary}>
+            Next
+          </button>
+          {back}
+        </BottomBar>
+      </>
+    );
+  }
 
+  // --- Authorize (its own screen: the confirmation for authorizing work) ------
+  return (
+    <>
+      {position}
+      <section className={`${styles.card} ${styles.stack}`}>
+        <h2 className={styles.h2}>Pre-work inspection · {workArea}</h2>
+        <span>
+          Checklist: {tappedCount} of {items.length} tapped
+          {items.some((i) => d.items[i]?.result === "problem") ? " · problems flagged" : ""}
+        </span>
+        {pressure ? (
+          <Flag kind={pressure.status === "pass" ? "ok" : "review"}>
+            Manometer {pressure.status === "pass" || pressure.status === "fail" ? formatReading(pressure.reading) : ""}:{" "}
+            {pressure.status === "pass" ? "passes" : "fails, flagged for the reviewer"}
+          </Flag>
+        ) : (
+          d.noManometer && <Flag kind="info">No manometer on site.</Flag>
+        )}
+      </section>
       <EnteredLaterFields
         id={`insp-${briefingId}`}
-        value={later}
-        onChange={setLater}
+        value={d.later}
+        onChange={(v) => patch({ later: v })}
         disabled={locked}
         checkboxLabel="This inspection happened earlier"
         timeLabel="Time of the inspection"
         reasonPlaceholder="e.g. No signal in the basement"
       />
-      {notYet && (
+      {d.notYet && (
         <div className={styles.field}>
           <label htmlFor={`notyet-${briefingId}`} className={styles.label}>
             Why work isn&apos;t authorized yet
           </label>
           <input
             id={`notyet-${briefingId}`}
-            value={notYetReason}
-            onChange={(e) => setNotYetReason(e.target.value)}
+            value={d.notYetReason}
+            onChange={(e) => patch({ notYetReason: e.target.value })}
             disabled={locked}
             placeholder="e.g. Critical barrier open at the HVAC vent"
             className={styles.input}
           />
         </div>
       )}
-      {problem && <p className={styles.flagWarn}>{problem}</p>}
-      {failed ? (
-        <SaveStatus message={save.state.status === "failed" ? save.state.message : null} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
-      ) : notYet ? (
-        <div className={styles.controls}>
-          <button type="button" onClick={() => submit(false)} disabled={busy} className={styles.primary} style={{ padding: "0 16px" }}>
-            {busy ? "Saving…" : "Save: work not authorized yet"}
-          </button>
-          <button type="button" onClick={() => setNotYet(false)} disabled={busy} className={styles.secondary}>
-            Cancel
-          </button>
-        </div>
-      ) : (
-        <>
-          <button type="button" onClick={() => submit(true)} disabled={busy} className={styles.primary} style={{ minHeight: 56 }}>
-            {busy ? "Saving…" : "Authorize work to start"}
-          </button>
-          <button type="button" onClick={() => setNotYet(true)} disabled={busy} className={styles.secondary}>
-            Not yet…
-          </button>
-        </>
-      )}
-    </section>
+      {problem && <Flag kind="fix">{problem}</Flag>}
+      <BottomBar>
+        {failed && save.state.status === "failed" ? (
+          <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
+        ) : d.notYet ? (
+          <>
+            <button type="button" onClick={() => submit(false)} disabled={busy} className={styles.primary}>
+              {busy ? "Saving…" : "Save: work not authorized yet"}
+            </button>
+            <button type="button" onClick={() => patch({ notYet: false })} disabled={busy} className={styles.secondary}>
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" onClick={() => submit(true)} disabled={busy} className={styles.primary}>
+              {busy ? "Saving…" : "Authorize work to start"}
+            </button>
+            <button type="button" onClick={() => patch({ notYet: true })} disabled={busy} className={styles.secondary}>
+              Not yet…
+            </button>
+            {back}
+          </>
+        )}
+      </BottomBar>
+    </>
   );
 }

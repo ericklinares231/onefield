@@ -1,18 +1,23 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BottomBar, FieldPage } from "@/components/field-page";
+import f from "@/components/field.module.css";
+import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
+import { progressText } from "@/lib/checks/setup-steps";
 import { listAssignments } from "@/lib/db/job-people";
 import { getJob } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
+import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInButton } from "./check-in-button";
 import { CheckOutForm } from "./checkout-form";
 import { NoteForm } from "./note-form";
 
-/** The tech's screen for today's visit: check in, add to the log, check out. */
+/** The tech's screen for today's visit: what's done and what's left, the log, check out. */
 export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/jobs/[jobId]/visit">) {
   const { firmId, jobId } = await params;
   const user = await requireUser();
@@ -23,79 +28,83 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
-  const [lines, setups] = hereVisit
-    ? await Promise.all([listVisitLog(firmId, hereVisit.id), listVisitMorningSetup(firmId, hereVisit.id)])
-    : [[], []];
+  const [lines, setups, scopes] = hereVisit
+    ? await Promise.all([listVisitLog(firmId, hereVisit.id), listVisitMorningSetup(firmId, hereVisit.id), listVisitScopes(firmId, hereVisit.id)])
+    : [[], [], []];
+
+  const setupHref = `/firms/${firmId}/jobs/${jobId}/visit/setup`;
+  const areas = setups.map((s) => {
+    const scope = scopes.find((x) => x.briefingId === s.briefing.id) ?? null;
+    const progress = { briefing: true, scope: scope !== null, inspection: s.inspection !== null };
+    return {
+      workArea: s.briefing.workArea,
+      done: progress.inspection,
+      text: progressText(progress, s.inspection?.workAuthorized ?? null),
+      notAuthorized: s.inspection !== null && !s.inspection.workAuthorized,
+    };
+  });
+  const unfinished = areas.find((a) => !a.done);
+  const canCheckIn = !hereVisit && !open && isAssigned && job.status !== "complete";
 
   return (
-    <main className={styles.page}>
-      <Link href={`/firms/${firmId}/jobs/${jobId}`} className={styles.back}>
-        ← Job
-      </Link>
-      <header className={styles.header}>
-        <p className={styles.muted}>{job.clientName}</p>
-        <h1 className={styles.title}>{job.address}</h1>
-      </header>
-
+    <FieldPage back={{ href: `/firms/${firmId}/jobs/${jobId}`, label: "Job" }} eyebrow={job.clientName} title={job.address}>
       {!hereVisit && open && (
-        <p className={styles.warn}>
+        <Flag kind="review">
           You&apos;re still checked in at {open.jobAddress} (since <LocalTime iso={open.checkedInAt} withDate />).{" "}
-          <Link href={`/firms/${open.firmId}/jobs/${open.jobId}/visit`}>Go there to check out</Link> before checking in
-          here.
-        </p>
+          <Link href={`/firms/${open.firmId}/jobs/${open.jobId}/visit`}>Go there to check out</Link> before checking in here.
+        </Flag>
       )}
-
-      {!hereVisit && !open && !isAssigned && (
-        <p className={styles.warn}>You&apos;re not assigned to this job, so you can&apos;t check in here.</p>
-      )}
+      {!hereVisit && !open && !isAssigned && <Flag kind="info">You&apos;re not assigned to this job, so you can&apos;t check in here.</Flag>}
       {!hereVisit && !open && isAssigned && job.status === "complete" && (
-        <p className={styles.warn}>This job is marked complete, so it doesn&apos;t take new visits.</p>
+        <Flag kind="info">This job is marked complete, so it doesn&apos;t take new visits.</Flag>
       )}
-      {!hereVisit && !open && isAssigned && job.status !== "complete" && (
-        <section className={`${styles.card} ${styles.stack}`}>
+      {canCheckIn && (
+        <>
           <p style={{ margin: 0 }}>Tap when you arrive on site. The time you tap is your arrival time.</p>
-          <CheckInButton firmId={firmId} jobId={jobId} />
-        </section>
+          <BottomBar>
+            <CheckInButton firmId={firmId} jobId={jobId} />
+          </BottomBar>
+        </>
       )}
 
       {hereVisit && (
         <>
           <section className={`${styles.card} ${styles.stack}`}>
-            <h2 className={styles.h2}>Morning setup</h2>
-            {setups.length === 0 ? (
-              <p style={{ margin: 0 }}>Supervisor briefing, pre-work inspection and manometer, before work starts.</p>
-            ) : (
-              <ul className={styles.list}>
-                {setups.map((s) => (
-                  <li key={s.briefing.id} className={styles.row}>
-                    <span className={styles.name}>{s.briefing.workArea}</span>
-                    <span className={s.inspection ? styles.badge : styles.muted}>
-                      {!s.inspection
-                        ? "Briefing done · inspection to do"
-                        : s.inspection.workAuthorized
-                          ? "Work authorized"
-                          : "Inspected · not authorized yet"}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Link href={`/firms/${firmId}/jobs/${jobId}/visit/setup`} className={styles.linkButton}>
-              {setups.length === 0 ? "Start morning setup" : "Open morning setup"}
-            </Link>
-          </section>
-          <section className={`${styles.card} ${styles.stack}`}>
-            <h2 className={styles.h2}>Today&apos;s visit</h2>
+            <h2 className={styles.h2}>Today</h2>
             <p style={{ margin: 0 }}>
               Checked in at <strong><LocalTime iso={hereVisit.checkedInAt} /></strong>
             </p>
-            {lines.length === 0 ? (
-              <p className={styles.muted}>Nothing in the log yet.</p>
+            {areas.length === 0 ? (
+              <Flag kind="info">Morning setup: not started (briefing, today&apos;s scope, pre-work inspection).</Flag>
             ) : (
+              areas.map((a) => (
+                <Link key={a.workArea} href={`${setupHref}?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>
+                  <span className={f.toggleText}>
+                    <strong>{a.workArea}</strong>
+                    <span className={f.toggleHint}>{a.text}</span>
+                  </span>
+                  <span aria-hidden="true">›</span>
+                </Link>
+              ))
+            )}
+            {areas.some((a) => a.notAuthorized) && <Flag kind="review">Work isn&apos;t authorized yet in one work area.</Flag>}
+            <p className={styles.muted}>
+              Log: {lines.length === 0 ? "nothing yet" : `${lines.length} ${lines.length === 1 ? "entry" : "entries"}`}
+            </p>
+            {areas.length > 0 && !unfinished && (
+              <Link href={setupHref} className={styles.secondary} style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+                Set up another work area
+              </Link>
+            )}
+          </section>
+
+          {lines.length > 0 && (
+            <section className={`${styles.card} ${styles.stack}`}>
+              <h2 className={styles.h2}>Today&apos;s log</h2>
               <ul className={styles.list}>
                 {lines.map((l) => (
                   <li key={l.id} className={styles.row} style={{ alignItems: "flex-start" }}>
-                    <strong style={{ minWidth: 72 }}>
+                    <strong style={{ minWidth: 80 }}>
                       <LocalTime iso={l.at} />
                     </strong>
                     <div className={styles.who}>
@@ -105,12 +114,23 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
                   </li>
                 ))}
               </ul>
-            )}
-          </section>
+            </section>
+          )}
           <NoteForm firmId={firmId} visitId={hereVisit.id} />
           <CheckOutForm firmId={firmId} jobId={jobId} visitId={hereVisit.id} />
+
+          {(areas.length === 0 || unfinished) && (
+            <BottomBar>
+              <Link
+                href={unfinished ? `${setupHref}?area=${encodeURIComponent(unfinished.workArea)}` : setupHref}
+                className={styles.linkButton}
+              >
+                {areas.length === 0 ? "Start morning setup" : `Continue morning setup · ${unfinished?.workArea}`}
+              </Link>
+            </BottomBar>
+          )}
         </>
       )}
-    </main>
+    </FieldPage>
   );
 }

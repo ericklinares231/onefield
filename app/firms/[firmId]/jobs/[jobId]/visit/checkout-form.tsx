@@ -2,7 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
+import { clearAllDrafts } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "./entered-later-fields";
 import { SaveStatus } from "./save-status";
@@ -15,7 +17,11 @@ export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId
   const [later, setLater] = useState(NOT_LATER);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const done = () => router.push(`/firms/${firmId}/jobs/${jobId}?msg=checked-out`);
+  const done = () => {
+    // The visit is closed: nothing typed on this phone needs keeping now.
+    clearAllDrafts();
+    router.push(`/firms/${firmId}/jobs/${jobId}?msg=checked-out`);
+  };
 
   async function checkOut() {
     setProblem(null);
@@ -26,7 +32,7 @@ export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className={styles.secondary} style={{ minHeight: 48 }}>
+      <button type="button" onClick={() => setOpen(true)} className={styles.secondary}>
         Check out…
       </button>
     );
@@ -48,18 +54,18 @@ export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId
         timeLabel="Time you left"
         reasonPlaceholder="e.g. Forgot to tap Check out"
       />
-      {problem && <p className={styles.flagWarn}>{problem}</p>}
+      {problem && <Flag kind="fix">{problem}</Flag>}
       {save.state.status === "failed" ? (
         <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && done())} onEdit={save.reset} />
       ) : (
-        <div className={styles.controls}>
+        <>
           <button type="button" onClick={checkOut} disabled={busy} className={styles.primary}>
             {busy ? "Saving…" : later.earlier ? "Save check-out time" : "Check out now"}
           </button>
           <button type="button" onClick={() => setOpen(false)} disabled={busy} className={styles.secondary}>
             Cancel
           </button>
-        </div>
+        </>
       )}
     </section>
   );

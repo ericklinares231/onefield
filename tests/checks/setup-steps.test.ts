@@ -1,0 +1,36 @@
+// Morning setup comes back to the step the tech was on.
+import { describe, expect, it } from "vitest";
+import { currentStep, progressText, stepNumber } from "@/lib/checks/setup-steps";
+
+const none = { briefing: false, scope: false, inspection: false };
+
+describe("morning setup steps", () => {
+  it("goes briefing → scope → inspection → done", () => {
+    expect(currentStep(none, undefined)).toBe("briefing");
+    expect(currentStep({ ...none, briefing: true }, undefined)).toBe("scope");
+    expect(currentStep({ briefing: true, scope: true, inspection: false }, undefined)).toBe("inspection");
+    expect(currentStep({ briefing: true, scope: true, inspection: true }, undefined)).toBe("done");
+  });
+
+  it("the briefing always comes first, whatever the address asks for", () => {
+    expect(currentStep(none, "inspection")).toBe("briefing");
+  });
+
+  it("scope can be skipped (it's not required) and added later", () => {
+    expect(currentStep({ ...none, briefing: true }, "inspection")).toBe("inspection");
+    expect(currentStep({ briefing: true, scope: false, inspection: true }, undefined)).toBe("done");
+    expect(currentStep({ briefing: true, scope: false, inspection: true }, "scope")).toBe("scope");
+  });
+
+  it("shows step x of 3", () => {
+    expect([stepNumber("briefing"), stepNumber("scope"), stepNumber("inspection")]).toEqual([1, 2, 3]);
+  });
+
+  it("says what's done and what's left", () => {
+    expect(progressText({ briefing: true, scope: false, inspection: false }, null)).toBe("Briefing ✓ · scope and inspection left");
+    expect(progressText({ briefing: true, scope: true, inspection: true }, true)).toBe("Done · work authorized");
+    expect(progressText({ briefing: true, scope: false, inspection: true }, false)).toBe(
+      "Done · work not authorized yet · scope not entered",
+    );
+  });
+});

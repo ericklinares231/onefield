@@ -1,88 +1,163 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BriefingSummary } from "@/components/briefing-summary";
-import { InspectionSummary } from "@/components/inspection-summary";
-import styles from "@/components/ui.module.css";
+import { FieldPage } from "@/components/field-page";
+import { Flag } from "@/components/flag";
+import { jobHasList, type ListRow } from "@/lib/checks/scope";
+import { currentStep, STEP_LABEL, stepNumber } from "@/lib/checks/setup-steps";
 import { getJob } from "@/lib/db/jobs";
+import { listMaterials } from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { latestBriefingFor, listJobBriefings, listVisitMorningSetup, sameWorkArea, workAreaChoices } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
+import { latestScopeFor, listJobApprovers, listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit } from "@/lib/db/visits";
+import { AreaDone } from "./area-done";
 import { BriefingForm } from "./briefing-form";
 import { InspectionForm } from "./inspection-form";
+import { ScopeChangeForm } from "./scope-change-form";
+import { ScopeEntryForm } from "./scope-entry-form";
+import { ScopeForm } from "./scope-form";
 import { WorkAreaPicker } from "./work-area-picker";
 
-/** Morning setup for today's visit: supervisor briefing and pre-work inspection, per work area. */
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
+
+/**
+ * Morning setup for today's visit, per work area, one step at a time:
+ * Step 1 of 3 briefing → 2 of 3 today's scope → 3 of 3 pre-work inspection.
+ * The step comes from what's saved, so a tech who leaves comes back to it.
+ */
 export default async function MorningSetupPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/[jobId]/visit/setup">) {
   const { firmId, jobId } = await params;
-  const { area } = await searchParams;
+  const query = await searchParams;
   const user = await requireUser();
   await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const job = await getJob(firmId, jobId);
   if (!job) notFound();
 
   const visitHref = `/firms/${firmId}/jobs/${jobId}/visit`;
+  const back = { href: visitHref, label: "Today's visit" };
   const open = await getMyOpenVisit(user.id);
   if (!open || open.jobId !== jobId) {
     return (
-      <main className={styles.page}>
-        <Link href={visitHref} className={styles.back}>
-          ← Today&apos;s visit
-        </Link>
-        <p className={styles.warn}>Check in at this job first. Morning setup belongs to today&apos;s visit.</p>
-      </main>
+      <FieldPage back={back} title="Morning setup">
+        <Flag kind="info">Check in at this job first. Morning setup belongs to today&apos;s visit.</Flag>
+      </FieldPage>
     );
   }
 
-  const [setups, jobBriefings] = await Promise.all([listVisitMorningSetup(firmId, open.id), listJobBriefings(firmId, jobId)]);
-  const choices = await workAreaChoices(firmId, jobId, jobBriefings);
-  const workArea = typeof area === "string" ? area.trim().slice(0, 120) : "";
-  const startingArea = workArea && !setups.some((s) => sameWorkArea(s.briefing.workArea, workArea)) ? workArea : "";
-  const previous = startingArea ? latestBriefingFor(jobBriefings, startingArea, open.id) : null;
+  const [setups, jobBriefings, scopes, materials] = await Promise.all([
+    listVisitMorningSetup(firmId, open.id),
+    listJobBriefings(firmId, jobId),
+    listVisitScopes(firmId, open.id),
+    listMaterials(firmId, jobId),
+  ]);
+  const area = (one(query.area) ?? "").trim().slice(0, 120);
+
+  if (!area) {
+    const choices = await workAreaChoices(firmId, jobId, jobBriefings);
+    const done = setups.map((s) => {
+      const scope = scopes.find((x) => x.briefingId === s.briefing.id);
+      return { workArea: s.briefing.workArea, progress: { briefing: true, scope: !!scope, inspection: !!s.inspection }, authorized: s.inspection?.workAuthorized ?? null };
+    });
+    return (
+      <FieldPage back={back} eyebrow={job.address} title="Morning setup">
+        <WorkAreaPicker choices={choices} areas={done} />
+      </FieldPage>
+    );
+  }
+
+  const setup = setups.find((s) => sameWorkArea(s.briefing.workArea, area)) ?? null;
+  const scope = setup ? (scopes.find((s) => s.briefingId === setup.briefing.id) ?? null) : null;
+  const progress = { briefing: !!setup, scope: !!scope, inspection: !!setup?.inspection };
+  const step = currentStep(progress, one(query.step));
+  const areaHref = `?area=${encodeURIComponent(setup?.briefing.workArea ?? area)}`;
+  const rows: ListRow[] = materials.map((m) => ({
+    id: m.id,
+    workArea: m.workArea,
+    material: m.material,
+    locations: m.locations,
+    quantity: m.quantity,
+    unit: m.unit,
+    source: m.source,
+    sourceDetail: m.sourceDetail,
+    confirmed: m.confirmed,
+  }));
+  const frame = (s: "briefing" | "scope" | "inspection") => ({ n: stepNumber(s), of: 3, label: STEP_LABEL[s] });
+  const title = setup?.briefing.workArea ?? area;
+
+  // A scope change for one item in today's scope.
+  const changeItem = setup && scope ? scope.items.find((i) => i.id === one(query.change)) : undefined;
+  if (setup && scope && changeItem) {
+    return (
+      <FieldPage back={{ href: areaHref, label: title }} eyebrow="Scope change" title={title}>
+        <ScopeChangeForm
+          firmId={firmId}
+          visitId={open.id}
+          workArea={setup.briefing.workArea}
+          item={changeItem}
+          change={scope.changes.find((c) => c.scopeItemId === changeItem.id) ?? null}
+          rows={rows}
+          approvers={await listJobApprovers(firmId, jobId)}
+          next={progress.inspection ? areaHref : `${areaHref}&step=inspection`}
+        />
+      </FieldPage>
+    );
+  }
+
+  if (step === "briefing" || !setup) {
+    const previous = latestBriefingFor(jobBriefings, area, open.id);
+    const names = [...new Set(jobBriefings.map((b) => b.answers.supervisorName.trim()))];
+    return (
+      <FieldPage back={back} eyebrow={job.address} title={title} step={frame("briefing")}>
+        <BriefingForm
+          key={area}
+          firmId={firmId}
+          visitId={open.id}
+          workArea={area}
+          previous={previous ? { id: previous.id, at: previous.at, answers: previous.answers } : null}
+          supervisorNames={names}
+        />
+      </FieldPage>
+    );
+  }
+
+  if (step === "scope") {
+    const carried = scope ? null : await latestScopeFor(firmId, jobId, setup.briefing.workArea, open.id, jobBriefings);
+    const common = {
+      firmId,
+      visitId: open.id,
+      briefingId: setup.briefing.id,
+      workArea: setup.briefing.workArea,
+      rows,
+      existing: scope,
+      carried: carried
+        ? {
+            id: carried.id,
+            at: carried.at,
+            items: carried.items.map((i) => ({ ...i, addedMaterialId: carried.changes.find((c) => c.scopeItemId === i.id)?.addedMaterialId ?? null })),
+          }
+        : null,
+      skipHref: progress.inspection ? areaHref : `${areaHref}&step=inspection`,
+      areaHref,
+    };
+    return (
+      <FieldPage back={back} eyebrow={job.address} title={title} step={frame("scope")}>
+        {jobHasList(rows) ? <ScopeForm {...common} /> : <ScopeEntryForm {...common} />}
+      </FieldPage>
+    );
+  }
+
+  if (step === "inspection") {
+    return (
+      <FieldPage back={back} eyebrow={job.address} title={title} step={frame("inspection")}>
+        {!scope && <Flag kind="info">Today&apos;s scope isn&apos;t entered yet. You can add it after the inspection.</Flag>}
+        <InspectionForm firmId={firmId} visitId={open.id} briefingId={setup.briefing.id} workArea={setup.briefing.workArea} briefing={setup.briefing.answers} />
+      </FieldPage>
+    );
+  }
 
   return (
-    <main className={styles.page}>
-      <Link href={visitHref} className={styles.back}>
-        ← Today&apos;s visit
-      </Link>
-      <header className={styles.header}>
-        <p className={styles.muted}>{job.address}</p>
-        <h1 className={styles.title}>Morning setup</h1>
-      </header>
-
-      {setups.map(({ briefing, previous: from, inspection }) => (
-        <div key={briefing.id} className={styles.stack}>
-          <section className={styles.card}>
-            <BriefingSummary briefing={briefing} previous={from} />
-          </section>
-          {inspection ? (
-            <section className={styles.card}>
-              <InspectionSummary inspection={inspection} briefing={briefing} />
-            </section>
-          ) : (
-            <InspectionForm firmId={firmId} visitId={open.id} briefingId={briefing.id} workArea={briefing.workArea} briefing={briefing.answers} />
-          )}
-        </div>
-      ))}
-
-      {startingArea ? (
-        <>
-          <BriefingForm
-            key={startingArea}
-            firmId={firmId}
-            visitId={open.id}
-            workArea={startingArea}
-            previous={
-previous ? { id: previous.id, at: previous.at, answers: previous.answers } : null
-            }
-          />
-          <Link href="?" className={styles.back}>
-            Pick a different work area
-          </Link>
-        </>
-      ) : (
-        <WorkAreaPicker choices={choices} done={setups.map((s) => s.briefing.workArea)} />
-      )}
-    </main>
+    <FieldPage back={back} eyebrow={job.address} title={title}>
+      <AreaDone setup={setup} scope={scope} rows={rows} areaHref={areaHref} visitHref={visitHref} />
+    </FieldPage>
   );
 }

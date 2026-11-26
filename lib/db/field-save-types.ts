@@ -4,6 +4,9 @@
 // can be added there later.
 import type { BriefingAnswers, BriefingGroup, Confirmation } from "@/lib/checks/briefing";
 import type { TappedItem } from "@/lib/checklists/pre-work";
+import type { RemovalMethod } from "@/lib/checklists/removal-methods";
+import type { MaterialCategory } from "@/lib/checks/job-setup";
+import type { MaterialUnit } from "./materials";
 
 /** A time typed in afterwards instead of tapped live; always needs a reason. */
 export type EnteredLater = { at: string; reason: string };
@@ -37,7 +40,65 @@ export type FieldSaveRequest =
       items: TappedItem[];
       workAuthorized: boolean;
       notAuthorizedReason: string | null;
+    }
+  | {
+      type: "save-scope";
+      /** Made on the phone once per work area; the same id again adds more items to today's scope. */
+      scopeId: string;
+      briefingId: string;
+      visitId: string;
+      tappedAt: string;
+      enteredLater: EnteredLater | null;
+      /** "No removal today (prep / setup only)". */
+      noRemoval: boolean;
+      /** The earlier scope for this work area the screen started from (null if none). */
+      carriedFrom: string | null;
+      /** Address-only job: rows the tech enters on site (become "entered by tech" on the list). */
+      newMaterials: SiteMaterial[];
+      items: ScopeItemRequest[];
+    }
+  | {
+      type: "save-scope-change";
+      changeId: string;
+      /** The id for the row this change adds to the work area's list. */
+      materialRowId: string;
+      scopeItemId: string;
+      visitId: string;
+      tappedAt: string;
+      enteredLater: EnteredLater | null;
+      material: string;
+      location: string;
+      approvedBy: string;
+      basis: "tested" | "assumed";
+      basisNote: string | null;
+      /** As typed, with its unit; both or neither. */
+      quantity: string | null;
+      unit: MaterialUnit | null;
     };
+
+/** A material row a tech enters on site for a job that came with only an address. */
+export type SiteMaterial = {
+  id: string;
+  material: string;
+  location: string;
+  /** As typed, with its unit; both or neither. */
+  quantity: string | null;
+  unit: MaterialUnit | null;
+  asbestosContent: string | null;
+  category: MaterialCategory | null;
+  /** Where it came from: one of TECH_SOURCES. */
+  source: string;
+};
+
+/** One thing being removed today: a list row (or a new site row), or typed what and where. */
+export type ScopeItemRequest = {
+  id: string;
+  materialId: string | null;
+  typedMaterial: string | null;
+  typedLocation: string | null;
+  removalMethod: RemovalMethod;
+  removalOther: string | null;
+};
 
 /** A save that never reached the server, reported with the next one that does. */
 export type FailedAttempt = {

@@ -1,10 +1,14 @@
 "use client";
-// The supervisor briefing for one work area. Day 1: every question answered.
-// Later days: starts from the previous briefing; each line is tapped Same or
-// Change, and nothing saves until every line is tapped.
+// Step 1 of 3: the supervisor briefing for one work area.
+// Day 1: one question per screen, every one answered. Later days: one screen
+// that starts from the previous briefing; each line is tapped Same or Change,
+// and nothing saves until every line is tapped. Answers stay on the phone
+// until the server confirms the save.
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { BottomBar } from "@/components/field-page";
+import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import {
@@ -18,39 +22,72 @@ import {
   describeGroup,
   GROUP_LABEL,
 } from "@/lib/checks/briefing";
+import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "../entered-later-fields";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
 import { SaveStatus } from "../save-status";
-import { blankDraft, type Draft, draftFrom, draftToAnswers, GroupEditor } from "./briefing-editors";
+import { blankDraft, type Draft, draftFrom, draftToAnswers, GroupEditor, groupProblem } from "./briefing-editors";
 
 export type PreviousBriefing = { id: string; at: string; answers: BriefingAnswers };
 
-export function BriefingForm(props: { firmId: string; visitId: string; workArea: string; previous: PreviousBriefing | null }) {
+type Saved = {
+  briefingId: string;
+  draft: Draft;
+  taps: Partial<Record<BriefingGroup, Confirmation>>;
+  later: LaterState;
+  /** Day 1: which question is on screen. */
+  screen: number;
+};
+
+export function BriefingForm(props: {
+  firmId: string;
+  visitId: string;
+  workArea: string;
+  previous: PreviousBriefing | null;
+  supervisorNames: string[];
+}) {
   const { firmId, visitId, workArea, previous } = props;
   const router = useRouter();
   const save = useFieldSave(firmId);
-  const [briefingId] = useState(() => crypto.randomUUID());
-  const [draft, setDraft] = useState<Draft>(() => (previous ? draftFrom(previous.answers) : blankDraft()));
-  const [taps, setTaps] = useState<Partial<Record<BriefingGroup, Confirmation>>>({});
-  const [later, setLater] = useState(NOT_LATER);
+  const stored = useDraft<Saved>(`${visitId}:${workArea.toLowerCase()}:briefing`, () => ({
+    briefingId: crypto.randomUUID(),
+    draft: previous ? draftFrom(previous.answers) : blankDraft(),
+    taps: {},
+    later: NOT_LATER,
+    screen: 0,
+  }));
+  const { draft, taps, later, screen } = stored.value;
+  const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
+  const setDraft = (update: (d: Draft) => Draft) => stored.setValue((s) => ({ ...s, draft: update(s.draft) }));
   const [problem, setProblem] = useState<string | null>(null);
 
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
   const finish = () => {
-    router.replace(window.location.pathname);
+    stored.clear();
+    // On to step 2 (today's scope).
+    router.replace(`?area=${encodeURIComponent(workArea)}`);
     router.refresh();
   };
 
   const asAnswers = draftToAnswers(draft);
   const flags = asAnswers ? briefingFlags(asAnswers) : [];
+  const groups = BRIEFING_GROUPS.filter((g) => g !== "negativeAir" || draft.containment !== "none");
+  const onScreen = Math.min(screen, groups.length - 1);
+  const lastScreen = !!previous || onScreen === groups.length - 1;
 
   function tapSame(group: BriefingGroup) {
     if (!previous) return;
-    // "Same" puts that line back to yesterday's answer.
-    setDraft((d) => ({ ...d, ...pick(draftFrom(previous.answers), group) }));
-    setTaps((t) => ({ ...t, [group]: "same" }));
+    // "Same" puts that line back to the last answer.
+    stored.setValue((s) => ({ ...s, draft: { ...s.draft, ...pick(draftFrom(previous.answers), group) }, taps: { ...s.taps, [group]: "same" } }));
+  }
+
+  function next() {
+    setProblem(null);
+    const missing = groupProblem(groups[onScreen], draft);
+    if (missing) return setProblem(missing);
+    patch({ screen: onScreen + 1 });
   }
 
   async function submit() {
@@ -72,7 +109,7 @@ export function BriefingForm(props: { firmId: string; visitId: string; workArea:
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
     const ok = await save.run({
       type: "save-briefing",
-      briefingId,
+      briefingId: stored.value.briefingId,
       visitId,
       workArea,
       tappedAt: new Date().toISOString(),
@@ -84,73 +121,91 @@ export function BriefingForm(props: { firmId: string; visitId: string; workArea:
     if (ok) finish();
   }
 
-  const groups = BRIEFING_GROUPS.filter((g) => g !== "negativeAir" || draft.containment !== "none");
-
   return (
-    <section className={`${styles.card} ${styles.stack}`}>
-      <h2 className={styles.h2}>Supervisor briefing · {workArea}</h2>
+    <>
+      {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
       {previous ? (
-        <p className={styles.ok}>
-          Carried over from <LocalTime iso={previous.at} withDate />. Confirm each line or change it; changes go in the log.
-        </p>
+        <Flag kind="info">
+          Carried over from <LocalTime iso={previous.at} withDate />. Tap Same or Change on each line; changes go in the log.
+        </Flag>
       ) : (
-        <p className={styles.muted}>First briefing for this work area: answer every question.</p>
+        <p className={styles.muted}>
+          First briefing for this work area · question {onScreen + 1} of {groups.length}
+        </p>
       )}
 
-      {groups.map((group) => {
+      {(previous ? groups : [groups[onScreen]]).map((group) => {
         const tap = taps[group];
         const editing = !previous || tap === "changed";
         return (
-          <div key={group} className={styles.stack} style={{ borderTop: "1px solid var(--line)", paddingTop: 10 }}>
-            <span className={styles.label}>{GROUP_LABEL[group]}</span>
+          <section key={group} className={`${styles.card} ${styles.stack}`}>
+            <h2 className={styles.label} style={{ margin: 0 }}>
+              {GROUP_LABEL[group]}
+            </h2>
             {previous && (
-              <div className={styles.row} style={{ borderTop: "none", padding: 0 }}>
+              <>
                 <span>{tap === "changed" && asAnswers ? describeGroup(asAnswers, group) : describeGroup(previous.answers, group)}</span>
-                <div className={styles.controls}>
-                  <button type="button" aria-pressed={tap === "same"} onClick={() => tapSame(group)} disabled={locked} className={styles.choice}>
+                <div className={styles.choices}>
+                  <button type="button" aria-pressed={tap === "same"} onClick={() => tapSame(group)} disabled={locked} className={styles.choice} style={{ flex: 1 }}>
                     Same
                   </button>
                   <button
                     type="button"
                     aria-pressed={tap === "changed"}
-                    onClick={() => setTaps((t) => ({ ...t, [group]: "changed" }))}
+                    onClick={() => patch({ taps: { ...taps, [group]: "changed" } })}
                     disabled={locked}
                     className={styles.choice}
+                    style={{ flex: 1 }}
                   >
                     Change
                   </button>
                 </div>
-              </div>
+              </>
             )}
-            {editing && <GroupEditor group={group} draft={draft} setDraft={setDraft} disabled={locked} />}
-          </div>
+            {editing && <GroupEditor group={group} draft={draft} setDraft={setDraft} disabled={locked} supervisorNames={props.supervisorNames} />}
+          </section>
         );
       })}
 
-      {flags.map((f) => (
-        <p key={f} className={styles.flagWarn}>
-          {f} This will be flagged for the reviewer.
-        </p>
-      ))}
+      {lastScreen &&
+        flags.map((f) => (
+          <Flag key={f} kind="review">
+            {f} This will be flagged for the reviewer.
+          </Flag>
+        ))}
 
-      <EnteredLaterFields
-        id="briefing"
-        value={later}
-        onChange={setLater}
-        disabled={locked}
-        checkboxLabel="This briefing happened earlier"
-        timeLabel="Time of the briefing"
-        reasonPlaceholder="e.g. Met the supervisor before signing in"
-      />
-      {problem && <p className={styles.flagWarn}>{problem}</p>}
-      {failed ? (
-        <SaveStatus message={save.state.status === "failed" ? save.state.message : null} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
-      ) : (
-        <button type="button" onClick={submit} disabled={busy} className={styles.primary}>
-          {busy ? "Saving…" : "Save briefing"}
-        </button>
+      {lastScreen && (
+        <EnteredLaterFields
+          id="briefing"
+          value={later}
+          onChange={(v) => patch({ later: v })}
+          disabled={locked}
+          checkboxLabel="This briefing happened earlier"
+          timeLabel="Time of the briefing"
+          reasonPlaceholder="e.g. Met the supervisor before signing in"
+        />
       )}
-    </section>
+      {problem && <Flag kind="fix">{problem}</Flag>}
+
+      <BottomBar>
+        {failed ? (
+          <SaveStatus message={save.state.status === "failed" ? save.state.message : null} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
+        ) : lastScreen ? (
+          <button type="button" onClick={submit} disabled={busy} className={styles.primary}>
+            {busy ? "Saving…" : "Save briefing · next: today's scope"}
+          </button>
+        ) : (
+          <button type="button" onClick={next} className={styles.primary}>
+            Next
+          </button>
+        )}
+        {!previous && onScreen > 0 && !busy && !failed && (
+          <button type="button" onClick={() => patch({ screen: onScreen - 1 })} className={styles.secondary}>
+            Back: {GROUP_LABEL[groups[onScreen - 1]]}
+          </button>
+        )}
+      </BottomBar>
+    </>
   );
 }
 

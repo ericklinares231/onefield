@@ -1,4 +1,4 @@
-import { CATEGORY_LABEL, SOURCE_LABEL, TECH_SOURCES, UNIT_LABEL } from "@/components/labels";
+import { CATEGORY_LABEL, SOURCE_LABEL, UNIT_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { Material } from "@/lib/db/materials";
 
@@ -39,7 +39,7 @@ export function MaterialsSection({
         <p className={styles.muted}>
           {isOffice
             ? "No materials yet. Add them from the inspection report, or leave it for the tech to enter on site."
-            : "No scope came with this job. Enter it from the supervisor's briefing below."}
+            : "No scope came with this job. Enter it on site: Start today's visit → Morning setup → Today's scope."}
         </p>
       ) : (
         <div className={styles.scroll}>
@@ -138,89 +138,82 @@ export function MaterialsSection({
         </div>
       )}
 
-      <form action={addAction} className={styles.stack} style={{ marginTop: 14 }}>
-        <h3 className={styles.label}>Add a material</h3>
-        <div className={styles.grid2}>
-          <div className={styles.field}>
-            <label htmlFor="workArea" className={styles.label}>
-              Work area
-            </label>
-            <input id="workArea" name="workArea" required placeholder="e.g. 4th floor" className={styles.input} />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="material" className={styles.label}>
-              Material
-            </label>
-            <input id="material" name="material" required placeholder="e.g. Floor mastic, black" className={styles.input} />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="locations" className={styles.label}>
-              Locations
-            </label>
-            <input id="locations" name="locations" placeholder="e.g. Suite 410, under carpet" className={styles.input} />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="asbestosContent" className={styles.label}>
-              Asbestos type and % {isOffice ? "" : "(if known)"}
-            </label>
-            <input id="asbestosContent" name="asbestosContent" placeholder="e.g. 2–8% chrysotile" className={styles.input} />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="category" className={styles.label}>
-              Category {isOffice ? "" : "(if known)"}
-            </label>
-            <select id="category" name="category" defaultValue="" className={styles.input}>
-              <option value="">Not stated</option>
-              {Object.entries(CATEGORY_LABEL).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="quantity" className={styles.label}>
-              Quantity
-            </label>
-            <div className={styles.inline}>
-              <input id="quantity" name="quantity" inputMode="decimal" placeholder="820" className={styles.input} style={{ minWidth: 0, flex: 1 }} />
-              <label htmlFor="unit" className={styles.srOnly}>
-                Unit
+      {isOffice ? (
+        <form action={addAction} className={styles.stack} style={{ marginTop: 14 }}>
+          <h3 className={styles.label}>Add a material</h3>
+          <div className={styles.grid2}>
+            <div className={styles.field}>
+              <label htmlFor="workArea" className={styles.label}>
+                Work area
               </label>
-              <select id="unit" name="unit" defaultValue="" className={styles.input}>
-                <option value="">Unit</option>
-                {Object.entries(UNIT_LABEL).map(([value, label]) => (
+              <input id="workArea" name="workArea" required placeholder="e.g. 4th floor" className={styles.input} />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="material" className={styles.label}>
+                Material
+              </label>
+              <input id="material" name="material" required placeholder="e.g. Floor mastic, black" className={styles.input} />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="locations" className={styles.label}>
+                Locations
+              </label>
+              <input id="locations" name="locations" placeholder="e.g. Suite 410, under carpet" className={styles.input} />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="asbestosContent" className={styles.label}>
+                Asbestos type and %
+              </label>
+              <input id="asbestosContent" name="asbestosContent" placeholder="e.g. 2–8% chrysotile" className={styles.input} />
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="category" className={styles.label}>
+                Category
+              </label>
+              <select id="category" name="category" defaultValue="" className={styles.input}>
+                <option value="">Not stated</option>
+                {Object.entries(CATEGORY_LABEL).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
               </select>
             </div>
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="sourceDetail" className={styles.label}>
-              {isOffice ? "Report page (optional)" : "Where this came from"}
-            </label>
-            {isOffice ? (
+            <div className={styles.field}>
+              <label htmlFor="quantity" className={styles.label}>
+                Quantity
+              </label>
+              <div className={styles.inline}>
+                <input id="quantity" name="quantity" inputMode="decimal" placeholder="820" className={styles.input} style={{ minWidth: 0, flex: 1 }} />
+                <label htmlFor="unit" className={styles.srOnly}>
+                  Unit
+                </label>
+                <select id="unit" name="unit" defaultValue="" className={styles.input}>
+                  <option value="">Unit</option>
+                  {Object.entries(UNIT_LABEL).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className={styles.field}>
+              <label htmlFor="sourceDetail" className={styles.label}>
+                Report page (optional)
+              </label>
               <input id="sourceDetail" name="sourceDetail" placeholder="e.g. p. 4" className={styles.input} />
-            ) : (
-              <select id="sourceDetail" name="sourceDetail" required defaultValue="" className={styles.input}>
-                <option value="" disabled>
-                  Choose…
-                </option>
-                {TECH_SOURCES.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            )}
+            </div>
           </div>
-        </div>
-        <button type="submit" className={styles.primary}>
-          Add material
-        </button>
-      </form>
+          <button type="submit" className={styles.primary}>
+            Add material
+          </button>
+        </form>
+      ) : (
+        <p className={styles.muted} style={{ marginTop: 14 }}>
+          To add a material from the site, use Start today&apos;s visit → Morning setup → Today&apos;s scope.
+        </p>
+      )}
     </section>
   );
 }
