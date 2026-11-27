@@ -57,6 +57,8 @@ export async function listVisitLog(firmId: string, visitId: string): Promise<Log
 
 export type VisitSummary = {
   id: string;
+  /** The tech who made the visit. */
+  userId: string;
   who: string;
   checkedInAt: string;
   checkedOutAt: string | null;
@@ -75,7 +77,7 @@ export async function listJobVisits(firmId: string, jobId: string): Promise<Visi
   const { data, error } = await supabase
     .from("visits")
     .select(
-      "id, checked_in_at, checked_out_at, checkout_entered_later, checkout_reason, profiles(email, full_name), visit_log!visit_log_visit_id_firm_id_fkey(count)",
+      "id, user_id, checked_in_at, checked_out_at, checkout_entered_later, checkout_reason, profiles(email, full_name), visit_log!visit_log_visit_id_firm_id_fkey(count)",
     )
     .eq("firm_id", firmId)
     .eq("job_id", jobId)
@@ -86,6 +88,7 @@ export async function listJobVisits(firmId: string, jobId: string): Promise<Visi
     const count = (v.visit_log as unknown as { count: number }[] | null)?.[0]?.count ?? 0;
     return {
       id: v.id,
+      userId: v.user_id,
       who: p?.full_name ?? p?.email ?? "Unknown",
       checkedInAt: v.checked_in_at,
       checkedOutAt: v.checked_out_at,

@@ -6,6 +6,7 @@ import type { BriefingAnswers, BriefingGroup, Confirmation } from "@/lib/checks/
 import type { TappedItem } from "@/lib/checklists/pre-work";
 import type { RemovalMethod } from "@/lib/checklists/removal-methods";
 import type { MaterialCategory } from "@/lib/checks/job-setup";
+import type { DetailsInput } from "@/lib/checks/visit-details";
 import type { MaterialUnit } from "./materials";
 
 /** A time typed in afterwards instead of tapped live; always needs a reason. */
@@ -74,7 +75,22 @@ export type FieldSaveRequest =
       /** As typed, with its unit; both or neither. */
       quantity: string | null;
       unit: MaterialUnit | null;
-    };
+    }
+  | DetailsRequest;
+
+/** Visit details as the screen sends them (checked again on the server). */
+export type DetailsRequest = {
+  type: "save-visit-details";
+  /** Made on the phone for this version. */
+  detailsId: string;
+  visitId: string;
+  /** The version the screen started from (null for the first save): an edit never overwrites, it adds a version. */
+  basedOn: string | null;
+  tappedAt: string;
+  /** The phone's time zone, minutes east of UTC. */
+  utcOffsetMinutes: number;
+  input: DetailsInput;
+};
 
 /** A material row a tech enters on site for a job that came with only an address. */
 export type SiteMaterial = {

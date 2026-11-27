@@ -10,6 +10,7 @@ import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
 import { readQuantity } from "@/lib/checks/quantity";
 import { type ListRow, scopeFlag, scopeStatus, whatTheListSays } from "@/lib/checks/scope";
 import { checkShortText } from "@/lib/checks/short-text";
+import { checkDetails, readAmount } from "@/lib/checks/visit-details";
 import { checkLaterTime, checkTapTime } from "@/lib/checks/tap-time";
 import { readOneLine } from "@/lib/extract/one-line";
 
@@ -247,5 +248,46 @@ describe("quick job: odd ways people type", () => {
     expect(j.line.length).toBeLessThanOrEqual(500);
     expect(j.rows[0].material).toBe("Stucco");
     expect(j.state).toBe("MD");
+  });
+});
+
+describe("end of day: visit details typed on site", () => {
+  const ok = { address: "1 Test St", from: "06:00", to: "14:30", lunch: 30, mileage: "42", expenses: "none" };
+
+  it("refuses a visit that crosses midnight, a 'to' before 'from', and empty times", () => {
+    expect(checkDetails({ ...ok, from: "22:00", to: "02:00" }).ok).toBe(false);
+    expect(checkDetails({ ...ok, from: "14:30", to: "14:30" }).ok).toBe(false);
+    expect(checkDetails({ ...ok, from: "" })).toEqual({ ok: false, problem: "Enter the on-site times." });
+  });
+
+  it("refuses a lunch as long as the day, or part minutes", () => {
+    expect(checkDetails({ ...ok, from: "06:00", to: "06:30", lunch: 30 }).ok).toBe(false);
+    expect(checkDetails({ ...ok, lunch: 30.5 }).ok).toBe(false);
+    expect(checkDetails({ ...ok, lunch: -10 }).ok).toBe(false);
+  });
+
+  it("mileage: commas as thousands, one decimal; no units, negatives or huge values", () => {
+    const miles = (t: string) => readAmount(t, "mileage", { decimals: 1, max: 2000 });
+    expect(miles("1,250")).toEqual({ ok: true, value: 1250 });
+    expect(miles("12.5")).toEqual({ ok: true, value: 12.5 });
+    expect(miles("None")).toEqual({ ok: true, value: 0 });
+    expect(miles("12 mi")).toEqual({ ok: false, problem: "Type only the number for the mileage." });
+    expect(miles("-3").ok).toBe(false);
+    expect(miles("12,5").ok).toBe(false);
+    expect(miles("5000").ok).toBe(false);
+  });
+
+  it("expenses: a leading $ is fine; 3 decimals, words and emoji are not", () => {
+    const money = (t: string) => readAmount(t, "expenses", { decimals: 2, max: 10000, money: true });
+    expect(money("$45.20")).toEqual({ ok: true, value: 45.2 });
+    expect(money("$ 1,200")).toEqual({ ok: true, value: 1200 });
+    expect(money("45.205").ok).toBe(false);
+    expect(money("forty").ok).toBe(false);
+    expect(money("45 💵").ok).toBe(false);
+  });
+
+  it("an address of only spaces is refused; a long one is capped", () => {
+    expect(checkDetails({ ...ok, address: "   " }).ok).toBe(false);
+    expect(checkDetails({ ...ok, address: "a".repeat(201) }).ok).toBe(false);
   });
 });

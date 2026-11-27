@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BriefingSummary } from "@/components/briefing-summary";
+import { FieldPage } from "@/components/field-page";
 import { InspectionSummary } from "@/components/inspection-summary";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -13,22 +13,36 @@ import { listMaterials } from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
+import { getVisitDetails } from "@/lib/db/visit-details";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getVisit, listVisitLog } from "@/lib/db/visits";
+import { DayHeader } from "./day-header";
 
-/** One visit's log, read-only (office sees any; a tech sees their own). */
-export default async function VisitLogPage({ params }: PageProps<"/firms/[firmId]/jobs/[jobId]/visits/[visitId]">) {
+const MESSAGES: Record<string, string> = {
+  "day-closed": "Day closed. This is the daily report preview: check it over.",
+  "details-edited": "Visit details updated. The change is listed below for the reviewer.",
+};
+
+/**
+ * One visit, read-only (office sees any; a tech sees their own): the daily
+ * report preview. Visit details on top, then the Time | Activity table.
+ */
+export default async function VisitLogPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/[jobId]/visits/[visitId]">) {
   const { firmId, jobId, visitId } = await params;
+  const { msg } = await searchParams;
   const user = await requireUser();
   await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
   if (!job || !visit) notFound();
-  const [lines, setups, scopes, materials] = await Promise.all([
+  const [lines, setups, scopes, materials, versions] = await Promise.all([
     listVisitLog(firmId, visitId),
     listVisitMorningSetup(firmId, visitId),
     listVisitScopes(firmId, visitId),
     listMaterials(firmId, jobId),
+    getVisitDetails(firmId, visitId),
   ]);
+  const own = visit.userId === user.id && visit.checkedOutAt !== null;
+  const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
   const rowsForCheck: ListRow[] = materials;
   const areaOf = (briefingId: string) => setups.find((s) => s.briefing.id === briefingId)?.briefing.workArea ?? "";
 
@@ -97,18 +111,24 @@ export default async function VisitLogPage({ params }: PageProps<"/firms/[firmId
   ].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 
   return (
-    <main className={styles.page}>
-      <Link href={`/firms/${firmId}/jobs/${jobId}`} className={styles.back}>
-        ← Job
-      </Link>
-      <header className={styles.header}>
-        <p className={styles.muted}>{job.address}</p>
-        <h1 className={styles.title}>
+    <FieldPage
+      back={{ href: `/firms/${firmId}/jobs/${jobId}`, label: "Job" }}
+      eyebrow={`${job.address} · ${visit.who}`}
+      title={
+        <>
           Visit on <LocalTime iso={visit.checkedInAt} withDate />
-        </h1>
-        <p className={styles.muted}>{visit.who}</p>
-      </header>
+        </>
+      }
+    >
+      {message && <Flag kind="ok">{message}</Flag>}
+      <DayHeader
+        visit={visit}
+        jobAddress={job.address}
+        versions={versions}
+        editHref={own ? `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/details` : null}
+      />
       <section className={styles.card}>
+        <h2 className={styles.h2}>Summary of activities</h2>
         <table className={styles.table}>
           <thead>
             <tr>
@@ -143,6 +163,6 @@ export default async function VisitLogPage({ params }: PageProps<"/firms/[firmId
           </tbody>
         </table>
       </section>
-    </main>
+    </FieldPage>
   );
 }

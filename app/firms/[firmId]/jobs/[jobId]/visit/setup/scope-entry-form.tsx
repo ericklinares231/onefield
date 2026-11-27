@@ -14,6 +14,7 @@ import { Flag } from "@/components/flag";
 import { TECH_SOURCES, UNIT_LABEL } from "@/components/labels";
 import { ScopeSummary } from "@/components/scope-summary";
 import { Toggle } from "@/components/toggle";
+import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import { type ListRow, splitByArea } from "@/lib/checks/scope";
 import { useDraft } from "@/lib/db/use-draft";
@@ -274,7 +275,7 @@ export function ScopeEntryForm(props: {
             {busy ? "Saving…" : "No removal today (prep / setup only)"}
           </button>
         )}
-        <Link href={existing ? areaHref : props.skipHref} className={styles.secondary} style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+        <Link href={existing ? areaHref : props.skipHref} className={`${styles.secondary} ${f.buttonLink}`}>
           {existing ? `Back to ${workArea}` : "Skip for now"}
         </Link>
       </div>

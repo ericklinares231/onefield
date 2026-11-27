@@ -20,7 +20,8 @@ export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId
   const done = () => {
     // The visit is closed: nothing typed on this phone needs keeping now.
     clearAllDrafts();
-    router.push(`/firms/${firmId}/jobs/${jobId}?msg=checked-out`);
+    // End of day, step 2 of 2: the visit details for the daily report.
+    router.push(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/details?after=checkout`);
   };
 
   async function checkOut() {
@@ -33,7 +34,7 @@ export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className={styles.secondary}>
-        Check out…
+        End of day: check out…
       </button>
     );
   }
@@ -43,8 +44,8 @@ export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId
 
   return (
     <section className={`${styles.card} ${styles.stack}`}>
-      <h2 className={styles.h2}>Check out</h2>
-      <p className={styles.muted}>Once you check out, this visit can&apos;t take new log entries.</p>
+      <h2 className={styles.h2}>End of day · step 1 of 2: check out</h2>
+      <p className={styles.muted}>Once you check out, this visit can&apos;t take new log entries. Next: the visit details for the daily report.</p>
       <EnteredLaterFields
         id="out"
         value={later}

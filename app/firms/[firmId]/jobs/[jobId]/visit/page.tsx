@@ -92,7 +92,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
               Log: {lines.length === 0 ? "nothing yet" : `${lines.length} ${lines.length === 1 ? "entry" : "entries"}`}
             </p>
             {areas.length > 0 && !unfinished && (
-              <Link href={setupHref} className={styles.secondary} style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+              <Link href={setupHref} className={`${styles.secondary} ${f.buttonLink}`}>
                 Set up another work area
               </Link>
             )}

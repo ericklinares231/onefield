@@ -7,6 +7,7 @@ import { listAssignments } from "@/lib/db/job-people";
 import { getJob } from "@/lib/db/jobs";
 import { listJobDocuments } from "@/lib/db/documents";
 import { listMaterials } from "@/lib/db/materials";
+import { visitsWithDetails } from "@/lib/db/visit-details";
 import { getMyOpenVisit, listJobVisits } from "@/lib/db/visits";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
@@ -79,6 +80,10 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
     getMyOpenVisit(user.id),
   ]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
+  // The signed-in tech's checked-out visits whose details (daily report header) aren't filled in.
+  const mine = visits.filter((v) => v.userId === user.id && v.checkedOutAt !== null);
+  const withDetails = await visitsWithDetails(firmId, mine.map((v) => v.id));
+  const detailsMissing = mine.filter((v) => !withDetails.has(v.id)).map((v) => v.id);
 
   const flags = checkJobSetup({
     jobType: job.jobType,
@@ -146,6 +151,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
           firmId={firmId}
           jobId={jobId}
           visits={visits}
+          detailsMissing={detailsMissing}
           canVisit={isAssigned && job.status !== "complete"}
           hasOpenVisitHere={openVisit?.jobId === jobId}
         />

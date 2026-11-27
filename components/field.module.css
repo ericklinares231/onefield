@@ -205,3 +205,23 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* A link that looks and taps like a big secondary button (with styles.secondary). */
+.buttonLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* The label column of a read-out table (daily report preview): full size, not tiny caps. */
+tr > th.rowLabel {
+  font-size: var(--f-text, 17px);
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: none;
+  letter-spacing: 0;
+  width: 38%;
+  vertical-align: top;
+}

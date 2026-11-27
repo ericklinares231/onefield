@@ -72,7 +72,7 @@ export function ScopeChangeForm(props: {
   const failed = save.state.status === "failed";
   const locked = busy || failed;
   const recordLater = (
-    <Link href={props.next} className={styles.secondary} style={{ display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" }}>
+    <Link href={props.next} className={`${styles.secondary} ${f.buttonLink}`}>
       Record it later (stays flagged)
     </Link>
   );

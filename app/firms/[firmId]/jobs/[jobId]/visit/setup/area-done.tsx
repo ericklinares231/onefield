@@ -7,6 +7,7 @@ import { Flag } from "@/components/flag";
 import { InspectionSummary } from "@/components/inspection-summary";
 import { LocalTime } from "@/components/local-time";
 import { ScopeSummary } from "@/components/scope-summary";
+import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import { briefingFlags } from "@/lib/checks/briefing";
 import { checkPressure } from "@/lib/checks/pressure";
@@ -14,7 +15,6 @@ import { type ListRow, scopeFlag, scopeStatus } from "@/lib/checks/scope";
 import type { MorningSetup } from "@/lib/db/morning-setup";
 import type { ScopeRecord } from "@/lib/db/visit-scope";
 
-const linkStyle = { display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none" } as const;
 
 /** How many things in this work area's setup the reviewer will see flagged. */
 function countFlags(setup: MorningSetup, scope: ScopeRecord | null, rows: ListRow[]): number {
@@ -81,10 +81,10 @@ export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null
         </section>
       )}
 
-      <Link href={`${areaHref}&step=scope`} className={styles.secondary} style={linkStyle}>
+      <Link href={`${areaHref}&step=scope`} className={`${styles.secondary} ${f.buttonLink}`}>
         {scope ? "Add to today's scope" : "Enter today's scope"}
       </Link>
-      <Link href="?" className={styles.secondary} style={linkStyle}>
+      <Link href="?" className={`${styles.secondary} ${f.buttonLink}`}>
         Set up another work area
       </Link>
       <BottomBar>

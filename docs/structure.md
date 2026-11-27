@@ -34,7 +34,8 @@ added, moved or removed.
 | `app/firms/[firmId]/jobs/[jobId]/` | `/firms/…/jobs/…` | One job: setup checks, assigned techs, documents, material list (with "page 2" links and a work-area box for rows read from a document), notifications, status, and (admins only) Delete job. Techs can add material rows from the site. |
 | `app/firms/[firmId]/jobs/[jobId]/visit/` | `/firms/…/jobs/…/visit` | The tech's screen for today's visit: big Check in button, "Today" (what's done and what's left per work area), add to the log (now, or "this happened earlier" with a reason), check out. Failed saves stay on screen with Retry; unsaved entries are kept on the phone. |
 | `app/firms/[firmId]/jobs/[jobId]/visit/setup/` | `/firms/…/jobs/…/visit/setup?area=…` | Morning setup for today's visit, per work area, one step at a time: Step 1 of 3 supervisor briefing (one question per screen on day 1; Same / Change on each line on later days), Step 2 of 3 today's scope (`scope-form.tsx`: pick from the list and the removal method; `scope-entry-form.tsx` and `site-material-form.tsx`: enter it on site when the job came with only an address; `scope-change-form.tsx`: the scope change record for something not on the list), Step 3 of 3 pre-work inspection (checklist, `manometer-screen.tsx`, authorize). `area-done.tsx` is the finish screen. The step comes from what's saved, so the tech comes back to it. |
-| `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/` | `/firms/…/jobs/…/visits/…` | One visit's log, read-only, in the daily report's Time / Activity layout. |
+| `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/` | `/firms/…/jobs/…/visits/…` | One visit, read-only: the daily report preview. `day-header.tsx` shows the visit details as they'll print (with flags for the reviewer and every edit), or "Visit details missing"; below it the Summary of activities (Time / Activity). |
+| `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/details/` | `/firms/…/jobs/…/visits/…/details` | End of day, step 2 of 2: visit details (address, on site from/to, lunch, mileage, expenses; total hours worked out). Opens right after check-out; the tech can come back to fill in or edit (each save is a new version). |
 | `app/firms/[firmId]/saves/` | `/firms/…/saves` | Field save report (admins): how many field saves failed and whether the phone was offline. |
 | `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
 | `app/auth/signout/` | `/auth/signout` | Signs you out. |
@@ -58,6 +59,7 @@ added, moved or removed.
 | `lib/checks/scope.ts` | Today's scope against the material list: on the list, from another work area, not on the list (with what the list has at that place), needs a scope change; which jobs have a list yet; what a new day starts from. |
 | `lib/checks/setup-steps.ts` | Which morning setup step a work area is on (briefing → scope → inspection → done), and the words on the visit screen. |
 | `lib/checks/quantity.ts` | A typed quantity and its unit: both or neither, never guessed ("1,360" is read; "820,5" is refused). |
+| `lib/checks/visit-details.ts` | Visit details: reading typed mileage and expenses ("None", $, thousands commas), the rules (to after from, lunch shorter than the day), total hours and how they were worked out, the reviewer's flags (address changed, times edited vs the taps) and what changed between two versions. |
 | `lib/checks/short-text.ts` | A short typed answer (material, where, approved by): required, trimmed, under 200 characters, otherwise kept as typed. |
 | `lib/checklists/removal-methods.ts` | The fixed list of removal methods (and "Other"). |
 | `lib/checks/briefing.ts` | The supervisor briefing: what a complete set of answers is, the "full containment with no machines" flag, and what changed since the briefing it was carried over from. |
@@ -79,11 +81,12 @@ added, moved or removed.
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/field-save.ts` | **The one function every field save goes through**: checks times, saves, logs the attempt (and earlier failed ones). Safe to retry. |
-| `lib/db/field-save-visit.ts`, `field-save-briefing.ts`, `field-save-inspection.ts`, `field-save-scope.ts` | The pieces field-save.ts hands each kind of save to: check in / log / check out, the supervisor briefing, the pre-work inspection, and today's scope and scope changes. `field-save-shared.ts` holds what they share (finding your open visit, the time of an entry). |
+| `lib/db/field-save-visit.ts`, `field-save-briefing.ts`, `field-save-inspection.ts`, `field-save-scope.ts`, `field-save-details.ts` | The pieces field-save.ts hands each kind of save to: check in / log / check out, the supervisor briefing, the pre-work inspection, today's scope and scope changes, and visit details (a new version each time; refused if someone saved a newer one first). `field-save-shared.ts` holds what they share (finding your open visit, the time of an entry). |
 | `lib/db/field-save-action.ts` | The server action field screens call to save (checks who is asking, then calls field-save.ts). |
 | `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out, briefing, pre-work inspection) and what it gets back. |
 | `lib/db/use-field-save.ts` | Phone side of saving: keeps a failed save on screen for Retry and remembers failures (times only) to report with the next save. |
 | `lib/db/use-draft.ts` | Keeps a field form's unsaved answers on the phone, so an interrupted tech comes back to them; deleted on save, check-out and sign-out. |
+| `lib/db/visit-details.ts` | Reading a visit's details (every version, oldest first) and which visits have them. |
 | `lib/db/visit-scope.ts` | Reading today's scope, its items and scope changes; the earlier scope a new day starts from; earlier approvers on the job. |
 | `lib/db/visits.ts` | Reading visits and their logs. |
 | `lib/db/morning-setup.ts` | Reading briefings and pre-work inspections, the earlier briefing a new one starts from, and the work areas to pick from. |

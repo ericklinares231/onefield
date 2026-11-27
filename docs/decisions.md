@@ -143,6 +143,19 @@ deleting it when a decision changes.
   stays add-only (no undo), and confirmations stay for deleting, signing and
   authorizing. Why: techs work in PPE on site, and field records are a legal record.
 
+- **2026-11-27: End of day (built).** Check out is step 1 of 2; step 2 is "Visit
+  details", the daily report header: job address (from the job, correctable), on site
+  from/to (from the check-in and check-out taps, editable), lunch (No lunch / 30 / 60 /
+  Other), mileage and expenses (a number or a tapped "None"; blank is never "none"),
+  and total hours = to − from − lunch, worked out on screen, never typed. Saving lands
+  on the daily report preview (header + Summary of activities). The reviewer is shown
+  an edited address, a from/to that differs from the taps, and every later edit.
+- **2026-11-27: The tech can edit visit details after saving; edits never overwrite.**
+  Each save is a new version; the latest one counts and the earlier ones stay, listed
+  for the reviewer as "Edited <time>: Mileage: None → 42". Only the tech who made the
+  visit can save its details, and only after check-out. The report date is the
+  check-in day in the phone's time zone. Why: techs fix their own mistakes, and the
+  record still shows what changed and when.
 - **2026-11-27: Quick job (built).** The office types the job in one line (e.g. "remove
   stucco on exterior wall, <address> for <client>") and plain code (no AI) drafts it:
   address, state, client, job type (asbestos or mold, from the words), and one row per

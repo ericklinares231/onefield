@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
+import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import type { VisitSummary } from "@/lib/db/visits";
 
@@ -11,10 +13,12 @@ type Props = {
   canVisit: boolean;
   /** Does the signed-in person have an open visit on this job? */
   hasOpenVisitHere: boolean;
+  /** The signed-in tech's checked-out visits with no visit details yet. */
+  detailsMissing: string[];
 };
 
 /** Visits to this job: the tech's way into today's visit, and the list of visits. */
-export function VisitsSection({ firmId, jobId, visits, canVisit, hasOpenVisitHere }: Props) {
+export function VisitsSection({ firmId, jobId, visits, canVisit, hasOpenVisitHere, detailsMissing }: Props) {
   return (
     <section className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Visits</h2>
@@ -39,6 +43,14 @@ export function VisitsSection({ firmId, jobId, visits, canVisit, hasOpenVisitHer
                   {v.who} · {v.lineCount} log {v.lineCount === 1 ? "entry" : "entries"}
                   {v.checkoutEnteredLater ? " · check-out time entered later" : ""}
                 </span>
+                {detailsMissing.includes(v.id) && (
+                  <>
+                    <Flag kind="review">Visit details missing: the daily report header isn&apos;t filled in.</Flag>
+                    <Link href={`/firms/${firmId}/jobs/${jobId}/visits/${v.id}/details`} className={`${styles.secondary} ${f.buttonLink}`}>
+                      Fill in visit details
+                    </Link>
+                  </>
+                )}
               </div>
             </li>
           ))}
