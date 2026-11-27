@@ -25,7 +25,9 @@ changes in plain language, keep steps small, and say what to test after each cha
 - `lib/extract/`: reading job details and material lists out of uploaded documents with
   code (text layer or OCR). Copies what is printed; never guesses.
 - `lib/ai/`: report drafting prompts and calls.
-- `supabase/migrations/`: database changes, one file per change.
+- `supabase/migrations/`: database changes, one file per change. Every change to
+  tables, policies or functions goes through a migration file; never change them by
+  hand in the Supabase dashboard.
 - `tests/`: mirrors the folders above.
 - One job per file. Aim for files under 300 lines; split by job when one grows past it.
 - Before writing anything new, search for an existing function or component that does
@@ -120,7 +122,10 @@ changes in plain language, keep steps small, and say what to test after each cha
 - Rate-limit login and the AI drafting endpoint.
 - Personal-sample worker data (full name, last 4 of SSN) lives encrypted in its own
   table, readable only by the firm's reviewer and admin, hidden on field screens after
-  entry, never sent to the AI, and deleted on the firm's retention schedule.
+  entry, never sent to the AI, and deleted only on a schedule the firm sets (no
+  default). Never store a full Social Security number.
+- Records are never deleted on a timer; a firm that leaves gets a full export. Data and
+  sign-in rules: `docs/launch/data-rules.md` and `docs/launch/sign-in-rules.md`.
 - Use Supabase Auth. Never hand-roll login, tokens or 2FA.
 - No location tracking. Never request the device's location or store GPS coordinates.
   Strip GPS (and other location EXIF) from every uploaded photo before storing it;
@@ -175,7 +180,11 @@ changes in plain language, keep steps small, and say what to test after each cha
   - Pre-flow 4.0 and post-flow 3.0 LPM (25% drop) is flagged, not silently averaged.
   - A note that says only "did the daily visual inspection, manometer -0.022" produces
     a log with the manometer reading and no invented inspection findings.
-- Run the tests and Supabase's Security Advisor before every release.
+- Every new field screen is checked against `docs/launch/edge-case-tests.md` (double
+  taps, two tabs, odd numbers and times, HEIC photos, lost signal) before it's merged;
+  add unit-testable cases to `tests/checks/what-users-try.test.ts`.
+- Run the tests and Supabase's Security Advisor before every release. Before real data,
+  work through `docs/launch/launch-checklist.md` (backups, restore test, rollback drill).
 
 ## UX rules
 - Before designing or changing any screen, read `docs/ux-guidelines.md` (20 UX laws and
@@ -222,6 +231,8 @@ changes in plain language, keep steps small, and say what to test after each cha
   applies to deleting, signing, authorizing work or anything irreversible.
 
 ## Working style
+- Start every reply with "Erick,". This is a check that the chat isn't too long: if a
+  reply doesn't start that way, the owner starts a new chat.
 - Explore, plan, code, commit: read the relevant files and propose a plan before
   writing code.
 - Commit (a save point) before any large change, and after each working step. Small,
