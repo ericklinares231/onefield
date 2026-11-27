@@ -56,7 +56,8 @@ added, moved or removed.
 | `lib/checks/pressure.ts` | Manometer pass/fail (-0.020 in. w.c. or more negative passes) and reading a typed value without ever adding a minus sign. |
 | `lib/checks/scope.ts` | Today's scope against the material list: on the list, from another work area, not on the list (with what the list has at that place), needs a scope change; which jobs have a list yet; what a new day starts from. |
 | `lib/checks/setup-steps.ts` | Which morning setup step a work area is on (briefing → scope → inspection → done), and the words on the visit screen. |
-| `lib/checks/quantity.ts` | A typed quantity and its unit: both or neither, never guessed. |
+| `lib/checks/quantity.ts` | A typed quantity and its unit: both or neither, never guessed ("1,360" is read; "820,5" is refused). |
+| `lib/checks/short-text.ts` | A short typed answer (material, where, approved by): required, trimmed, under 200 characters, otherwise kept as typed. |
 | `lib/checklists/removal-methods.ts` | The fixed list of removal methods (and "Other"). |
 | `lib/checks/briefing.ts` | The supervisor briefing: what a complete set of answers is, the "full containment with no machines" flag, and what changed since the briefing it was carried over from. |
 | `lib/checklists/pre-work.ts` | The 9 pre-work inspection items and the report bullet for each tapped item (numbers come from the briefing; untapped items say nothing). |
@@ -113,7 +114,7 @@ added, moved or removed.
 | Path | What it checks |
 |---|---|
 | `tests/calc/` | The calculations, using real numbers from past jobs. Run with `npm test`. |
-| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic, Suites 410/470" is flagged because the report lists floor mastic below carpet there. |
+| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic, Suites 410/470" is flagged because the report lists floor mastic below carpet there. `what-users-try.test.ts`: odd input a tech will type (the list is `docs/launch/edge-case-tests.md`). |
 | `tests/checklists/` | Only tapped checklist items become report bullets; nothing tapped means no findings. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
 | `tests/db/jobs.sql` | Proves techs see only assigned jobs, can't confirm or fake report rows, firms stay separate, and removed techs lose access. |

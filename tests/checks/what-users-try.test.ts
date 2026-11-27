@@ -7,6 +7,9 @@ import { totalHoursOnSite } from "@/lib/calc/hours";
 import { averageFlow, sampleVolumeLitres } from "@/lib/calc/volume";
 import { checkFlowDrift } from "@/lib/checks/flow-drift";
 import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
+import { readQuantity } from "@/lib/checks/quantity";
+import { type ListRow, scopeFlag, scopeStatus, whatTheListSays } from "@/lib/checks/scope";
+import { checkShortText } from "@/lib/checks/short-text";
 import { checkLaterTime, checkTapTime } from "@/lib/checks/tap-time";
 
 describe("manometer: odd things typed into the box", () => {
@@ -108,5 +111,104 @@ describe("tap times from a phone with a wrong clock", () => {
 
   it("refuses 'this happened earlier' with a time before check-in", () => {
     expect(checkLaterTime("2026-11-12T10:59:00Z", now, checkedIn)).toEqual({ problem: "before-check-in" });
+  });
+});
+
+describe("today's scope: quantities typed on site", () => {
+  it("reads commas as thousands separators, and spaces around the number", () => {
+    expect(readQuantity("1,360", "each")).toEqual({ ok: true, quantity: 1360, unit: "each" });
+    expect(readQuantity("12,500.25", "SF")).toEqual({ ok: true, quantity: 12500.25, unit: "SF" });
+    expect(readQuantity("  820  ", "SF")).toEqual({ ok: true, quantity: 820, unit: "SF" });
+  });
+
+  it("refuses a comma that could be a decimal point instead of guessing (820,5: 820.5 or 8205?)", () => {
+    expect(readQuantity("820,5", "SF").ok).toBe(false);
+    expect(readQuantity("1,36", "SF").ok).toBe(false);
+    expect(readQuantity("1,3600", "SF").ok).toBe(false);
+  });
+
+  it("refuses units typed into the box, and says to tap the unit", () => {
+    expect(readQuantity("820 SF", "SF")).toEqual({ ok: false, problem: "Type only the number; tap SF, LF or each for the unit." });
+    expect(readQuantity("820sf", "").ok).toBe(false);
+    expect(readQuantity("315 LF", null).ok).toBe(false);
+  });
+
+  it("refuses zero and negative quantities", () => {
+    expect(readQuantity("0", "SF").ok).toBe(false);
+    expect(readQuantity("0.00", "SF").ok).toBe(false);
+    expect(readQuantity("-5", "SF")).toEqual({ ok: false, problem: "The quantity must be a number above 0." });
+  });
+
+  it("refuses odd numbers: 3 decimals, a leading or trailing point, exponents, emoji, full-width digits", () => {
+    for (const typed of ["820.555", ".5", "820.", "1e3", "820 👍", "８２０"]) {
+      expect(readQuantity(typed, "SF").ok).toBe(false);
+    }
+  });
+
+  it("refuses a typo-sized quantity over 1,000,000", () => {
+    expect(readQuantity("2,000,000", "SF").ok).toBe(false);
+    expect(readQuantity("1,000,000", "SF").ok).toBe(true);
+  });
+
+  it("never guesses a missing unit or number", () => {
+    expect(readQuantity("820", null).ok).toBe(false);
+    expect(readQuantity("", "SF").ok).toBe(false);
+    expect(readQuantity("", "")).toEqual({ ok: true, quantity: null, unit: null });
+  });
+});
+
+describe("today's scope: words typed on site (material, where, approved by)", () => {
+  it("refuses an answer of only spaces", () => {
+    expect(checkShortText("   ", "where it is")).toEqual({ ok: false, problem: "Enter where it is." });
+    expect(checkShortText(undefined, "who approved it").ok).toBe(false);
+  });
+
+  it("keeps odd characters and emoji exactly as typed (only trims the ends)", () => {
+    expect(checkShortText("  Suite #410 / Ste. 470 — café 👷 ", "where it is")).toEqual({ ok: true, value: "Suite #410 / Ste. 470 — café 👷" });
+    expect(checkShortText('12" x 12" VFT', "the material")).toEqual({ ok: true, value: '12" x 12" VFT' });
+  });
+
+  it("allows 200 characters and refuses 201 (an emoji counts as one)", () => {
+    expect(checkShortText("a".repeat(200), "the material").ok).toBe(true);
+    expect(checkShortText("a".repeat(201), "the material").ok).toBe(false);
+    expect(checkShortText("👷".repeat(200), "the material").ok).toBe(true);
+  });
+});
+
+describe("today's scope: odd ways to type where something is", () => {
+  const row = (id: string, locations: string, workArea: string | null = "4th floor"): ListRow => ({
+    id,
+    workArea,
+    material: "Floor Mastic - Black",
+    locations,
+    quantity: 820,
+    unit: "SF",
+    source: "inspection_report",
+    sourceDetail: null,
+    confirmed: true,
+  });
+  const rows = [row("410", "below carpet in Suite 410"), row("101", "below carpet in Suite 101")];
+  const at = (typed: string) => whatTheListSays("floor tile", typed, rows, "4th floor").atLocation.map((r) => r.id);
+
+  it("finds the suite however it's written", () => {
+    expect(at("Suite #410")).toEqual(["410"]);
+    expect(at("Ste. 410")).toEqual(["410"]);
+    expect(at("suites 410/470")).toEqual(["410"]);
+  });
+
+  it("never matches part of a number (Suite 1 isn't Suite 101; 4100 isn't 410)", () => {
+    expect(at("Suite 1")).toEqual([]);
+    expect(at("Suite 4100")).toEqual([]);
+  });
+
+  it("odd characters or emoji as the place: nothing matched, still flagged, no crash", () => {
+    const status = scopeStatus({ materialId: null, typedMaterial: "tile", typedLocation: "👷 ???" }, rows, "4th floor");
+    expect(status.kind).toBe("not-on-list");
+    expect(scopeFlag(status, "4th floor", null)?.level).toBe("review");
+  });
+
+  it("a work area typed with different case and spaces still counts as the same area", () => {
+    const status = scopeStatus({ materialId: "410", typedMaterial: null, typedLocation: null }, rows, "  4TH Floor ");
+    expect(status.kind).toBe("on-list");
   });
 });

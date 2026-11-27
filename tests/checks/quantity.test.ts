@@ -17,5 +17,6 @@ describe("a typed quantity and unit", () => {
     expect(readQuantity("", "SF").ok).toBe(false);
     expect(readQuantity("0", "SF").ok).toBe(false);
     expect(readQuantity("about 800", "SF").ok).toBe(false);
+    // Odd input (commas, units in the box, negatives) is in what-users-try.test.ts.
   });
 });

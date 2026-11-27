@@ -7,6 +7,7 @@ import { TECH_SOURCES } from "@/components/labels";
 import { isRemovalMethod } from "@/lib/checklists/removal-methods";
 import { isCategory } from "@/lib/db/materials";
 import { readQuantity } from "@/lib/checks/quantity";
+import { checkShortText, MAX_SHORT_TEXT as MAX_TEXT } from "@/lib/checks/short-text";
 import { jobHasList, needsScopeChange, scopeStatus, type ScopePick } from "@/lib/checks/scope";
 import { isUuid } from "@/lib/checks/uuid";
 import type { FieldSaveRequest } from "./field-save-types";
@@ -15,20 +16,12 @@ import { listMaterials } from "./materials";
 import { listJobBriefings, listVisitMorningSetup } from "./morning-setup";
 import { latestScopeFor, listVisitScopes } from "./visit-scope";
 
-const MAX_TEXT = 200;
 const MAX_NOTE = 500;
 const RELOAD = "Something changed since you opened this screen. Reload the page and check today's scope again.";
 const CLOSED = "You've checked out of this visit, so it can't take new entries.";
 
 const text = (v: unknown) => (typeof v === "string" ? v.trim() : "");
-
-/** A short piece of text: required, under the limit. Returns the text or the problem. */
-function short(v: unknown, what: string): { ok: true; value: string } | { ok: false; problem: string } {
-  const t = text(v);
-  if (!t) return { ok: false, problem: `Enter ${what}.` };
-  if (t.length > MAX_TEXT) return { ok: false, problem: `Keep ${what} under ${MAX_TEXT} characters.` };
-  return { ok: true, value: t };
-}
+const short = checkShortText;
 
 export async function saveScope(
   supabase: Supabase,

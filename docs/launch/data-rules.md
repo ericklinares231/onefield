@@ -10,6 +10,9 @@ Decided by the owner 2026-11-26. Change only with a new line in `docs/decisions.
 - Visits: check-in and check-out (tapped time and server time), visit log, briefings,
   inspections, scope, samples, photos, notes.
 - Save log: times and ids of save attempts only.
+- On the tech's phone only: the unsaved answers of a field form, so an interrupted tech
+  comes back to them (decided 2026-11-26). Deleted when the server confirms the save,
+  at check-out and at sign-out; ignored after a day. Never sent anywhere until saved.
 
 ## What OneField never keeps
 - GPS or any location. Photo location data is stripped on upload.

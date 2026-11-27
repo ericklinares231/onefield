@@ -12,9 +12,12 @@ need the Playwright suite (not built yet: tests need a way to sign in).
 | Typo-sized minutes (2,844 for 284) | Calculated as typed; the minutes-vs-times check flags it | Unit tests |
 | Times without leading zero, am/pm, 24:00; visit across midnight; check-out before check-in; negative lunch | Refused | Unit tests |
 | Phone clock a day ahead; garbled time; "happened earlier" before check-in | Refused with a plain-words problem | Unit tests |
-| Double-tap Save / Check in / Check out / Authorize | Saves once | Playwright (to build) |
-| Same job in two tabs or two phones | Second check-in refused while one visit is open | Playwright (to build) |
+| Today's scope quantities: "1,360", "820,5", "820 SF", 0, negative, 3 decimals, emoji, over 1,000,000 | Thousands commas read; anything that could mean two things refused in plain words; unit only from the buttons | Unit tests |
+| Today's scope words (material, where, approved by): only spaces, 200 vs 201 characters, emoji, "Suite #410", "Ste. 410" | Spaces-only refused; kept as typed; suite numbers matched whole (Suite 1 never matches Suite 101) | Unit tests |
+| Today's scope: same list row picked twice, a row from another job, a second scope for one work area, a scope change for an item on the list | Refused by the database or the save check | SQL test (visit_scope.sql) + save checks |
+| Double-tap Save / Check in / Check out / Authorize / Save today's scope / Save scope change | Saves once (button locks while saving; ids made on the phone, so a retry is the same save) | Playwright (to build) |
+| Same job in two tabs or two phones | Second check-in refused while one visit is open; two tabs on one phone share the unsaved draft, and a second scope for the same work area is refused ("reload the page") | Playwright (to build) |
 | Sign-in link old, reused, on another device, after sign-out | Refused or signs in only the right person | Playwright (to build) |
-| Tap before the screen loads; lock mid-step; airplane mode then retry; back button mid-step | Nothing lost, nothing saved twice | Playwright (to build) |
+| Tap before the screen loads; lock mid-step; airplane mode then retry; back button mid-step | Nothing lost (unsaved answers kept on the phone, same screen on return), nothing saved twice | Playwright (to build); checked by hand in a headless browser Nov 26 |
 | 200-character names, suite numbers, pasted emoji and odd characters | Saved and shown as typed; escaped in reports | Playwright (to build) |
 | Photos: iPhone HEIC, 10+ MB, screenshot, photo with location data | Converted to JPEG, size capped, location stripped | When photos are built |
