@@ -161,5 +161,23 @@ deleting it when a decision changes.
   `docs/structure.md` and this file instead of a long chat history.
 - **Planned: preview before going live.** Before the pilot firm enters real data, each
   feature goes to a separate branch with its own Vercel preview link first.
-- **Planned before real data:** move Supabase and Vercel to paid plans; decide whether
-  to switch off password sign-in in Supabase.
+- **Planned before real data:** move Supabase and Vercel to paid plans; work through
+  `docs/launch/launch-checklist.md`.
+- **2026-11-26: Never store a full Social Security number.** At most the last 4 digits,
+  on personal-sample worker records. Why: a full SSN is the most damaging thing a leak
+  could expose, and the reports don't need it.
+- **2026-11-26: Records are never deleted on a timer.** A firm that leaves gets a full
+  export (reports, data sheets, photos, raw data); a read-only copy is kept 90 days,
+  then deleted only if the firm asks in writing. Why: OSHA requires asbestos exposure
+  records to be kept at least 30 years, and firms will rely on OneField to hold them.
+- **2026-11-26: No automatic sign-out for now.** Sessions last until the person signs
+  out; an admin removing someone cuts their data access at once. Why: techs on site
+  shouldn't be signed out mid-job; removal covers lost phones.
+- **2026-11-26: Password sign-in stays enabled in Supabase** (the app offers email
+  links only). Replaces the open question above. The security review checks it.
+- **2026-11-26: Launch safety docs** live in `docs/launch/` (data rules, sign-in rules,
+  threat map, launch checklist, edge-case tests). Every new field screen is checked
+  against the edge-case list. Why: catch double taps, odd input and missing backups
+  before real users do.
+- **2026-11-26: Every database change goes through a migration file**, never by hand in
+  the Supabase dashboard. Why: every change can be reviewed, repeated and tested.
