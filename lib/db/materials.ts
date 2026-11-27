@@ -3,8 +3,8 @@ import type { MaterialCategory } from "@/lib/checks/job-setup";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type MaterialUnit = "SF" | "LF" | "each";
-export type MaterialSource = "inspection_report" | "work_plan" | "other_document" | "tech_entered";
-const SOURCES: MaterialSource[] = ["inspection_report", "work_plan", "other_document", "tech_entered"];
+export type MaterialSource = "inspection_report" | "work_plan" | "other_document" | "tech_entered" | "quick_job";
+const SOURCES: MaterialSource[] = ["inspection_report", "work_plan", "other_document", "tech_entered", "quick_job"];
 
 export type Material = {
   id: string;

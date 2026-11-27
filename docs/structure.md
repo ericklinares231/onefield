@@ -27,6 +27,7 @@ added, moved or removed.
 | `app/auth/confirm/` | `/auth/confirm` | Where every emailed sign-in link lands, on any device; signs you in and accepts waiting invitations. |
 | `app/firms/[firmId]/jobs/` | `/firms/…/jobs` | A firm's jobs (office sees all; techs see theirs). |
 | `app/firms/[firmId]/jobs/new/` | `/firms/…/jobs/new` | Create a job by typing it in (admins and reviewers), or go to "Start from a document". |
+| `app/firms/[firmId]/jobs/new/quick/` | `/firms/…/jobs/new/quick` | Quick job (office): type the job in one line, tap Read it, check what was read (anything missing has a "!"), pick a tech or assign later, Create job. |
 | `app/firms/[firmId]/jobs/new/document/` | `/firms/…/jobs/new/document` | Upload an inspection report or work plan (PDF). The browser uploads it to the firm's private folder, then the server reads every page. |
 | `app/firms/[firmId]/jobs/new/document/[documentId]/` | `/firms/…/jobs/new/document/…` | Check what was read (job details and one row per material quantity, each with its page), fix anything, then Create job. |
 | `app/firms/[firmId]/documents/[documentId]/` | `/firms/…/documents/…?page=2` | Opens a document (checks who's asking, then a link that works for 10 minutes). |
@@ -68,6 +69,8 @@ added, moved or removed.
 | `lib/extract/job-fields.ts` | Finds the address, state and job type on page 1. |
 | `lib/extract/materials.ts` | Finds each material paragraph and copies its asbestos content, category, condition and every quantity with its location. |
 | `lib/extract/us-states.ts` | State names to two-letter codes. |
+| `lib/extract/one-line.ts` | Quick job: reads one typed line into address, state, client, job type and material rows (where, work area, typed quantity). Never guesses. |
+| `lib/extract/one-line-words.ts` | The words the quick job reader knows: materials, work areas, asbestos and mold words. Add a word here to teach it. |
 | `lib/db/` | All reading and saving of data. Screens never talk to the database directly. |
 | `lib/db/session.ts` | Who is signed in (or send them to login). |
 | `lib/db/memberships.ts` | Which firms you belong to, your role in each, and the "admins only" page check. |
@@ -107,6 +110,7 @@ added, moved or removed.
 | `20261122000008_visits.sql` | Visits (check-in and check-out times, tapped and saved), the visit log (add-only; "entered later" needs a reason), and the save log (admins read it). One open visit per person; a job with visits can't be deleted. |
 | `20261122000007_delete_jobs.sql` | Lets a firm's admins delete a job (its assignments, material list and documents go with it) and remove the job's files. |
 | `20261122000009_morning_setup.sql` | Supervisor briefings and pre-work inspections (with their tapped checklist items), one of each per work area per visit; add-only. |
+| `20261127000011_quick_job.sql` | Quick job: the "quick job" label for material rows, and creating a job, its rows and its tech all or nothing. |
 | `20261126000010_visit_scope.sql` | Today's scope per work area per visit (picked list rows or typed material + where, with the removal method), scope change records (which add the material to the list as "entered by tech"), the all-or-nothing save functions, and the missing visit_log index. Add-only; a list row in a scope can't be deleted. |
 
 ## Tests (`tests/`)
@@ -123,6 +127,7 @@ added, moved or removed.
 | `tests/db/documents.sql` | Proves uploads go only into your own firm's folder, techs see only their jobs' documents, a job is created from a document all or nothing, and rows can't be confirmed without a work area. |
 | `tests/db/delete_jobs.sql` | Proves only the firm's admin can delete a job, everything attached goes with it, and reviewers, techs and other firms can't. |
 | `tests/db/visits.sql` | Proves only the assigned tech can check in and write to their own open visit, log lines can't be changed, one open visit per person, office can read but not write, only admins read the save log, and a job with a visit can't be deleted. |
+| `tests/db/quick_job.sql` | Proves the office creates a quick job with its rows and tech in one go, rows are labelled quick job and unconfirmed, techs and other firms can't create one, and a refused part saves nothing. |
 | `tests/db/visit_scope.sql` | Proves only the tech writes today's scope into their own open visit, nothing can be edited or deleted, an item is a list row or typed what + where, a row from another job can't be picked, saves are all or nothing and retries save nothing twice, site rows and scope changes land on the list as "entered by tech", the next day's tech can read the earlier scope, firms stay separate, and the visit_log index exists. |
 | `tests/db/morning_setup.sql` | Proves only the tech writes morning setup into their own open visit, nothing can be edited or deleted, containment needs its negative air answers, the manometer is a reading or "no manometer" (never both or neither), an inspection saves all or nothing, the next day's tech can read the earlier briefing but not another tech's inspection, and firms stay separate. |
 | `tests/db/invitations.sql` | Proves only admins can invite, only the invited email can join, and firms can't see each other's invitations. |

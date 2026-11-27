@@ -40,6 +40,7 @@ export const SOURCE_LABEL: Record<MaterialSource, string> = {
   work_plan: "Work plan",
   other_document: "Document",
   tech_entered: "Entered by tech",
+  quick_job: "Quick job (typed by the office)",
 };
 
 export const DOCUMENT_KIND_LABEL: Record<DocumentKind, string> = {

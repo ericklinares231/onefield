@@ -11,6 +11,7 @@ import { readQuantity } from "@/lib/checks/quantity";
 import { type ListRow, scopeFlag, scopeStatus, whatTheListSays } from "@/lib/checks/scope";
 import { checkShortText } from "@/lib/checks/short-text";
 import { checkLaterTime, checkTapTime } from "@/lib/checks/tap-time";
+import { readOneLine } from "@/lib/extract/one-line";
 
 describe("manometer: odd things typed into the box", () => {
   it("reads a value with spaces around it", () => {
@@ -210,5 +211,41 @@ describe("today's scope: odd ways to type where something is", () => {
   it("a work area typed with different case and spaces still counts as the same area", () => {
     const status = scopeStatus({ materialId: "410", typedMaterial: null, typedLocation: null }, rows, "  4TH Floor ");
     expect(status.kind).toBe("on-list");
+  });
+});
+
+describe("quick job: odd ways people type", () => {
+  it("lowercase state after a comma or before a ZIP is read; a lone lowercase word isn't a state", () => {
+    expect(readOneLine("stucco, 100 test street, laurel, md").state).toBe("MD");
+    expect(readOneLine("stucco, 100 test street md 20707").state).toBe("MD");
+    // "ok" here is a word, not Oklahoma.
+    expect(readOneLine("100 Test Street to remove stucco ok").state).toBeNull();
+  });
+
+  it("a quantity that could mean two things is not read, and says why", () => {
+    const j = readOneLine("820,5 SF floor tile in Suite 410, 100 Test Street MD");
+    expect(j.rows[0]).toMatchObject({ material: "Floor tile", quantity: null, unit: null });
+    expect(j.rows[0].notes[0]).toContain("820,5");
+  });
+
+  it("reads quantity units written out", () => {
+    const rows = readOneLine("stucco 300 sq ft on exterior wall and caulking 45 linear feet at doors, 100 Test Street MD").rows;
+    expect(rows.map((r) => [r.material, r.quantity, r.unit, r.location])).toEqual([
+      ["Stucco", 300, "SF", "exterior wall"],
+      ["Caulk", 45, "LF", "doors"],
+    ]);
+  });
+
+  it("a suite in the scope isn't mistaken for the street address", () => {
+    const j = readOneLine("floor mastic below carpet in Suite 470, 3401 Example Pike, Arlington VA");
+    expect(j.address).toBe("3401 Example Pike, Arlington, VA");
+    expect(j.rows[0]).toMatchObject({ material: "Floor mastic", location: "carpet in Suite 470" });
+  });
+
+  it("extra spaces, emoji and a very long line don't break it", () => {
+    const j = readOneLine(`   stucco   on   exterior  wall 👷 ,  100 Test Street MD ${"x".repeat(900)}`);
+    expect(j.line.length).toBeLessThanOrEqual(500);
+    expect(j.rows[0].material).toBe("Stucco");
+    expect(j.state).toBe("MD");
   });
 });

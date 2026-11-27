@@ -34,6 +34,10 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
     text: "Job created from the document. Give each row a work area, then confirm it against its page.",
     ok: true,
   },
+  "created-quick": {
+    text: "Job created from your line. The material rows wait for a reviewer to confirm them; assign a tech below if you haven't.",
+    ok: true,
+  },
   "work-area-saved": { text: "Work area saved.", ok: true },
   "work-area-missing": { text: "Type a work area first.", ok: false },
   "needs-work-area": { text: "Give that row a work area before confirming it.", ok: false },

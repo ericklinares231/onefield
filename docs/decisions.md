@@ -143,13 +143,19 @@ deleting it when a decision changes.
   stays add-only (no undo), and confirmations stay for deleting, signing and
   authorizing. Why: techs work in PPE on site, and field records are a legal record.
 
-- **2026-11-27: Planned next: "quick job".** The office types one line (e.g. "remove
-  stucco on exterior wall, <address>") and code drafts the job: address, job type
-  (asbestos or mold), material, work area, the firm's usual removal method; quantity left
-  blank. Nothing is saved until the office confirms; anything not recognized is left
-  empty with a "!". Later, a firm table of the usual setup per material and method
-  pre-fills the briefing and checklist (Same/Change), with values from the firm, never
-  invented. Why: assigning a job should take one line, without the app guessing.
+- **2026-11-27: Quick job (built).** The office types the job in one line (e.g. "remove
+  stucco on exterior wall, <address> for <client>") and plain code (no AI) drafts it:
+  address, state, client, job type (asbestos or mold, from the words), and one row per
+  material with where it is, its work area and any quantity typed with a unit. Anything
+  not recognised is left empty with a "!"; nothing is saved until the office checks it
+  and taps Create job. The job, its rows and the tech (optional) are saved all or
+  nothing. Rows are labelled "Quick job (typed by the office)", keep the typed line as
+  their source, and stay unconfirmed. Every row needs a work area (the tech picks scope
+  by work area). Why: assigning a job should take one line, without the app guessing.
+- **2026-11-27: Waiting on the pilot firm** before building: the usual removal method
+  per material (to pre-tap in today's scope) and the usual setup per material and method
+  (to pre-fill the briefing and checklist), and what "gauges" means for a job setup.
+  Values come from the firm, never invented.
 - **2026-11-26: Field screens follow the field rules everywhere**: 60 px targets with
   12 px gaps, 17 px text, the main action pinned full width at the bottom (other choices
   at the end of the page), big toggles instead of tick boxes, one question per screen on

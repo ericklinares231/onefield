@@ -6,7 +6,6 @@ import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { createJobAction } from "./actions";
 
-
 export default async function NewJobPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/new">) {
   const { firmId } = await params;
   const query = await searchParams;
@@ -33,6 +32,17 @@ export default async function NewJobPage({ params, searchParams }: PageProps<"/f
           {error}
         </p>
       )}
+
+      <section className={`${styles.card} ${styles.stack}`}>
+        <h2 className={styles.h2}>Quickest: type it in one line</h2>
+        <p className={styles.muted}>
+          e.g. &quot;Remove stucco on exterior wall, 100 Test Street, Laurel MD 20707 for Test Client&quot;. OneField fills in the job
+          and its materials for you to check, and you can assign the tech on the same screen.
+        </p>
+        <Link href={`/firms/${firmId}/jobs/new/quick`} className={styles.linkButton}>
+          Quick job
+        </Link>
+      </section>
 
       <section className={`${styles.card} ${styles.stack}`}>
         <h2 className={styles.h2}>Have the inspection report or work plan?</h2>

@@ -144,6 +144,51 @@ export async function createJob(firmId: string, job: NewJob): Promise<string> {
   return data.id;
 }
 
+/** A quick job's material row, checked (see app/firms/[firmId]/jobs/new/quick/actions.ts). */
+export type QuickJobRow = {
+  workArea: string;
+  material: string;
+  locations: string | null;
+  quantity: number | null;
+  unit: "SF" | "LF" | "each" | null;
+};
+
+/**
+ * Creates a quick job, all or nothing: the job, its rows (labelled quick_job,
+ * with the typed line kept as their source, unconfirmed) and the tech, if one
+ * was picked.
+ */
+export async function createQuickJob(
+  firmId: string,
+  job: NewJob,
+  rows: QuickJobRow[],
+  line: string,
+  assignUserId: string | null,
+): Promise<string> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.rpc("create_quick_job", {
+    p_firm: firmId,
+    p_job: {
+      job_type: job.jobType,
+      client_name: job.clientName,
+      job_number: job.jobNumber ?? "",
+      address: job.address,
+      state: job.state,
+    },
+    p_materials: rows.map((r) => ({
+      work_area: r.workArea,
+      material: r.material,
+      locations: r.locations,
+      quantity: r.quantity,
+      unit: r.unit,
+      source_detail: line,
+    })),
+    p_assign: assignUserId,
+  });
+  if (error) throw new Error(`Could not create the job: ${error.message}`);
+  return data as string;
+}
+
 export type JobNotices = {
   neshapNoticeDate: string | null;
   doliNoticeDate: string | null;
