@@ -26,23 +26,26 @@ export function supabasePublishableKey(): string {
 
 type Env = Record<string, string | undefined>;
 
+// Where sign-in links open. Both are read from this copy's own settings, never
+// from the incoming request, and checked against Supabase's Redirect URLs
+// allow list, which holds only exact addresses we own (no wildcards: a
+// wildcard like *-team.vercel.app also matches other people's sites, which
+// could then receive a real sign-in token). Server-only. No fallback: a
+// missing or malformed address stops with a clear message.
+
 /**
- * The web address of this copy of the app (live, a Vercel preview, or the
- * owner's Mac), so a sign-in link opens on the copy it was requested from.
- * Server-only. Read from this copy's own settings, never from the incoming
- * request, so a forged request can't steer a link elsewhere. Supabase also
- * refuses any address that isn't on its Redirect URLs allow list.
- *
- * - Vercel preview: the branch's preview address, which Vercel sets itself.
- * - Everywhere else: APP_URL (Vercel production setting, or .env.local).
- * No fallback: a missing or malformed address stops with a clear message.
+ * This copy's address, for links requested on its login page: the live app
+ * (APP_URL on Vercel, Production and Preview: https://app.onefields.app) or
+ * the owner's Mac (.env.local: http://localhost:3000). Previews get live
+ * links on purpose (see docs/launch/sign-in-rules.md).
  */
 export function appUrl(env: Env = process.env): string {
-  if (env.VERCEL_ENV === "preview") {
-    const host = required("VERCEL_BRANCH_URL", env.VERCEL_BRANCH_URL);
-    return bareOrigin("VERCEL_BRANCH_URL", `https://${host}`);
-  }
   return bareOrigin("APP_URL", required("APP_URL", env.APP_URL));
+}
+
+/** The live app's address, for invitations: the person invited isn't on the admin's computer. */
+export function liveAppUrl(env: Env = process.env): string {
+  return bareOrigin("LIVE_APP_URL", required("LIVE_APP_URL", env.LIVE_APP_URL));
 }
 
 /** Accepts only a plain address like https://app.example.com (a trailing / is fine). */
@@ -53,7 +56,13 @@ function bareOrigin(name: string, value: string): string {
   } catch {
     throw new Error(`${name} is not a web address: "${value}". Use the form https://app.example.com.`);
   }
-  const plain = (url.protocol === "https:" || url.protocol === "http:") && url.pathname === "/" && !url.search && !url.hash && !url.username;
+  const plain =
+    (url.protocol === "https:" || url.protocol === "http:") &&
+    url.pathname === "/" &&
+    !url.search &&
+    !url.hash &&
+    !url.username &&
+    !url.password;
   if (!plain) {
     throw new Error(`${name} must be just the address, like https://app.example.com, with no path: "${value}".`);
   }

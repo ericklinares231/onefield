@@ -206,6 +206,12 @@ deleting it when a decision changes.
 - **2026-11-26: No automatic sign-out for now.** Sessions last until the person signs
   out; an admin removing someone cuts their data access at once. Why: techs on site
   shouldn't be signed out mid-job; removal covers lost phones.
+- **2026-11-28: Sign-in links open where they were requested.** A link from the
+  login page opens on that copy of the app (live, or the owner's Mac); invitations
+  always open on the live app; Vercel previews get live links. Redirect URLs never
+  use a wildcard in the host. Why: testing on the Mac needed links that come back
+  to it; /security-review showed a preview wildcard would let other people's sites
+  receive real sign-in tokens. Details: `docs/launch/sign-in-rules.md`.
 - **2026-11-26: Password sign-in stays enabled in Supabase** (the app offers email
   links only). Replaces the open question above. The security review checks it.
 - **2026-11-26: Launch safety docs** live in `docs/launch/` (data rules, sign-in rules,

@@ -98,9 +98,9 @@ added, moved or removed.
 | `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
 | `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
-| `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live, preview or your Mac); invitations always open on the live app. |
+| `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live or your Mac; previews get live links); invitations always open on the live app. |
 | `lib/ai/` | Report drafting with AI. Empty for now. |
-| `lib/env.ts` | Reads the app's settings and stops with a clear message if one is missing, including this copy's own web address (`APP_URL`, or the preview address on Vercel previews). |
+| `lib/env.ts` | Reads the app's settings and stops with a clear message if one is missing, including where sign-in links open (`APP_URL` for this copy, `LIVE_APP_URL` for invitations). |
 
 ## Database (`supabase/migrations/`)
 
@@ -140,7 +140,10 @@ added, moved or removed.
 ## Supabase settings that live outside the code
 
 - **Email templates** (Authentication → Emails): the "Confirm signup" and "Magic Link"
-  emails link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`.
+  emails link to `{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
+  (see `docs/launch/sign-in-rules.md`).
+- **Redirect URLs** (Authentication → URL Configuration): only `http://localhost:3000/**`.
+  Never a wildcard in the host (it would let other people's sites receive sign-in links).
 - **Site URL** (Authentication → URL Configuration): `https://app.onefields.app`.
 - **Email sending** (Authentication → Emails → SMTP): Resend, from `noreply@onefields.app`.
 - **Known Security Advisor note:** `claim_my_invitations` is a "security definer"

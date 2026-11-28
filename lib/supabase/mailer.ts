@@ -1,6 +1,6 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
-import { appUrl, supabasePublishableKey, supabaseUrl } from "@/lib/env";
+import { appUrl, liveAppUrl, supabasePublishableKey, supabaseUrl } from "@/lib/env";
 
 /**
  * Sends a OneField sign-in link to any email address.
@@ -12,9 +12,10 @@ import { appUrl, supabasePublishableKey, supabaseUrl } from "@/lib/env";
  *
  * opensOn:
  * - "this-copy": the link opens on the copy of the app it was requested from
- *   (live, a preview, or the owner's Mac). Used by the login page.
- * - "live": the link opens on the live app (Supabase's Site URL). Used for
- *   invitations, because the person invited isn't on the admin's computer.
+ *   (the live app, or the owner's Mac; previews get live links). Login page.
+ * - "live": the link always opens on the live app. Used for invitations,
+ *   because the person invited isn't on the admin's computer.
+ * Both are passed explicitly; nothing relies on Supabase's own default.
  */
 export async function sendSignInEmail(email: string, opensOn: "this-copy" | "live"): Promise<{ rateLimited: boolean }> {
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {
@@ -28,8 +29,8 @@ export async function sendSignInEmail(email: string, opensOn: "this-copy" | "liv
     },
   });
 
-  const options = opensOn === "this-copy" ? { emailRedirectTo: appUrl() } : undefined;
-  const { error } = await supabase.auth.signInWithOtp({ email, options });
+  const emailRedirectTo = opensOn === "this-copy" ? appUrl() : liveAppUrl();
+  const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo } });
   if (error) {
     if (error.status === 429) {
       return { rateLimited: true };

@@ -34,7 +34,9 @@ export async function inviteMember(firmId: string, formData: FormData): Promise<
   let rateLimited: boolean;
   try {
     ({ rateLimited } = await sendSignInEmail(email, "live"));
-  } catch {
+  } catch (e) {
+    // Shows in the server logs (Vercel → Logs), e.g. a missing LIVE_APP_URL setting.
+    console.error("Invitation email not sent:", e instanceof Error ? e.message : e);
     back(firmId, "email-failed");
   }
   back(firmId, rateLimited ? "email-limited" : "invited");
