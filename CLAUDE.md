@@ -27,7 +27,8 @@ changes in plain language, keep steps small, and say what to test after each cha
 - `lib/ai/`: report drafting prompts and calls.
 - `supabase/migrations/`: database changes, one file per change. Every change to
   tables, policies or functions goes through a migration file; never change them by
-  hand in the Supabase dashboard.
+  hand, whether in the Supabase dashboard or by running SQL directly, even if a
+  skill suggests it.
 - `tests/`: mirrors the folders above.
 - One job per file. Aim for files under 300 lines; split by job when one grows past it.
 - Before writing anything new, search for an existing function or component that does
