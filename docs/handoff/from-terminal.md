@@ -15,6 +15,21 @@ Entry format:
 
 ---
 
+## 2026-11-28: Material cards and firm dashboard
+- Built: (1) job page material list is one card per material, grouped by work
+  area with counts; Delete asks first; half-stated quantities flagged.
+  (2) Firm dashboard (Home → Dashboard, admins and reviewers): On site now;
+  Needs attention (14+ h check-ins, visits without details, failed saves for
+  admins, setup warnings); Hours by tech for this and last week from saved visit
+  details only, week from the reader's own date. Refresh to update (no Realtime).
+- Commits / migrations: merges of material-cards and firm-dashboard; no migrations.
+- Review routine: tests 216 pass/1 skip; lint, build OK. Screenshots in Chrome
+  (not iPhone size: Chrome min ~500 px). /code-review: 6 + 10 findings, all fixed.
+  /security-review (dashboard): clean. Speed not measured (no field screens).
+- Live?: merged to main and pushed.
+- Left / next: owner checks both on the phone. Air samples once the IH answers.
+- Questions: none
+
 ## 2026-11-28: Late reviews for final clearance job types
 - Built: fixes from /code-review: a clearance type for the wrong state is refused
   at creation; uploaded documents use the same job-type rule as quick job
