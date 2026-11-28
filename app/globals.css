@@ -48,3 +48,9 @@ a {
 a:hover {
   color: var(--ink);
 }
+
+/* A clear outline on whatever has keyboard focus (Tab key), on every screen. */
+:focus-visible {
+  outline: 3px solid var(--accent-dark);
+  outline-offset: 2px;
+}

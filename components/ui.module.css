@@ -38,7 +38,7 @@
 
 .h2 {
   margin: 0 0 10px;
-  font-size: var(--f-small, 13px);
+  font-size: var(--f-small, 15px);
   font-weight: 600;
   color: var(--muted);
   text-transform: uppercase;
@@ -47,7 +47,7 @@
 
 .muted {
   margin: 0;
-  font-size: var(--f-small, 13px);
+  font-size: var(--f-small, 15px);
   color: var(--muted);
 }
 
@@ -65,7 +65,7 @@
 }
 
 .label {
-  font-size: var(--f-small, 13px);
+  font-size: var(--f-small, 15px);
   font-weight: 600;
 }
 
@@ -82,7 +82,7 @@
 }
 
 .small {
-  font-size: 14px;
+  font-size: 16px; /* under 16 px, iPhones zoom in when you tap the box */
   padding: 8px;
 }
 
@@ -108,7 +108,7 @@
   border-radius: 10px;
   background: var(--ground);
   color: var(--ink);
-  font-size: var(--f-text, 14px);
+  font-size: var(--f-text, 15px);
   font-weight: 600;
   cursor: pointer;
 }
@@ -164,7 +164,7 @@
 }
 
 .badge {
-  font-size: var(--f-small, 13px);
+  font-size: var(--f-small, 15px);
   font-weight: 600;
   color: var(--accent-dark);
   background: var(--accent-tint);
@@ -184,12 +184,12 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--f-text, 14px);
+  font-size: var(--f-text, 15px);
 }
 
 .table th {
   text-align: left;
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--muted);
   padding: 8px 6px;
