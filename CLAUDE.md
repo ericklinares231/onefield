@@ -261,6 +261,21 @@ merges, not after. No skipping; if a check can't run, say so in the merge messag
   the plan and wait for a yes.
 - After each change, list what to click or check to confirm it works.
 
+## Handoff with the planning chat (owner's rule, Nov 28, 2026)
+The owner plans in a claude.ai chat that can't see this repo's sessions, and relays
+between the two. So:
+- At the start of every session, read the newest entry in
+  `docs/handoff/from-chat.md` and say in one line what it asks for.
+- End every reply with a fenced block headed `FOR THE CHAT (paste this):`, at most
+  6 lines: what was decided, built or found, commits, review-routine results, and any
+  question for the planning chat. If nothing changed, the block says
+  `Nothing new for the chat.`
+- At the end of every session (or when a feature merges), add an entry to the top of
+  `docs/handoff/from-terminal.md` in its format and commit it.
+- When the owner pastes a `FOR THE TERMINAL` block from the chat, treat it like an
+  entry in `from-chat.md` (decisions and instructions from the owner's planning).
+- Handoff files follow the no-real-names rule.
+
 ## Glossary
 - PCM: phase contrast microscopy (NIOSH 7400 method), results in fibers/cc (f/cc).
 - Sample types: EV environmental, FC final clearance, FB field blank, BG background,

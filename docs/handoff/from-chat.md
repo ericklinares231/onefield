@@ -1,0 +1,33 @@
+# From the planning chat → Claude Code
+
+The owner plans in a claude.ai chat and builds here. The chat writes decisions and
+the next feature brief in this file (newest entry on top); the owner also pastes them
+in. Read the newest entry at the start of every session. Same no-real-names rule as
+the rest of the repo: roles and test-job labels only.
+
+---
+
+## 2026-11-28 (Sat)
+**Decided**
+- Review routine is now a CLAUDE.md rule (commit 5c94857): define done, tests +
+  screenshots, edge-case list, /code-review, /security-review, slow-4G speed check,
+  then merge. Every feature, no skipping.
+- Handoff: this file plus `from-terminal.md`; every Claude Code reply ends with a
+  "For the chat" block the owner pastes back.
+- Path to the first field test (a monitoring day, paper kept in parallel):
+  air samples → photos → daily report + PCM data sheet as Word/PDF → firm dashboard →
+  reviewer review and sign. Then the safety gate in `docs/launch/launch-checklist.md`
+  plus a whole-codebase /code-review and /security-review and a speed check on every
+  field screen.
+
+**Next session**
+- If the pilot firm's IH has answered the air-sample questions (which samples count
+  toward the 2 during abatement, clearance count for bigger containments, excursion
+  sample per worker or per day): plan air samples.
+- If not: plan the firm dashboard (who is on site now, hours per tech this week from
+  visit details, what needs attention). Reads existing data, no new tables.
+- Either way: plan and screen layout first, wait for the owner's yes, then build.
+
+**Waiting on the pilot firm** (meeting Sat Nov 28)
+- Air-sample answers above; "gauges"; usual removal method and setup per material;
+  Word/Excel versions of the daily log and PCM data sheet; 3-5 past asbestos jobs.
