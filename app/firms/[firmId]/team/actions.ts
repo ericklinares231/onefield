@@ -33,7 +33,7 @@ export async function inviteMember(firmId: string, formData: FormData): Promise<
 
   let rateLimited: boolean;
   try {
-    ({ rateLimited } = await sendSignInEmail(email));
+    ({ rateLimited } = await sendSignInEmail(email, "live"));
   } catch {
     back(firmId, "email-failed");
   }

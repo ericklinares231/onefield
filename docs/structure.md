@@ -98,9 +98,9 @@ added, moved or removed.
 | `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
 | `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
-| `lib/supabase/mailer.ts` | Sends a sign-in email to any address (used for sign-in and invitations). |
+| `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live, preview or your Mac); invitations always open on the live app. |
 | `lib/ai/` | Report drafting with AI. Empty for now. |
-| `lib/env.ts` | Reads the app's settings and stops with a clear message if one is missing. |
+| `lib/env.ts` | Reads the app's settings and stops with a clear message if one is missing, including this copy's own web address (`APP_URL`, or the preview address on Vercel previews). |
 
 ## Database (`supabase/migrations/`)
 

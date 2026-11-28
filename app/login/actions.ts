@@ -14,8 +14,10 @@ export async function sendSignInLink(formData: FormData): Promise<void> {
 
   let rateLimited: boolean;
   try {
-    ({ rateLimited } = await sendSignInEmail(email));
-  } catch {
+    ({ rateLimited } = await sendSignInEmail(email, "this-copy"));
+  } catch (e) {
+    // Shows in the server logs (Vercel → Logs), e.g. a missing APP_URL setting.
+    console.error("Sign-in email not sent:", e instanceof Error ? e.message : e);
     redirect("/login?error=send");
   }
   redirect(rateLimited ? "/login?error=rate" : "/login?sent=1");
