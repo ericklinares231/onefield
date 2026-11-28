@@ -135,6 +135,18 @@
   border-top: none;
 }
 
+/* One item as a card (a material on the job page): reads top to bottom on a phone. */
+.itemCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
 .inactive {
   opacity: 0.6;
 }

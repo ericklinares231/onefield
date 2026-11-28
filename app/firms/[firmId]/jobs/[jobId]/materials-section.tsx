@@ -1,6 +1,7 @@
-import { CATEGORY_LABEL, SOURCE_LABEL, UNIT_LABEL } from "@/components/labels";
+import { CATEGORY_LABEL, UNIT_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { Material } from "@/lib/db/materials";
+import { MaterialCard } from "./material-card";
 
 type Props = {
   firmId: string;
@@ -12,14 +13,24 @@ type Props = {
   deleteAction: (formData: FormData) => Promise<void>;
 };
 
-function quantityText(m: Material): string {
-  if (m.quantity === null || m.unit === null) return "Not stated";
-  return `${m.quantity.toLocaleString("en-US")} ${UNIT_LABEL[m.unit]}`;
-}
+type Group = { workArea: string | null; rows: Material[] };
 
-function sourceText(m: Material): string {
-  if (m.extractedBy === "code") return `Read by the app from ${SOURCE_LABEL[m.source].toLowerCase()}`;
-  return SOURCE_LABEL[m.source];
+/** The same work area however it was typed: "4th Floor", "4th  floor" → "4th floor". */
+const areaKey = (workArea: string | null) => (workArea === null ? null : workArea.trim().replace(/\s+/g, " ").toLowerCase());
+
+/**
+ * Rows grouped by work area, in list order, headed by the first spelling seen;
+ * rows still needing a work area come first.
+ */
+function byWorkArea(materials: Material[]): Group[] {
+  const groups = new Map<string | null, Group>();
+  for (const m of materials) {
+    const key = areaKey(m.workArea);
+    const group = groups.get(key) ?? { workArea: m.workArea, rows: [] };
+    group.rows.push(m);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => Number(a.workArea !== null) - Number(b.workArea !== null));
 }
 
 export function MaterialsSection({
@@ -42,100 +53,29 @@ export function MaterialsSection({
             : "No scope came with this job. Enter it on site: Start today's visit → Morning setup → Today's scope."}
         </p>
       ) : (
-        <div className={styles.scroll}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Work area</th>
-                <th>Material</th>
-                <th>Category</th>
-                <th>Quantity</th>
-                <th>Source</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {materials.map((m) => (
-                <tr key={m.id}>
-                  <td>
-                    {m.workArea ??
-                      (isOffice ? (
-                        <form action={workAreaAction} className={styles.inline}>
-                          <input type="hidden" name="materialId" value={m.id} />
-                          <label htmlFor={`wa-${m.id}`} className={styles.srOnly}>
-                            Work area
-                          </label>
-                          <input
-                            id={`wa-${m.id}`}
-                            name="workArea"
-                            required
-                            placeholder="Work area"
-                            className={styles.small}
-                            style={{ minWidth: 0, width: 110 }}
-                          />
-                          <button type="submit" className={styles.secondary}>
-                            Save
-                          </button>
-                        </form>
-                      ) : (
-                        <span className={styles.muted}>Not set</span>
-                      ))}
-                  </td>
-                  <td>
-                    <strong>{m.material}</strong>
-                    {m.asbestosContent && <div className={styles.muted}>{m.asbestosContent}</div>}
-                    {m.locations && <div className={styles.muted}>{m.locations}</div>}
-                    {m.condition && <div className={styles.muted}>Condition: {m.condition}</div>}
-                  </td>
-                  <td>{m.category ? CATEGORY_LABEL[m.category] : "—"}</td>
-                  <td>{quantityText(m)}</td>
-                  <td>
-                    {sourceText(m)}
-                    {m.documentId && m.sourcePage !== null && (
-                      <div>
-                        <a
-                          href={`/firms/${firmId}/documents/${m.documentId}?page=${m.sourcePage}`}
-                          target="_blank"
-                          rel="noreferrer"
-                        >
-                          Page {m.sourcePage} ↗
-                        </a>
-                      </div>
-                    )}
-                    {m.sourceDetail && <div className={styles.muted}>{m.sourceDetail}</div>}
-                  </td>
-                  <td>
-                    {m.confirmed ? (
-                      <span className={styles.badge}>Confirmed</span>
-                    ) : isOffice ? (
-                      <div className={styles.controls}>
-                        <form action={confirmAction}>
-                          <input type="hidden" name="materialId" value={m.id} />
-                          <button
-                            type="submit"
-                            disabled={m.workArea === null}
-                            title={m.workArea === null ? "Add a work area first" : undefined}
-                            className={styles.secondary}
-                          >
-                            Confirm
-                          </button>
-                        </form>
-                        <form action={deleteAction}>
-                          <input type="hidden" name="materialId" value={m.id} />
-                          <button type="submit" className={styles.secondary}>
-                            Delete
-                          </button>
-                        </form>
-                      </div>
-                    ) : (
-                      <span className={styles.muted}>Awaiting reviewer</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        byWorkArea(materials).map((g) => {
+          const confirmed = g.rows.filter((m) => m.confirmed).length;
+          return (
+            <div key={g.workArea ?? ""} className={styles.stack} style={{ marginTop: 10 }}>
+              <h3 className={styles.label} style={{ margin: 0 }}>
+                {g.workArea ?? "Needs a work area"} · {g.rows.length} {g.rows.length === 1 ? "material" : "materials"} · {confirmed} confirmed
+              </h3>
+              <ul className={styles.list} style={{ gap: 10 }}>
+                {g.rows.map((m) => (
+                  <MaterialCard
+                    key={m.id}
+                    firmId={firmId}
+                    m={m}
+                    isOffice={isOffice}
+                    workAreaAction={workAreaAction}
+                    confirmAction={confirmAction}
+                    deleteAction={deleteAction}
+                  />
+                ))}
+              </ul>
+            </div>
+          );
+        })
       )}
 
       {isOffice ? (

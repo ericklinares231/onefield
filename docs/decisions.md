@@ -218,6 +218,10 @@ deleting it when a decision changes.
   drafted as project monitoring** (quick job and uploaded documents); the office can
   change it before creating the job. Both words → the office picks. Why: owner's
   choice; monitoring is the common case. (Raised by /code-review.)
+- **2026-11-28: Two strengths of delete confirmation.** Deleting one row (a material)
+  asks "Delete X? This can't be undone." (Yes, delete / Cancel). Deleting a whole job
+  needs the word "delete" typed. Why: a job takes its material list and documents
+  with it, so it gets the stronger check. (Raised by /code-review.)
 - **2026-11-28: Sign-in links open where they were requested.** A link from the
   login page opens on that copy of the app (live, or the owner's Mac); invitations
   always open on the live app; Vercel previews get live links. Redirect URLs never
