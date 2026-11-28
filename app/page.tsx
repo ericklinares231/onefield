@@ -64,6 +64,11 @@ export default async function HomePage() {
                   <span className={ui.badge}>{ROLE_LABEL[firm.role]}</span>
                 </div>
                 <div className={styles.firmInfo}>
+                  {firm.role !== "tech" && (
+                    <Link href={`/firms/${firm.firmId}`} className={`${ui.secondary} ${f.buttonLink}`}>
+                      Dashboard
+                    </Link>
+                  )}
                   <Link href={`/firms/${firm.firmId}/jobs`} className={`${ui.secondary} ${f.buttonLink}`}>
                     Jobs
                   </Link>
