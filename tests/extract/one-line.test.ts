@@ -83,3 +83,9 @@ describe("quick job: reading one typed line", () => {
 });
 
 // Odd ways people type a quick job line: tests/checks/what-users-try.test.ts.
+
+describe("monitoring and clearance in the same line", () => {
+  it("both words: the office picks, never a guess", () => {
+    expect(readOneLine("asbestos abatement monitoring through final clearance, 1 Test St, Laurel MD 20707").jobType).toBeNull();
+  });
+});

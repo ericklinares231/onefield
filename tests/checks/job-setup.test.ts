@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkJobSetup, type JobSetupInput } from "@/lib/checks/job-setup";
+import { checkJobSetup, isAsbestosJob, type JobSetupInput } from "@/lib/checks/job-setup";
 
 const base: JobSetupInput = {
   jobType: "asbestos_monitoring",
@@ -91,5 +91,14 @@ describe("checkJobSetup", () => {
       expect(codes({ ...base, state: "MD" })).not.toContain("type-state-mismatch");
       expect(codes({ ...base, jobType: "mold_assessment", state: "DC" })).not.toContain("type-state-mismatch");
     });
+  });
+});
+
+describe("which job types are asbestos", () => {
+  it("lists the three asbestos types by name; mold is not asbestos", () => {
+    expect(isAsbestosJob("asbestos_monitoring")).toBe(true);
+    expect(isAsbestosJob("asbestos_clearance_va")).toBe(true);
+    expect(isAsbestosJob("asbestos_clearance_md")).toBe(true);
+    expect(isAsbestosJob("mold_assessment")).toBe(false);
   });
 });

@@ -37,3 +37,14 @@ describe("job details from a document's first page", () => {
     expect(f.state).toBeNull();
   });
 });
+
+describe("job type from a document's title (same rule as quick job)", () => {
+  it("an asbestos final clearance document takes the VA or MD type from its address", () => {
+    const f = findJobFields(page("Asbestos Final Clearance Air Sampling\n100 Test Street\nSpringfield, VA 22150"));
+    expect(f.jobType?.value).toBe("asbestos_clearance_va");
+  });
+
+  it("a clearance document with no VA/MD address: the office picks", () => {
+    expect(findJobFields(page("Asbestos Final Clearance Air Sampling")).jobType).toBeNull();
+  });
+});

@@ -1,7 +1,7 @@
 // Checks the details typed for a new job, whether typed by hand or filled in
 // from a document. One set of rules for both ways of creating a job.
 
-import { isJobType, type JobType } from "./job-setup";
+import { isJobType, type JobType, stateForType } from "./job-setup";
 
 export type NewJobInput = {
   jobType: string;
@@ -11,7 +11,7 @@ export type NewJobInput = {
   state: string;
 };
 
-export type NewJobProblem = "type" | "client" | "address" | "state";
+export type NewJobProblem = "type" | "client" | "address" | "state" | "type-state";
 
 export type CheckedJob = {
   jobType: JobType;
@@ -30,6 +30,10 @@ export function checkNewJob(input: NewJobInput): { job: CheckedJob } | { problem
   if (!clientName) return { problem: "client" };
   if (!address) return { problem: "address" };
   if (!/^[A-Z]{2}$/.test(state)) return { problem: "state" };
+  // Final clearance (VA) on a Maryland job can't be right: refuse it here,
+  // because a job's type and state can't be changed after it is created.
+  const typeState = stateForType(jobType);
+  if (typeState && state !== typeState) return { problem: "type-state" };
   return {
     job: { jobType, clientName, jobNumber: input.jobNumber.trim() || null, address, state },
   };
@@ -41,4 +45,5 @@ export const NEW_JOB_PROBLEM_TEXT: Record<NewJobProblem, string> = {
   client: "Enter the client's name.",
   address: "Enter the job address.",
   state: "Enter the state as two letters, e.g. VA.",
+  "type-state": "Final clearance (VA) is for Virginia jobs and final clearance (MD) for Maryland jobs. Pick the type that matches the job's state.",
 };
