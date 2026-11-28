@@ -36,7 +36,7 @@ export function OnSiteNow({ firmId, visits, now }: { firmId: string; visits: Fir
                 <Link href={`/firms/${firmId}/jobs/${v.jobId}`}>{v.jobAddress}</Link>
               </div>
               <span className={styles.muted}>
-                In since <LocalTime iso={v.checkedInAt} /> ({sinceText(v.checkedInAt, now)})
+                In since <LocalTime iso={v.checkedInAt} withDate /> ({sinceText(v.checkedInAt, now)})
               </span>
             </li>
           ))}

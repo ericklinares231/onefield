@@ -8,19 +8,36 @@ import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { latestDetailsFor } from "@/lib/db/visit-details";
 import { HoursByTech, NeedsAttention, OnSiteNow } from "./dashboard-sections";
+import { PickWeek } from "./pick-week";
+
+/** ?week=<a Monday>&tzo=<browser offset, minutes>, set by PickWeek; null until then. */
+function readWeek(week: unknown, tzo: unknown): { week: string; tzo: number } | null {
+  if (typeof week !== "string" || typeof tzo !== "string" || !/^-?\d{1,3}$/.test(tzo)) return null;
+  const offset = Number(tzo);
+  if (offset < -840 || offset > 840) return null;
+  try {
+    return weekOf(week) === week ? { week, tzo: offset } : null;
+  } catch {
+    return null;
+  }
+}
 
 // Firm dashboard (office: admins and reviewers). Shows what's true when the
 // page is opened; refresh to update (no live updates yet, owner's choice).
-export default async function DashboardPage({ params }: PageProps<"/firms/[firmId]">) {
+export default async function DashboardPage({ params, searchParams }: PageProps<"/firms/[firmId]">) {
   const { firmId } = await params;
+  const query = await searchParams;
   const user = await requireUser();
   const firm = await requireFirmRole(user.id, firmId, ["admin", "reviewer"]);
 
   const now = new Date();
-  // This week and last week, Monday to Sunday (both shown, labelled by date).
-  const thisWeek = weekOf(now.toISOString().slice(0, 10));
-  const weeks = [thisWeek, weekBefore(thisWeek)];
-  const since = `${weeks[1]}T00:00:00Z`;
+  // This week and last week, Monday to Sunday, from the reader's own date.
+  const picked = readWeek(query.week, query.tzo);
+  const weeks = picked ? [picked.week, weekBefore(picked.week)] : [];
+  // Load from two days before last week's Monday (UTC), so no time zone cuts a visit off.
+  const sinceDay = new Date(`${weeks[1] ?? weekBefore(weekOf(now.toISOString().slice(0, 10)))}T00:00:00Z`);
+  sinceDay.setUTCDate(sinceDay.getUTCDate() - 2);
+  const since = sinceDay.toISOString();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
   const [visits, jobs, failedSaves] = await Promise.all([
@@ -42,10 +59,13 @@ export default async function DashboardPage({ params }: PageProps<"/firms/[firmI
     firmId,
     now,
   );
-  const hours = hoursByTech(
-    visits.map((v) => ({ ...v, details: details.get(v.id) ?? null })),
-    weeks,
-  );
+  const hours = picked
+    ? hoursByTech(
+        visits.map((v) => ({ ...v, details: details.get(v.id) ?? null })),
+        weeks,
+        picked.tzo,
+      )
+    : null;
 
   return (
     <main className={styles.page}>
@@ -65,7 +85,7 @@ export default async function DashboardPage({ params }: PageProps<"/firms/[firmI
 
       <OnSiteNow firmId={firmId} visits={visits.filter((v) => !v.checkedOutAt)} now={now} />
       <NeedsAttention items={attention} />
-      <HoursByTech rows={hours} weeks={weeks} />
+      {hours ? <HoursByTech rows={hours} weeks={weeks} /> : <PickWeek />}
     </main>
   );
 }

@@ -24,10 +24,10 @@ added, moved or removed.
 
 | Path | Web address | What it does |
 |---|---|---|
-| `app/page.tsx` | `/` | Home: your assigned jobs (for techs) and your firms, with Jobs and (admins) Team buttons. |
+| `app/page.tsx` | `/` | Home: your assigned jobs (for techs) and your firms, with Dashboard (admins and reviewers), Jobs, and (admins) Team and Save report buttons. |
 | `app/login/` | `/login` | Enter your email and get a one-time sign-in link. |
 | `app/auth/confirm/` | `/auth/confirm` | Where every emailed sign-in link lands, on any device; signs you in and accepts waiting invitations. |
-| `app/firms/[firmId]/` | `/firms/…` | Firm dashboard (admins and reviewers; Home → Dashboard): who is on site now, what needs attention (forgotten check-outs, visits without details, failed saves for admins, job setup checks), and hours by tech for this week and last week from visit details only. `dashboard-sections.tsx` holds the three parts. Shows what's true when opened; refresh to update. |
+| `app/firms/[firmId]/` | `/firms/…` | Firm dashboard (admins and reviewers; Home → Dashboard): who is on site now, what needs attention (forgotten check-outs, visits without details, failed saves for admins, job setup checks), and hours by tech for this week and last week from visit details only. `dashboard-sections.tsx` holds the three parts; `pick-week.tsx` lets the browser say which week is "this week" in the reader's time zone. Shows what's true when opened; refresh to update. |
 | `app/firms/[firmId]/jobs/` | `/firms/…/jobs` | A firm's jobs (office sees all; techs see theirs). |
 | `app/firms/[firmId]/jobs/new/` | `/firms/…/jobs/new` | Create a job by typing it in (admins and reviewers), or go to "Start from a document". |
 | `app/firms/[firmId]/jobs/new/quick/` | `/firms/…/jobs/new/quick` | Quick job (office): type the job in one line, tap Read it, check what was read (anything missing has a "!"), pick a tech or assign later, Create job. |
@@ -92,7 +92,7 @@ added, moved or removed.
 | `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out, briefing, pre-work inspection) and what it gets back. |
 | `lib/db/use-field-save.ts` | Phone side of saving: keeps a failed save on screen for Retry and remembers failures (times only) to report with the next save. |
 | `lib/db/use-draft.ts` | Keeps a field form's unsaved answers on the phone, so an interrupted tech comes back to them; deleted on save, check-out and sign-out. |
-| `lib/db/visit-details.ts` | Reading a visit's details (every version, oldest first) and which visits have them. |
+| `lib/db/visit-details.ts` | Reading a visit's details: every version (oldest first) for one visit, or the latest for many visits (none = no details yet). |
 | `lib/db/visit-scope.ts` | Reading today's scope, its items and scope changes; the earlier scope a new day starts from; earlier approvers on the job. |
 | `lib/db/visits.ts` | Reading visits and their logs. |
 | `lib/db/morning-setup.ts` | Reading briefings and pre-work inspections, the earlier briefing a new one starts from, and the work areas to pick from. |

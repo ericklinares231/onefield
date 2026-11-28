@@ -32,17 +32,25 @@ export function weekBefore(monday: string): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The local date (YYYY-MM-DD) of a moment, for a clock `offsetMinutes` behind UTC (as the browser's getTimezoneOffset gives it). */
+export function localDate(iso: string, offsetMinutes: number): string {
+  return new Date(new Date(iso).getTime() - offsetMinutes * 60_000).toISOString().slice(0, 10);
+}
+
 /**
- * Adds up each tech's hours in the given weeks (Mondays). A visit with details
- * counts in the week of its report date; a checked-out visit without details
- * counts as "without details" in the week it was checked in. Open visits
- * (still on site) aren't counted yet.
+ * Adds up each tech's hours in the given weeks (Mondays). Only finished visits
+ * count: a visit still open (tech on site) isn't added yet, even if its details
+ * were saved early. A visit with details counts in the week of its report date
+ * (the phone's local date); one without details counts as "without details" in
+ * the week of its check-in, as a local date for the viewer's clock
+ * (`viewerOffsetMinutes`, from the browser).
  */
-export function hoursByTech(visits: VisitForHours[], weeks: string[]): TechHours[] {
+export function hoursByTech(visits: VisitForHours[], weeks: string[], viewerOffsetMinutes: number): TechHours[] {
   const techs = new Map<string, TechHours>();
   for (const v of visits) {
-    const week = v.details ? weekOf(v.details.reportDate) : v.checkedOutAt ? weekOf(v.checkedInAt.slice(0, 10)) : null;
-    if (!week || !weeks.includes(week)) continue;
+    if (!v.checkedOutAt) continue;
+    const week = weekOf(v.details ? v.details.reportDate : localDate(v.checkedInAt, viewerOffsetMinutes));
+    if (!weeks.includes(week)) continue;
     const tech = techs.get(v.techId) ?? { techId: v.techId, techName: v.techName, weeks: {} };
     const total = tech.weeks[week] ?? { hours: 0, withoutDetails: 0 };
     if (v.details) total.hours += totalHoursOnSite(v.details.from, v.details.to, v.details.lunch);

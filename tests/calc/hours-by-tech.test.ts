@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoursByTech, hoursText, type VisitForHours, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
+import { hoursByTech, hoursText, localDate, type VisitForHours, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
 
 const visit = (over: Partial<VisitForHours>): VisitForHours => ({
   techId: "t1",
@@ -30,7 +30,7 @@ describe("hoursByTech", () => {
   const weeks = ["2026-11-23", "2026-11-16"];
 
   it("06:00–14:30 with 30 min lunch is 8 hours (same rule as the daily report)", () => {
-    const [a] = hoursByTech([visit({})], weeks);
+    const [a] = hoursByTech([visit({})], weeks, 300);
     expect(a.weeks["2026-11-23"]).toEqual({ hours: 8, withoutDetails: 0 });
   });
 
@@ -42,26 +42,36 @@ describe("hoursByTech", () => {
         visit({ details: { reportDate: "2026-11-18", from: "07:00", to: "15:00", lunch: 30 } }),
       ],
       weeks,
+      300,
     );
     expect(rows[0].weeks["2026-11-23"].hours).toBeCloseTo(8 + 470 / 60, 10);
     expect(rows[0].weeks["2026-11-16"].hours).toBe(7.5);
   });
 
   it("a checked-out visit without details is counted, never estimated", () => {
-    const [a] = hoursByTech([visit({}), visit({ details: null })], weeks);
+    const [a] = hoursByTech([visit({}), visit({ details: null })], weeks, 300);
     expect(a.weeks["2026-11-23"]).toEqual({ hours: 8, withoutDetails: 1 });
   });
 
-  it("an open visit (still on site) isn't counted yet", () => {
-    expect(hoursByTech([visit({ details: null, checkedOutAt: null })], weeks)).toEqual([]);
+  it("an open visit (still on site) isn't counted yet, even with details saved early", () => {
+    expect(hoursByTech([visit({ details: null, checkedOutAt: null })], weeks, 300)).toEqual([]);
+    expect(hoursByTech([visit({ checkedOutAt: null })], weeks, 300)).toEqual([]);
+  });
+
+  it("a visit without details goes in the week of its local check-in date, not the UTC date", () => {
+    // Sunday Nov 22, 7:30 pm Eastern = 00:30 UTC Monday Nov 23.
+    const late = visit({ details: null, checkedInAt: "2026-11-23T00:30:00Z", checkedOutAt: "2026-11-23T02:00:00Z" });
+    expect(hoursByTech([late], weeks, 300)[0].weeks).toEqual({ "2026-11-16": { hours: 0, withoutDetails: 1 } });
+    expect(localDate("2026-11-23T00:30:00Z", 300)).toBe("2026-11-22");
+    expect(localDate("2026-11-23T00:30:00Z", -60)).toBe("2026-11-23");
   });
 
   it("visits outside the weeks shown are left out", () => {
-    expect(hoursByTech([visit({ details: { reportDate: "2026-11-02", from: "06:00", to: "14:00", lunch: 0 } })], weeks)).toEqual([]);
+    expect(hoursByTech([visit({ details: { reportDate: "2026-11-02", from: "06:00", to: "14:00", lunch: 0 } })], weeks, 300)).toEqual([]);
   });
 
   it("one row per tech, in name order", () => {
-    const rows = hoursByTech([visit({ techId: "t2", techName: "Tech B" }), visit({})], weeks);
+    const rows = hoursByTech([visit({ techId: "t2", techName: "Tech B" }), visit({})], weeks, 300);
     expect(rows.map((r) => r.techName)).toEqual(["Tech A", "Tech B"]);
   });
 

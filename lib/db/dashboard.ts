@@ -6,6 +6,16 @@ import { isJobType, type JobSetupInput } from "@/lib/checks/job-setup";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isCategory } from "./materials";
 
+/** Stop loudly if the database returned fewer rows than exist (its row cap). */
+function complete<T>(what: string, data: T[] | null, count: number | null): T[] {
+  if (!data || count === null) throw new Error(`Could not load ${what}`);
+  if (data.length < count) throw new Error(`Too many ${what} to show at once (${count}); the dashboard needs paging`);
+  return data;
+}
+
+/** A tech removed from the firm can't be looked up any more; their visits still show. */
+export const REMOVED_MEMBER = "A former team member";
+
 export type FirmVisit = {
   id: string;
   jobId: string;
@@ -19,23 +29,23 @@ export type FirmVisit = {
 /** Every visit still open, plus every visit checked in since `since` (ISO time). */
 export async function listFirmVisits(firmId: string, since: string): Promise<FirmVisit[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
+  const { data, error, count } = await supabase
     .from("visits")
-    .select("id, job_id, user_id, checked_in_at, checked_out_at, jobs(address), profiles(email, full_name)")
+    .select("id, job_id, user_id, checked_in_at, checked_out_at, jobs(address), profiles(email, full_name)", { count: "exact" })
     .eq("firm_id", firmId)
     .or(`checked_out_at.is.null,checked_in_at.gte.${since}`)
     .order("checked_in_at");
   if (error) throw new Error(`Could not load the firm's visits: ${error.message}`);
-  return data.map((v) => {
+  return complete("visits", data, count).map((v) => {
     const job = v.jobs as unknown as { address: string } | null;
     const p = v.profiles as unknown as { email: string; full_name: string | null } | null;
-    if (!job || !p) throw new Error(`Visit ${v.id} is missing its job or tech`);
+    if (!job) throw new Error(`Visit ${v.id} is missing its job`);
     return {
       id: v.id,
       jobId: v.job_id,
       jobAddress: job.address,
       techId: v.user_id,
-      techName: p.full_name ?? p.email,
+      techName: p ? (p.full_name ?? p.email) : REMOVED_MEMBER,
       checkedInAt: v.checked_in_at,
       checkedOutAt: v.checked_out_at,
     };
@@ -47,23 +57,32 @@ export type JobForSetup = { id: string; address: string; input: JobSetupInput };
 /** Every job not yet complete, with what its setup checks need. */
 export async function listJobsForSetupChecks(firmId: string): Promise<JobForSetup[]> {
   const supabase = await createSupabaseServerClient();
-  const [jobs, people, materials] = await Promise.all([
-    supabase
-      .from("jobs")
-      .select("id, address, job_type, state, neshap_notice_date, doli_notice_date")
-      .eq("firm_id", firmId)
-      .neq("status", "complete")
-      .order("created_at"),
-    supabase.from("job_assignments").select("job_id").eq("firm_id", firmId),
-    supabase.from("job_materials").select("job_id, category, confirmed_at").eq("firm_id", firmId),
-  ]);
-  const error = jobs.error ?? people.error ?? materials.error;
-  if (error) throw new Error(`Could not load the jobs' setup: ${error.message}`);
-  if (!jobs.data || !people.data || !materials.data) throw new Error("The jobs' setup came back empty");
-  const assigned = people.data;
-  const allMaterials = materials.data;
+  const jobs = await supabase
+    .from("jobs")
+    .select("id, address, job_type, state, neshap_notice_date, doli_notice_date", { count: "exact" })
+    .eq("firm_id", firmId)
+    .neq("status", "complete")
+    .order("created_at");
+  if (jobs.error) throw new Error(`Could not load the jobs: ${jobs.error.message}`);
+  const openJobs = complete("open jobs", jobs.data, jobs.count);
 
-  return jobs.data.map((j) => {
+  // Assignments and materials of these jobs only, in chunks, each checked complete.
+  const ids = openJobs.map((j) => j.id);
+  const assigned: { job_id: string }[] = [];
+  const allMaterials: { job_id: string; category: string | null; confirmed_at: string | null }[] = [];
+  for (let k = 0; k < ids.length; k += 100) {
+    const chunk = ids.slice(k, k + 100);
+    const [people, materials] = await Promise.all([
+      supabase.from("job_assignments").select("job_id", { count: "exact" }).eq("firm_id", firmId).in("job_id", chunk),
+      supabase.from("job_materials").select("job_id, category, confirmed_at", { count: "exact" }).eq("firm_id", firmId).in("job_id", chunk),
+    ]);
+    const error = people.error ?? materials.error;
+    if (error) throw new Error(`Could not load the jobs' setup: ${error.message}`);
+    assigned.push(...complete("job assignments", people.data, people.count));
+    allMaterials.push(...complete("material rows", materials.data, materials.count));
+  }
+
+  return openJobs.map((j) => {
     if (!isJobType(j.job_type)) throw new Error(`Job ${j.id} has an unknown type`);
     const rows = allMaterials.filter((m) => m.job_id === j.id);
     return {
@@ -84,7 +103,7 @@ export async function listJobsForSetupChecks(firmId: string): Promise<JobForSetu
   });
 }
 
-/** How many field saves failed since `since` (ISO time). Admins only. */
+/** How many field saves failed since `since` (ISO time, by when the server logged them). Admins only. */
 export async function countFailedSaves(firmId: string, since: string): Promise<number> {
   const supabase = await createSupabaseServerClient();
   const { count, error } = await supabase
@@ -92,7 +111,7 @@ export async function countFailedSaves(firmId: string, since: string): Promise<n
     .select("id", { count: "exact", head: true })
     .eq("firm_id", firmId)
     .eq("ok", false)
-    .gte("tried_at", since);
+    .gte("logged_at", since);
   if (error) throw new Error(`Could not count failed saves: ${error.message}`);
   if (count === null) throw new Error("The failed-save count came back empty");
   return count;
