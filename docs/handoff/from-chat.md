@@ -7,6 +7,13 @@ the rest of the repo: roles and test-job labels only.
 
 ---
 
+## 2026-11-28 (Sat, 1:10 pm)
+- Read the terminal's setup summary; planning docs updated (setup marked done).
+- Added to the safety gate before real data: a local copy of the database (Docker +
+  Supabase CLI) so migrations and tests run there before the live database.
+- Next session still depends on the pilot firm's IH: air samples if the sample
+  questions are answered, otherwise the firm dashboard. The owner will say which.
+
 ## 2026-11-28 (Sat)
 **Decided**
 - Review routine is now a CLAUDE.md rule (commit 5c94857): define done, tests +
