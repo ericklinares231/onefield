@@ -2,17 +2,20 @@
 //   review    something the reviewer will see (failing manometer, not on the list)
 //   not-saved the save didn't reach the server
 //   fix       something to fix before saving (a missing answer)
+//   error     something went wrong (couldn't send, couldn't create); says what to do.
+//             White with a thick red border, so it never looks like "Not saved".
 //   info      worth knowing, nothing wrong
 //   ok        done or passing
 import type { ReactNode } from "react";
 import f from "./field.module.css";
 
-export type FlagKind = "review" | "not-saved" | "fix" | "info" | "ok";
+export type FlagKind = "review" | "not-saved" | "fix" | "error" | "info" | "ok";
 
 const CLASS: Record<FlagKind, string> = {
   review: f.flagReview,
   "not-saved": f.flagNotSaved,
   fix: f.flagFix,
+  error: f.flagError,
   info: f.flagInfo,
   ok: f.flagOk,
 };
@@ -22,6 +25,7 @@ const SPOKEN: Record<FlagKind, string> = {
   review: "Flagged: ",
   "not-saved": "Not saved: ",
   fix: "Before saving: ",
+  error: "Problem: ",
   info: "",
   ok: "",
 };
@@ -47,6 +51,7 @@ function Icon({ kind }: { kind: FlagKind }) {
         </svg>
       );
     case "not-saved":
+    case "error":
       return (
         <svg {...common}>
           <circle cx="12" cy="12" r="9.5" />

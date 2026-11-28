@@ -15,6 +15,26 @@ Entry format:
 
 ---
 
+## 2026-11-28: Burnt orange theme and look pass
+- Built: brand colour burnt orange #BE5103 (links/small text #953F02); passed is
+  green, flagged is gold, problems/not saved are red. Every office message is a
+  flag with an icon. Login/home use the shared styles. Office text at least 15 px,
+  keyboard focus outline, one orange main button per screen.
+- Commits / migrations: 3219aa7, c4015cc, e00438e, b1bce60, 7c3e80e, review fixes;
+  merged from branch burnt-orange-theme. No migrations.
+- Review routine: tests 176 pass/1 skip (16 new readability checks), type check,
+  lint, build OK. Screenshots: login, home, jobs, job page, new job, quick job,
+  team. Field screens NOT screenshotted (needs a test visit in the live database;
+  the log is add-only). /code-review: 5 small findings, all fixed.
+  /security-review not run: no database, sign-in, upload or AI changes.
+  Speed: CSS only, not measured.
+- Live?: merged to main and pushed.
+- Left / next: owner to check field screens on the next test run. Added to the
+  list: (1) sign-in links always open the live site; the app should pass its own
+  address (sign-in change: own plan + /security-review; owner said yes to adding
+  it); (2) job page material table is cramped at phone width.
+- Questions: none
+
 ## 2026-11-28: Run on the owner's Mac, Supabase skills
 - Built: the app runs on the owner's Mac (`.env.local` with the public Supabase
   address and key, `npm install`, `npm run dev` at localhost:3000). Installed

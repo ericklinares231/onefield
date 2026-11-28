@@ -39,7 +39,7 @@ export function QuickRow(props: {
         <div className={styles.field}>
           <label htmlFor={id("w")} className={styles.label}>Work area</label>
           <input id={id("w")} value={row.workArea} onChange={set("workArea")} disabled={disabled} maxLength={200} placeholder="e.g. Exterior, 4th floor" className={styles.input} />
-          {!row.workArea.trim() && <span className={styles.flagWarn}>! Not in your line: type it (the tech picks scope by work area).</span>}
+          {!row.workArea.trim() && <Flag kind="fix">Not in your line: type it (the tech picks scope by work area).</Flag>}
         </div>
         <div className={styles.field}>
           <label htmlFor={id("l")} className={styles.label}>Where (optional)</label>

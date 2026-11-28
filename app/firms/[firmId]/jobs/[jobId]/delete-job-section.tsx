@@ -44,7 +44,7 @@ export function DeleteJobSection({ materialCount, documentCount, techCount, visi
           className={styles.input}
           style={{ minWidth: 0, flex: 1 }}
         />
-        <button type="submit" className={styles.secondary} style={{ color: "var(--warn)" }}>
+        <button type="submit" className={styles.secondary} style={{ color: "var(--danger)" }}>
           Delete job
         </button>
       </form>

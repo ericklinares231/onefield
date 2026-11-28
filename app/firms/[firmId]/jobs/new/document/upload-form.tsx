@@ -6,6 +6,7 @@ import { DOCUMENT_KIND_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import { MAX_DOCUMENT_BYTES, uploadJobDocument } from "@/lib/db/document-upload";
 import { readDocumentAction } from "./actions";
+import { Flag } from "@/components/flag";
 
 type Status = "idle" | "uploading" | "reading" | "error";
 
@@ -95,17 +96,17 @@ export function UploadForm({ firmId }: { firmId: string }) {
         </select>
       </div>
 
-      {status === "uploading" && <p className={styles.flagInfo}>Uploading…</p>}
+      {status === "uploading" && <Flag kind="info" role="status">Uploading…</Flag>}
       {status === "reading" && (
-        <p className={styles.flagInfo} role="status">
+        <Flag kind="info" role="status">
           Reading the document… Scanned pages take about 5 seconds each, so a long report can take a minute or two.
           Keep this page open.
-        </p>
+        </Flag>
       )}
       {status === "error" && message && (
-        <p role="alert" className={styles.warn}>
+        <Flag kind="error" role="alert">
           {message}
-        </p>
+        </Flag>
       )}
 
       <button type="submit" disabled={busy} className={styles.primary}>

@@ -13,47 +13,10 @@
   align-items: center;
 }
 
-.brand {
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--accent);
-}
-
-.signOut {
-  font: inherit;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  font-weight: 600;
-  cursor: pointer;
-}
-
 .section {
   display: flex;
   flex-direction: column;
   gap: 10px;
-}
-
-.muted {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.title {
-  margin: 0;
-  font-size: 26px;
-}
-
-.notice {
-  margin: 0;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--warn-tint);
-  color: var(--warn);
 }
 
 .list {
@@ -87,35 +50,6 @@
   font-weight: 600;
 }
 
-.teamLink {
-  min-height: 40px;
-  padding: 0 14px;
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.role {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--accent-dark);
-  background: var(--accent-tint);
-  border-radius: 999px;
-  padding: 3px 10px;
-}
-
-.subtitle {
-  margin: 8px 0 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
 .jobCard {
   display: flex;
   flex-direction: column;
@@ -134,9 +68,9 @@
 }
 
 .jobType {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-dark);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

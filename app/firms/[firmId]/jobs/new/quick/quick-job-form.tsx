@@ -85,7 +85,7 @@ export function QuickJobForm({ firmId, people }: { firmId: string; people: Perso
   const { job, found, rows } = read;
   const setJob = (patch: Partial<Job>) => setRead({ ...read, job: { ...job, ...patch } });
   const hint = (key: keyof Job) =>
-    found[key] ? <span className={styles.muted}>Read from your line</span> : <span className={styles.flagWarn}>! Not in your line: fill it in</span>;
+    found[key] ? <span className={styles.muted}>Read from your line</span> : <Flag kind="fix">Not in your line: fill it in</Flag>;
   const input = (key: keyof Job, label: string, extra?: React.InputHTMLAttributes<HTMLInputElement>) => (
     <div className={styles.field}>
       <label htmlFor={`j-${key}`} className={styles.label}>{label}</label>
@@ -155,7 +155,11 @@ export function QuickJobForm({ firmId, people }: { firmId: string; people: Perso
         </select>
       </section>
 
-      {error && <Flag kind="fix">{error}</Flag>}
+      {error && (
+        <Flag kind="error" role="alert">
+          {error}
+        </Flag>
+      )}
       <button type="button" onClick={create} disabled={saving} className={styles.primary}>
         {saving ? "Creating…" : "Create job"}
       </button>

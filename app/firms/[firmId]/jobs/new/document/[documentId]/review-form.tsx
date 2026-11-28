@@ -8,6 +8,7 @@ import { totalsByMaterial } from "@/lib/calc/material-totals";
 import { createJobFromDocumentAction } from "./actions";
 import type { ReviewJobFields, ReviewRowInput } from "./review-types";
 import { RowEditor } from "./row-editor";
+import { Flag } from "@/components/flag";
 
 type Props = {
   firmId: string;
@@ -110,9 +111,9 @@ export function ReviewForm({ firmId, documentId, job: initialJob, jobHints, rows
           Material list: {kept.length} of {rows.length} rows kept
         </h2>
         {rows.length === 0 && (
-          <p className={styles.flagInfo}>
+          <Flag kind="info">
             No materials were recognised in this document. You can create the job and add them on the job page.
-          </p>
+          </Flag>
         )}
         {rows.map((row, i) => (
           <RowEditor
@@ -141,9 +142,9 @@ export function ReviewForm({ firmId, documentId, job: initialJob, jobHints, rows
       )}
 
       {error && (
-        <p role="alert" className={styles.warn}>
+        <Flag kind="error" role="alert">
           {error}
-        </p>
+        </Flag>
       )}
       <button type="submit" disabled={saving} className={styles.primary}>
         {saving ? "Creating…" : "Create job"}

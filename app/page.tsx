@@ -6,6 +6,9 @@ import { listMyAssignedJobs } from "@/lib/db/jobs";
 import { listMyFirms } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import styles from "./home.module.css";
+import ui from "@/components/ui.module.css";
+import f from "@/components/field.module.css";
+import { Flag } from "@/components/flag";
 
 export default async function HomePage() {
   const user = await requireUser();
@@ -18,15 +21,15 @@ export default async function HomePage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <span className={styles.brand}>OneField</span>
-        <SignOutButton className={styles.signOut} />
+        <span className={ui.brand}>OneField</span>
+        <SignOutButton className={ui.secondary} />
       </header>
 
-      <p className={styles.muted}>Signed in as {user.email}</p>
+      <p className={ui.muted}>Signed in as {user.email}</p>
 
       {openJobs.length > 0 && (
         <section className={styles.section}>
-          <h1 className={styles.title}>Your jobs</h1>
+          <h1 className={ui.title}>Your jobs</h1>
           <ul className={styles.list}>
             {openJobs.map((job) => (
               <li key={job.id}>
@@ -35,7 +38,7 @@ export default async function HomePage() {
                     {JOB_TYPE_LABEL[job.jobType]} · {job.state}
                   </span>
                   <span className={styles.firmName}>{job.address}</span>
-                  <span className={styles.muted}>
+                  <span className={ui.muted}>
                     {job.clientName} · for {firmName.get(job.firmId)}
                   </span>
                 </Link>
@@ -46,30 +49,30 @@ export default async function HomePage() {
       )}
 
       <section className={styles.section}>
-        <h2 className={styles.subtitle}>Your firms</h2>
+        <h2 className={ui.h2} style={{ margin: "8px 0 0" }}>Your firms</h2>
 
         {firms.length === 0 ? (
-          <p className={styles.notice}>
+          <Flag kind="info">
             You don&apos;t belong to a firm yet. Ask your firm&apos;s admin to add you.
-          </p>
+          </Flag>
         ) : (
           <ul className={styles.list}>
             {firms.map((firm) => (
               <li key={firm.firmId} className={styles.item}>
                 <div className={styles.firmInfo}>
                   <span className={styles.firmName}>{firm.firmName}</span>
-                  <span className={styles.role}>{ROLE_LABEL[firm.role]}</span>
+                  <span className={ui.badge}>{ROLE_LABEL[firm.role]}</span>
                 </div>
                 <div className={styles.firmInfo}>
-                  <Link href={`/firms/${firm.firmId}/jobs`} className={styles.teamLink}>
+                  <Link href={`/firms/${firm.firmId}/jobs`} className={`${ui.secondary} ${f.buttonLink}`}>
                     Jobs
                   </Link>
                   {firm.role === "admin" && (
                     <>
-                      <Link href={`/firms/${firm.firmId}/team`} className={styles.teamLink}>
+                      <Link href={`/firms/${firm.firmId}/team`} className={`${ui.secondary} ${f.buttonLink}`}>
                         Team
                       </Link>
-                      <Link href={`/firms/${firm.firmId}/saves`} className={styles.teamLink}>
+                      <Link href={`/firms/${firm.firmId}/saves`} className={`${ui.secondary} ${f.buttonLink}`}>
                         Save report
                       </Link>
                     </>

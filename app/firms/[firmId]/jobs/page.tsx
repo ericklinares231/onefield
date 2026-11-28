@@ -4,6 +4,7 @@ import styles from "@/components/ui.module.css";
 import { listFirmJobs } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
+import { Flag } from "@/components/flag";
 
 export default async function JobsPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs">) {
   const { firmId } = await params;
@@ -31,9 +32,9 @@ export default async function JobsPage({ params, searchParams }: PageProps<"/fir
       </div>
 
       {query.msg === "job-deleted" && (
-        <p role="status" className={styles.ok}>
+        <Flag kind="ok" role="status">
           Job deleted, along with its material list and documents.
-        </p>
+        </Flag>
       )}
 
       <section className={styles.card}>

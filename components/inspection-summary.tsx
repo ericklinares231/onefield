@@ -21,8 +21,8 @@ export function InspectionSummary({ inspection, briefing }: { inspection: Inspec
           <span>The IH observed the following:</span>
           <ul style={{ margin: 0, paddingLeft: 18 }}>
             {bullets.map((b) => (
-              <li key={b.item} className={b.problem ? styles.flagWarn : undefined}>
-                {b.text}
+              <li key={b.item} style={b.problem ? { listStyle: "none", marginLeft: -18 } : undefined}>
+                {b.problem ? <Flag kind="review">{b.text}</Flag> : b.text}
               </li>
             ))}
           </ul>
