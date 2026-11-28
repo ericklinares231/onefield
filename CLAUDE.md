@@ -186,6 +186,26 @@ changes in plain language, keep steps small, and say what to test after each cha
 - Run the tests and Supabase's Security Advisor before every release. Before real data,
   work through `docs/launch/launch-checklist.md` (backups, restore test, rollback drill).
 
+## Review routine (every feature, before it merges to main)
+Owner's rule (Nov 28, 2026): main is the live app, so bad code is caught before it
+merges, not after. No skipping; if a check can't run, say so in the merge message.
+1. The plan defines "done": which screens change, which tests prove it, which
+   screenshots to take. The owner says yes to the plan.
+2. Prove it: run all unit and SQL tests, the Playwright flow at iPhone size (once the
+   suite exists), and screenshot every new or changed screen.
+3. Check new field screens against `docs/launch/edge-case-tests.md`.
+4. Run `/code-review` on the branch. Fix each finding, or write one line on why it isn't
+   a problem.
+5. Run `/security-review` on the branch. Required when the change touches migrations,
+   RLS, routes, sign-in, uploads or AI prompts. Fix every finding before merging.
+6. Speed: new field screens respond in under half a second on a throttled "slow 4G"
+   connection. Flag anything slower to the owner.
+7. Merge only after 1-6 pass. The merge or commit message lists the checks that ran
+   and what they found.
+- Run the two review commands once per feature, at merge time, not after every edit
+  (they use the owner's usage). They are a first pass by the same tool that wrote the
+  code; the independent security review before real data is still required.
+
 ## UX rules
 - Before designing or changing any screen, read `docs/ux-guidelines.md` (20 UX laws and
   the implementation checklist). The field rules below come first for screens techs use
