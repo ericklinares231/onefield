@@ -16,7 +16,7 @@
 .brand {
   font-weight: 700;
   font-size: 18px;
-  color: var(--accent);
+  color: var(--accent-dark);
 }
 
 .signOut {
@@ -136,7 +136,7 @@
 .jobType {
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-dark);
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }

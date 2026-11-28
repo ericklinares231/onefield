@@ -4,13 +4,24 @@
   --ink: #14212b;
   --muted: #5b6670;
   --line: #dde1dc;
-  --accent: #0f6e62;
-  --accent-dark: #0a5047;
-  --accent-tint: #e3f1ee;
-  --warn: #8a4b05;
-  --warn-tint: #fdf3e2;
+  /* Brand: burnt orange. White text on --accent scores 4.8:1. Orange text
+     on the page uses --accent-dark (7:1); --accent alone is too light for text. */
+  --accent: #be5103;
+  --accent-dark: #953f02;
+  --accent-tint: #fbede3;
+  --accent-line: #f0c9ad;
+  /* Passed / done: green, so it never looks like the brand or a warning. */
+  --ok: #1f6b3a;
+  --ok-tint: #e6f4ea;
+  --ok-line: #b5dcc1;
+  /* Flagged for the reviewer: gold, so flags stand out from the orange. */
+  --warn: #5c4400;
+  --warn-tint: #fff5cc;
+  --warn-line: #e0c25a;
+  /* Not saved, delete. */
   --danger: #9b1c1c;
   --danger-tint: #fdecec;
+  --danger-line: #f0b4b4;
 }
 
 * {
@@ -31,9 +42,9 @@ body {
 }
 
 a {
-  color: var(--accent);
+  color: var(--accent-dark);
 }
 
 a:hover {
-  color: var(--accent-dark);
+  color: var(--ink);
 }

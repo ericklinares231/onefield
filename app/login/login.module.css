@@ -21,7 +21,7 @@
 .brand {
   font-weight: 700;
   font-size: 18px;
-  color: var(--accent);
+  color: var(--accent-dark);
 }
 
 .title {
@@ -66,8 +66,8 @@
   margin: 0;
   padding: 12px;
   border-radius: 10px;
-  background: var(--accent-tint);
-  color: var(--accent-dark);
+  background: var(--ok-tint);
+  color: var(--ok);
   line-height: 1.4;
 }
 

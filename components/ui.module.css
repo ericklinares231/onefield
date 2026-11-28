@@ -174,8 +174,8 @@
 }
 
 .ok {
-  background: var(--accent-tint);
-  color: var(--accent-dark);
+  background: var(--ok-tint);
+  color: var(--ok);
 }
 
 .warn {

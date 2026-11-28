@@ -23,6 +23,13 @@ deleting it when a decision changes.
 - **2026-11-22: The app lives at app.onefields.app.** The bare domain is kept for a
   future marketing site and forwards to the app for now.
 
+- **2026-11-28: Brand colour is burnt orange #BE5103.** Buttons use it with white text
+  (4.8:1); links and small orange text use the darker #953F02, because #BE5103 is
+  too light for text on the page. "Passed / done" is green and "flagged for the
+  reviewer" is gold, never orange; "not saved" and delete are red. Why: the owner's
+  choice of brand colour; flags must stand out from the brand (field rule 5). A
+  test (tests/components/theme-contrast.test.ts) checks every pair is readable.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed

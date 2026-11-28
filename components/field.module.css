@@ -131,13 +131,13 @@
 .flagReview {
   background: var(--warn-tint);
   color: var(--warn);
-  border: 1px solid #e8c48a;
+  border: 1px solid var(--warn-line);
 }
 
 .flagNotSaved {
   background: var(--danger-tint);
   color: var(--danger);
-  border: 1px solid #f0b4b4;
+  border: 1px solid var(--danger-line);
 }
 
 .flagFix {
@@ -153,9 +153,9 @@
 }
 
 .flagOk {
-  background: var(--accent-tint);
-  color: var(--accent-dark);
-  border: 1px solid #b9ddd6;
+  background: var(--ok-tint);
+  color: var(--ok);
+  border: 1px solid var(--ok-line);
 }
 
 .flagBody {
