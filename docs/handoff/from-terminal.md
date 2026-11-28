@@ -15,6 +15,24 @@ Entry format:
 
 ---
 
+## 2026-11-28: Sign-in links open where they were requested
+- Built: a sign-in link from the login page opens on that copy of the app (live,
+  or the owner's Mac); invitations always open on live; previews get live links.
+  Addresses come from settings (APP_URL, LIVE_APP_URL), never the request.
+  Supabase templates now use {{ .RedirectTo }}; Redirect URLs are only
+  http://localhost:3000/** and http://localhost:3000.
+- Commits / migrations: 272fdaa, 959b352, docs fix; no migrations. Vercel:
+  APP_URL (prod+preview = live), LIVE_APP_URL added.
+- Review routine: tests 184 pass/1 skip; owner's Mac test passed (confirmed in
+  Supabase logs). /security-review found a real hole: the preview wildcard
+  *-onefield1.vercel.app let other people's Vercel sites receive sign-in tokens.
+  Removed from Supabase (no links had gone there), code and docs; final
+  /security-review clean. /code-review findings fixed.
+- Live?: merged to main and pushed.
+- Left / next: owner checks live sign-in once after deploy. Material table on
+  the job page is cramped on phones. Firm dashboard plan is next.
+- Questions: none
+
 ## 2026-11-28: Burnt orange theme and look pass
 - Built: brand colour burnt orange #BE5103 (links/small text #953F02); passed is
   green, flagged is gold, problems/not saved are red. Every office message is a

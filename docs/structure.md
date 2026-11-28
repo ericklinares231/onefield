@@ -142,7 +142,7 @@ added, moved or removed.
 - **Email templates** (Authentication → Emails): the "Confirm signup" and "Magic Link"
   emails link to `{{ .RedirectTo }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
   (see `docs/launch/sign-in-rules.md`).
-- **Redirect URLs** (Authentication → URL Configuration): only `http://localhost:3000/**`.
+- **Redirect URLs** (Authentication → URL Configuration): only `http://localhost:3000/**` and `http://localhost:3000`.
   Never a wildcard in the host (it would let other people's sites receive sign-in links).
 - **Site URL** (Authentication → URL Configuration): `https://app.onefields.app`.
 - **Email sending** (Authentication → Emails → SMTP): Resend, from `noreply@onefields.app`.

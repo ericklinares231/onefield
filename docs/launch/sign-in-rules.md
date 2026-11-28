@@ -31,7 +31,8 @@ Decided by the owner 2026-11-26.
   - Missing or malformed → "could not be sent" (logged), never a default.
 - Supabase only sends a link to the Site URL (`https://app.onefields.app`) or an
   address on its allow list (Authentication → URL Configuration → Redirect URLs).
-  The list holds exactly `http://localhost:3000/**`.
+  The list holds exactly `http://localhost:3000/**` and `http://localhost:3000`
+  (the app asks for the address with no slash at the end).
 
 **Security note: never put a wildcard in the host part of a Redirect URL.**
 The email template uses `{{ .RedirectTo }}`, and anyone can ask Supabase for a
