@@ -1,7 +1,29 @@
 // Checks a job's setup before and while it runs. They raise flags for the
 // office to resolve; they never block the tech from starting work.
 
-export type JobType = "asbestos_monitoring" | "mold_assessment";
+/** Every job type, in the order the "Type of job" list shows them. */
+export const JOB_TYPES = [
+  "asbestos_monitoring",
+  "asbestos_clearance_va",
+  "asbestos_clearance_md",
+  "mold_assessment",
+] as const;
+export type JobType = (typeof JOB_TYPES)[number];
+
+export function isJobType(value: string): value is JobType {
+  return (JOB_TYPES as readonly string[]).includes(value);
+}
+
+/** Asbestos jobs share the notice checks (NESHAP, DOLI) and the notices section. */
+export function isAsbestosJob(jobType: JobType): boolean {
+  return jobType !== "mold_assessment";
+}
+
+/** Final clearance types are tied to one state; other types follow the State box. */
+const CLEARANCE_STATE: Partial<Record<JobType, string>> = {
+  asbestos_clearance_va: "VA",
+  asbestos_clearance_md: "MD",
+};
 export type MaterialCategory = "friable" | "category_1" | "category_2";
 
 export type JobSetupInput = {
@@ -15,7 +37,13 @@ export type JobSetupInput = {
 };
 
 export type SetupFlag = {
-  code: "no-tech" | "neshap-missing" | "doli-missing" | "unconfirmed-materials" | "no-materials";
+  code:
+    | "no-tech"
+    | "type-state-mismatch"
+    | "neshap-missing"
+    | "doli-missing"
+    | "unconfirmed-materials"
+    | "no-materials";
   level: "warning" | "info";
   message: string;
 };
@@ -27,7 +55,16 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
     flags.push({ code: "no-tech", level: "warning", message: "No tech assigned yet." });
   }
 
-  if (job.jobType === "asbestos_monitoring") {
+  const typeState = CLEARANCE_STATE[job.jobType];
+  if (typeState && job.state !== typeState) {
+    flags.push({
+      code: "type-state-mismatch",
+      level: "warning",
+      message: `Job type is final clearance (${typeState}) but the job's state is ${job.state}. Fix the type or the state.`,
+    });
+  }
+
+  if (isAsbestosJob(job.jobType)) {
     if (!job.neshapNoticeDate) {
       flags.push({
         code: "neshap-missing",

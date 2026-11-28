@@ -1,5 +1,5 @@
 import "server-only";
-import type { JobType } from "@/lib/checks/job-setup";
+import { isJobType, type JobType } from "@/lib/checks/job-setup";
 import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -40,7 +40,7 @@ type JobRow = {
 };
 
 function toSummary(row: JobRow): JobSummary {
-  if (row.job_type !== "asbestos_monitoring" && row.job_type !== "mold_assessment") {
+  if (!isJobType(row.job_type)) {
     throw new Error(`Job ${row.id} has an unknown type`);
   }
   if (row.status !== "setup" && row.status !== "active" && row.status !== "complete") {
