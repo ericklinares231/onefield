@@ -7,6 +7,17 @@ the rest of the repo: roles and test-job labels only.
 
 ---
 
+## 2026-11-28 (Sat, 2:55 pm)
+- Read the terminal's note on the final clearance job types (VA, MD); planning docs
+  updated. Owner chose two separate types over one type that follows the State box.
+- That merge skipped /code-review and /security-review (not available in that
+  session): run both on it in the whole-codebase review before real data.
+- Built from a cloud session, not the Mac: run `git pull` on the Mac first.
+- Open with the pilot firm's IH: what a clearance job changes in the field (sample
+  count, clearance letter, VA vs MD differences). Next session unchanged: air
+  samples if answered, otherwise the firm dashboard.
+- The pilot firm's IH can't sign in yet (sign-in email not arriving); being checked.
+
 ## 2026-11-28 (Sat, 1:10 pm)
 - Read the terminal's setup summary; planning docs updated (setup marked done).
 - Added to the safety gate before real data: a local copy of the database (Docker +
