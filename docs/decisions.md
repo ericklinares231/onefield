@@ -214,6 +214,10 @@ deleting it when a decision changes.
 - **2026-11-26: No automatic sign-out for now.** Sessions last until the person signs
   out; an admin removing someone cuts their data access at once. Why: techs on site
   shouldn't be signed out mid-job; removal covers lost phones.
+- **2026-11-28: An asbestos job that says neither "monitoring" nor "clearance" is
+  drafted as project monitoring** (quick job and uploaded documents); the office can
+  change it before creating the job. Both words → the office picks. Why: owner's
+  choice; monitoring is the common case. (Raised by /code-review.)
 - **2026-11-28: Sign-in links open where they were requested.** A link from the
   login page opens on that copy of the app (live, or the owner's Mac); invitations
   always open on the live app; Vercel previews get live links. Redirect URLs never

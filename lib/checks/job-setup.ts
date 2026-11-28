@@ -14,9 +14,11 @@ export function isJobType(value: string): value is JobType {
   return (JOB_TYPES as readonly string[]).includes(value);
 }
 
-/** Asbestos jobs share the notice checks (NESHAP, DOLI) and the notices section. */
+/** Asbestos jobs share the notice checks (NESHAP, DOLI) and the notices section.
+ *  Listed by name, so a new job type is never treated as asbestos by accident. */
+const ASBESTOS_TYPES: ReadonlySet<JobType> = new Set<JobType>(["asbestos_monitoring", "asbestos_clearance_va", "asbestos_clearance_md"]);
 export function isAsbestosJob(jobType: JobType): boolean {
-  return jobType !== "mold_assessment";
+  return ASBESTOS_TYPES.has(jobType);
 }
 
 /** Final clearance types are tied to one state; other types follow the State box. */
@@ -24,6 +26,11 @@ const CLEARANCE_STATE: Partial<Record<JobType, string>> = {
   asbestos_clearance_va: "VA",
   asbestos_clearance_md: "MD",
 };
+
+/** The state a job type is tied to (final clearance), or null for any state. */
+export function stateForType(jobType: JobType): string | null {
+  return CLEARANCE_STATE[jobType] ?? null;
+}
 export type MaterialCategory = "friable" | "category_1" | "category_2";
 
 export type JobSetupInput = {
@@ -55,12 +62,12 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
     flags.push({ code: "no-tech", level: "warning", message: "No tech assigned yet." });
   }
 
-  const typeState = CLEARANCE_STATE[job.jobType];
+  const typeState = stateForType(job.jobType);
   if (typeState && job.state !== typeState) {
     flags.push({
       code: "type-state-mismatch",
       level: "warning",
-      message: `Job type is final clearance (${typeState}) but the job's state is ${job.state}. Fix the type or the state.`,
+      message: `Job type is final clearance (${typeState}) but the job's state is ${job.state}. The reviewer should check which is right.`,
     });
   }
 

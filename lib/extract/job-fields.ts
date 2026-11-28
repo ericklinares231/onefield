@@ -4,6 +4,7 @@
 
 import type { JobType } from "@/lib/checks/job-setup";
 import type { PageText } from "./text";
+import { jobTypeFrom } from "./job-type";
 import { stateCode } from "./us-states";
 
 export type Found<T> = { value: T; page: number } | null;
@@ -63,9 +64,8 @@ export function findJobFields(pages: PageText[]): JobFields {
   const title = lines.join(" ");
   const asbestos = /asbestos/i.test(title);
   const mold = /\bmold\b/i.test(title);
-  let jobType: Found<JobType> = null;
-  if (asbestos && !mold) jobType = { value: "asbestos_monitoring", page: first.page };
-  if (mold && !asbestos) jobType = { value: "mold_assessment", page: first.page };
+  const type = jobTypeFrom(title, { asbestos, mold }, state?.value ?? null);
+  const jobType: Found<JobType> = type ? { value: type, page: first.page } : null;
 
   return { address, state, jobType };
 }

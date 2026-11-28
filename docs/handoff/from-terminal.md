@@ -15,6 +15,19 @@ Entry format:
 
 ---
 
+## 2026-11-28: Late reviews for final clearance job types
+- Built: fixes from /code-review: a clearance type for the wrong state is refused
+  at creation; uploaded documents use the same job-type rule as quick job
+  (clearance → VA/MD type); "monitoring" + "clearance" together → office picks;
+  asbestos types listed by name. Owner chose: no keyword → monitoring.
+- Commits / migrations: 0411bdd + decision; no migrations.
+- Review routine: security review of 6e351e9..285dac3 clean (only widens allowed
+  types; live constraint matches; RLS on; Advisor unchanged). /code-review: 6
+  findings, all fixed or decided. Tests 198 pass/1 skip; lint, build OK.
+- Live?: merged to main and pushed.
+- Left / next: firm dashboard plan; material table cramped on phones.
+- Questions: none
+
 ## 2026-11-28: Sign-in links open where they were requested
 - Built: a sign-in link from the login page opens on that copy of the app (live,
   or the owner's Mac); invitations always open on live; previews get live links.
