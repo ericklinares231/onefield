@@ -17,6 +17,8 @@ added, moved or removed.
 | `docs/` | Notes like this one; `decisions.md`: every product decision with its date and reason; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
 | `proxy.ts` | Runs before every page: keeps you signed in and sends signed-out visitors to the login page. |
 | `.env.example` | The names of the settings the app needs (no real values). |
+| `.claude/skills/` | Extra know-how for Claude from Supabase (Supabase in general, and database best practices), installed with `npx skills add supabase/agent-skills`. Where they differ from `CLAUDE.md`, `CLAUDE.md` wins. |
+| `skills-lock.json` | Records the exact version of those skills, so they can be reinstalled the same way. |
 
 ## Screens (`app/`)
 
