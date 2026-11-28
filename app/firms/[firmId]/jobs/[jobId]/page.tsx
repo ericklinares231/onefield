@@ -28,6 +28,7 @@ import { VisitsSection } from "./visits-section";
 import { MaterialsSection } from "./materials-section";
 import { DeleteJobSection } from "./delete-job-section";
 import { NoticesSection, StatusControl, TechsSection } from "./office-sections";
+import { Flag } from "@/components/flag";
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   created: { text: "Job created. Assign a tech and add the material list.", ok: true },
@@ -121,18 +122,18 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
       </div>
 
       {message && (
-        <p role="status" className={message.ok ? styles.ok : styles.warn}>
+        <Flag kind={message.ok ? "ok" : "error"} role="status">
           {message.text}
-        </p>
+        </Flag>
       )}
 
       {isOffice && flags.length > 0 && (
         <section className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Setup checks</h2>
           {flags.map((f) => (
-            <p key={f.code} className={f.level === "warning" ? styles.flagWarn : styles.flagInfo}>
+            <Flag key={f.code} kind={f.level === "warning" ? "review" : "info"}>
               {f.message}
-            </p>
+            </Flag>
           ))}
         </section>
       )}

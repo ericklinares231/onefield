@@ -62,20 +62,3 @@
   cursor: pointer;
 }
 
-.notice {
-  margin: 0;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--ok-tint);
-  color: var(--ok);
-  line-height: 1.4;
-}
-
-.error {
-  margin: 0;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--warn-tint);
-  color: var(--warn);
-  font-size: 14px;
-}

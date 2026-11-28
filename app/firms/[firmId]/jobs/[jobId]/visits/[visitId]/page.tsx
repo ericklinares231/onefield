@@ -55,8 +55,10 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
         <>
           <span style={{ whiteSpace: "pre-wrap" }}>{l.body}</span>
           {l.enteredLater && (
-            <div className={styles.flagWarn} style={{ marginTop: 4 }}>
-              Entered later (saved <LocalTime iso={l.savedAt} />): {l.laterReason}
+            <div style={{ marginTop: 4 }}>
+              <Flag kind="review">
+                Entered later (saved <LocalTime iso={l.savedAt} />): {l.laterReason}
+              </Flag>
             </div>
           )}
         </>
@@ -153,8 +155,8 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
                 <td>
                   Checked out.
                   {visit.checkoutEnteredLater && (
-                    <div className={styles.flagWarn} style={{ marginTop: 4 }}>
-                      Check-out time entered later: {visit.checkoutReason}
+                    <div style={{ marginTop: 4 }}>
+                      <Flag kind="review">Check-out time entered later: {visit.checkoutReason}</Flag>
                     </div>
                   )}
                 </td>

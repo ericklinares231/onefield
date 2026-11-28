@@ -5,6 +5,7 @@ import { getTeam } from "@/lib/db/team";
 import { cancelInvite, changeRole, inviteMember, setMemberActive } from "./actions";
 import { ROLE_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
+import { Flag } from "@/components/flag";
 
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
@@ -53,9 +54,9 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/fir
       </header>
 
       {message && (
-        <p role="status" className={message.ok ? styles.ok : styles.warn}>
+        <Flag kind={message.ok ? "ok" : "error"} role="status">
           {message.text}
-        </p>
+        </Flag>
       )}
 
       <section className={styles.card}>

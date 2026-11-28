@@ -5,6 +5,7 @@ import { NEW_JOB_PROBLEM_TEXT } from "@/lib/checks/new-job";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { createJobAction } from "./actions";
+import { Flag } from "@/components/flag";
 
 export default async function NewJobPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/new">) {
   const { firmId } = await params;
@@ -28,9 +29,9 @@ export default async function NewJobPage({ params, searchParams }: PageProps<"/f
       </header>
 
       {error && (
-        <p role="alert" className={styles.warn}>
+        <Flag kind="error" role="alert">
           {error}
-        </p>
+        </Flag>
       )}
 
       <section className={`${styles.card} ${styles.stack}`}>

@@ -48,14 +48,6 @@
   font-size: 26px;
 }
 
-.notice {
-  margin: 0;
-  padding: 12px;
-  border-radius: 10px;
-  background: var(--warn-tint);
-  color: var(--warn);
-}
-
 .list {
   list-style: none;
   margin: 0;

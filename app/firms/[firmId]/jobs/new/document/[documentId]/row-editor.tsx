@@ -3,6 +3,7 @@
 import { CATEGORY_LABEL, UNIT_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { ReviewRowInput } from "./review-types";
+import { Flag } from "@/components/flag";
 
 type Props = {
   row: ReviewRowInput;
@@ -37,9 +38,9 @@ export function RowEditor({ row, page, pageLink, notes, disabled, onChange }: Pr
       </div>
 
       {notes.map((n) => (
-        <p key={n} className={styles.flagWarn}>
+        <Flag key={n} kind="review">
           {n}
-        </p>
+        </Flag>
       ))}
 
       <div className={styles.field}>

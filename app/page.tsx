@@ -6,6 +6,7 @@ import { listMyAssignedJobs } from "@/lib/db/jobs";
 import { listMyFirms } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import styles from "./home.module.css";
+import { Flag } from "@/components/flag";
 
 export default async function HomePage() {
   const user = await requireUser();
@@ -49,9 +50,9 @@ export default async function HomePage() {
         <h2 className={styles.subtitle}>Your firms</h2>
 
         {firms.length === 0 ? (
-          <p className={styles.notice}>
+          <Flag kind="info">
             You don&apos;t belong to a firm yet. Ask your firm&apos;s admin to add you.
-          </p>
+          </Flag>
         ) : (
           <ul className={styles.list}>
             {firms.map((firm) => (

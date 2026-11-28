@@ -1,5 +1,6 @@
 import { sendSignInLink } from "./actions";
 import styles from "./login.module.css";
+import { Flag } from "@/components/flag";
 
 const ERRORS: Record<string, string> = {
   email: "Enter a valid email address.",
@@ -21,9 +22,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         <h1 className={styles.title}>Sign in</h1>
 
         {sent ? (
-          <p className={styles.notice}>
+          <Flag kind="ok" role="status">
             Check your email for a sign-in link. It works once, on this device.
-          </p>
+          </Flag>
         ) : (
           <form action={sendSignInLink} className={styles.form}>
             <label htmlFor="email" className={styles.label}>
@@ -38,9 +39,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               className={styles.input}
             />
             {error && (
-              <p role="alert" className={styles.error}>
+              <Flag kind="error" role="alert">
                 {error}
-              </p>
+              </Flag>
             )}
             <button type="submit" className={styles.button}>
               Email me a sign-in link
