@@ -1,5 +1,6 @@
 import { sendSignInLink } from "./actions";
 import styles from "./login.module.css";
+import ui from "@/components/ui.module.css";
 import { Flag } from "@/components/flag";
 
 const ERRORS: Record<string, string> = {
@@ -18,8 +19,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className={styles.page}>
       <div className={styles.card}>
-        <span className={styles.brand}>OneField</span>
-        <h1 className={styles.title}>Sign in</h1>
+        <span className={ui.brand}>OneField</span>
+        <h1 className={ui.title}>Sign in</h1>
 
         {sent ? (
           <Flag kind="ok" role="status">
@@ -27,7 +28,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </Flag>
         ) : (
           <form action={sendSignInLink} className={styles.form}>
-            <label htmlFor="email" className={styles.label}>
+            <label htmlFor="email" className={ui.label}>
               Work email
             </label>
             <input
@@ -36,14 +37,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
               type="email"
               autoComplete="email"
               required
-              className={styles.input}
+              className={ui.input}
             />
             {error && (
               <Flag kind="error" role="alert">
                 {error}
               </Flag>
             )}
-            <button type="submit" className={styles.button}>
+            <button type="submit" className={ui.primary}>
               Email me a sign-in link
             </button>
           </form>
