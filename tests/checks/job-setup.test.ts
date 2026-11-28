@@ -66,4 +66,30 @@ describe("checkJobSetup", () => {
     const flag = checkJobSetup({ ...base, materials: [] }).find((f) => f.code === "no-materials");
     expect(flag?.level).toBe("info");
   });
+
+  describe("final clearance types", () => {
+    const va: JobSetupInput = { ...base, jobType: "asbestos_clearance_va", state: "VA" };
+    const md: JobSetupInput = { ...base, jobType: "asbestos_clearance_md", state: "MD" };
+
+    it("a VA clearance on a VA job and an MD clearance on an MD job have no flags", () => {
+      expect(codes(va)).toEqual([]);
+      expect(codes(md)).toEqual([]);
+    });
+
+    it("a VA clearance type on an MD job is flagged, and the other way round", () => {
+      expect(codes({ ...va, state: "MD" })).toContain("type-state-mismatch");
+      expect(codes({ ...md, state: "VA" })).toContain("type-state-mismatch");
+    });
+
+    it("gets the same notice checks as monitoring", () => {
+      expect(codes({ ...md, neshapNoticeDate: null })).toContain("neshap-missing");
+      const friable = { ...va, materials: [{ category: "friable" as const, confirmed: true }] };
+      expect(codes(friable)).toContain("doli-missing");
+    });
+
+    it("monitoring and mold jobs are never flagged for type and state", () => {
+      expect(codes({ ...base, state: "MD" })).not.toContain("type-state-mismatch");
+      expect(codes({ ...base, jobType: "mold_assessment", state: "DC" })).not.toContain("type-state-mismatch");
+    });
+  });
 });

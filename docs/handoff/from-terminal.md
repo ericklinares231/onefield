@@ -15,6 +15,23 @@ Entry format:
 
 ---
 
+## 2026-11-28: Final clearance job types (VA and MD)
+- Built: "Type of job" now lists Asbestos project monitoring, Asbestos final
+  clearance (PCM) (VA), Asbestos final clearance (PCM) (MD), Mold assessment, on
+  all three new-job screens. Clearance jobs get monitoring's notice checks; a VA type
+  on an MD job (or the reverse) is flagged. Quick job reads "asbestos ... clearance"
+  plus VA/MD into the matching type.
+- Commits / migrations: branch clearance-job-types; migration 0013
+  clearance_job_types (widens the allowed types) applied to the live database.
+- Review routine: unit tests 184 pass/1 skip (8 new), type check, lint, build OK;
+  tests/db/job_types.sql passed on the live database (rolled back); Security Advisor
+  unchanged (2 known notes). Not run: /code-review and /security-review (commands not
+  available in this session; diff reviewed by hand), screenshots (needs sign-in),
+  speed (no new field screen).
+- Live?: merged to main.
+- Left / next: what a clearance job changes in the field (sample minimums, clearance
+  letter), once the pilot firm's IH answers the sample questions.
+
 ## 2026-11-28: Burnt orange theme and look pass
 - Built: brand colour burnt orange #BE5103 (links/small text #953F02); passed is
   green, flagged is gold, problems/not saved are red. Every office message is a

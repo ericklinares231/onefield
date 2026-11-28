@@ -14,6 +14,8 @@ export const ROLE_LABEL: Record<Role, string> = {
 
 export const JOB_TYPE_LABEL: Record<JobType, string> = {
   asbestos_monitoring: "Asbestos project monitoring",
+  asbestos_clearance_va: "Asbestos final clearance (PCM) (VA)",
+  asbestos_clearance_md: "Asbestos final clearance (PCM) (MD)",
   mold_assessment: "Mold assessment",
 };
 

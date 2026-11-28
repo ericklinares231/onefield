@@ -7,7 +7,7 @@
 
 import type { JobType } from "@/lib/checks/job-setup";
 import { readQuantity, type Unit } from "@/lib/checks/quantity";
-import { ASBESTOS_WORDS, EITHER_TYPE, MATERIALS, MOLD_WORDS, workAreaIn } from "./one-line-words";
+import { ASBESTOS_WORDS, CLEARANCE_WORDS, EITHER_TYPE, MATERIALS, MOLD_WORDS, workAreaIn } from "./one-line-words";
 import { stateCode } from "./us-states";
 
 export const MAX_LINE = 500;
@@ -203,7 +203,18 @@ export function readOneLine(input: string): QuickJob {
 
   const mold = MOLD_WORDS.test(line);
   const asbestos = ASBESTOS_WORDS.test(line) || hits.some((h) => !EITHER_TYPE.has(h.name));
-  const jobType: JobType | null = mold && !asbestos ? "mold_assessment" : asbestos && !mold ? "asbestos_monitoring" : null;
+  const jobType = typeFrom(mold, asbestos, CLEARANCE_WORDS.test(line), found.state);
 
   return { line, jobType, address: found.address, state: found.state, clientName: client.client, rows };
+}
+
+// Asbestos clearance picks the VA or MD type from the state typed in the line;
+// with no state (or another state) the type is left for the office to choose.
+function typeFrom(mold: boolean, asbestos: boolean, clearance: boolean, state: string | null): JobType | null {
+  if (mold && !asbestos) return "mold_assessment";
+  if (!asbestos || mold) return null;
+  if (!clearance) return "asbestos_monitoring";
+  if (state === "VA") return "asbestos_clearance_va";
+  if (state === "MD") return "asbestos_clearance_md";
+  return null;
 }

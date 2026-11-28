@@ -36,6 +36,8 @@ export const MATERIALS: { name: string; pattern: RegExp }[] = [
 export const EITHER_TYPE = new Set(["Drywall", "Plaster", "Ceiling tile"]);
 
 export const ASBESTOS_WORDS = /\b(?:asbestos|acm|pacm|abatement|neshap)\b/i;
+/** "Final clearance" / "clearance air": the job is a clearance, not monitoring. */
+export const CLEARANCE_WORDS = /\bclearance\b/i;
 export const MOLD_WORDS = /\b(?:mold|mould|fungal|fungus|spores?|water\s+damage)\b/i;
 
 const ORDINALS: Record<string, string> = {

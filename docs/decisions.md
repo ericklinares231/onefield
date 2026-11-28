@@ -57,6 +57,14 @@ deleting it when a decision changes.
 
 ## Field work
 
+- **2026-11-28: Two final clearance job types, "Asbestos final clearance (PCM) (VA)"
+  and "(MD)"**, listed right after asbestos project monitoring. Owner chose two
+  separate types over one type that follows the State box; a type that disagrees with
+  the job's state is flagged for the office (not blocked). They get the same notice
+  checks as monitoring (NESHAP, DOLI for Virginia friable) and the notices section.
+  Quick job drafts a clearance type only when the line says asbestos, "clearance" and
+  VA or MD; otherwise the office picks. What a clearance job does differently in the
+  field (sample counts, clearance letter) comes later.
 - **2026-11-18: Day 1 starts with a full supervisor briefing**, because the
   contractor's work plan is usually not provided. Later days start from the previous
   day's answers; the IH confirms or changes each, and changes go in the log.

@@ -1,7 +1,7 @@
 // Checks the details typed for a new job, whether typed by hand or filled in
 // from a document. One set of rules for both ways of creating a job.
 
-import type { JobType } from "./job-setup";
+import { isJobType, type JobType } from "./job-setup";
 
 export type NewJobInput = {
   jobType: string;
@@ -26,7 +26,7 @@ export function checkNewJob(input: NewJobInput): { job: CheckedJob } | { problem
   const clientName = input.clientName.trim();
   const address = input.address.trim();
   const state = input.state.trim().toUpperCase();
-  if (jobType !== "asbestos_monitoring" && jobType !== "mold_assessment") return { problem: "type" };
+  if (!isJobType(jobType)) return { problem: "type" };
   if (!clientName) return { problem: "client" };
   if (!address) return { problem: "address" };
   if (!/^[A-Z]{2}$/.test(state)) return { problem: "state" };

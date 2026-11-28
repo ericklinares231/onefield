@@ -60,6 +60,17 @@ describe("quick job: reading one typed line", () => {
     });
   });
 
+  it("asbestos final clearance takes the VA or MD type from the state typed", () => {
+    expect(readOneLine("Asbestos final clearance, 100 Test Street, Laurel MD 20707").jobType).toBe("asbestos_clearance_md");
+    expect(readOneLine("asbestos clearance air, 100 Test Street, Springfield VA 22150").jobType).toBe("asbestos_clearance_va");
+  });
+
+  it("clearance with no VA or MD state, or with no asbestos words: the office picks", () => {
+    expect(readOneLine("asbestos final clearance, 100 Test Street").jobType).toBeNull();
+    expect(readOneLine("asbestos final clearance, 100 Test Street, Washington DC 20001").jobType).toBeNull();
+    expect(readOneLine("final clearance, 100 Test Street, Laurel MD 20707").jobType).toBeNull();
+  });
+
   it("asbestos and mold words together: the office picks the job type", () => {
     expect(readOneLine("asbestos and mold survey, 100 Test Street MD").jobType).toBeNull();
   });

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JOB_STATUS_LABEL, JOB_TYPE_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
-import { checkJobSetup } from "@/lib/checks/job-setup";
+import { checkJobSetup, isAsbestosJob } from "@/lib/checks/job-setup";
 import { listAssignments } from "@/lib/db/job-people";
 import { getJob } from "@/lib/db/jobs";
 import { listJobDocuments } from "@/lib/db/documents";
@@ -170,7 +170,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
         deleteAction={bind(deleteMaterialAction)}
       />
 
-      {isOffice && job.jobType === "asbestos_monitoring" && (
+      {isOffice && isAsbestosJob(job.jobType) && (
         <NoticesSection job={job} action={bind(saveNotices)} />
       )}
 
