@@ -56,12 +56,37 @@ export async function getVisitDetails(firmId: string, visitId: string): Promise<
   });
 }
 
-/** Which of these visits have their details filled in. */
-export async function visitsWithDetails(firmId: string, visitIds: string[]): Promise<Set<string>> {
+export type LatestDetails = { reportDate: string; from: string; to: string; lunch: number };
+
+/**
+ * The latest saved details (highest version) for each of these visits that has
+ * any; a visit missing from the map has no details yet. Asks in chunks so a
+ * long list never makes a request too long.
+ */
+export async function latestDetailsFor(firmId: string, visitIds: string[]): Promise<Map<string, LatestDetails>> {
   const ids = visitIds.filter(isUuid);
-  if (ids.length === 0) return new Set();
+  const latest = new Map<string, LatestDetails & { version: number }>();
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from("visit_details").select("visit_id").eq("firm_id", firmId).in("visit_id", ids);
-  if (error) throw new Error(`Could not check the visit details: ${error.message}`);
-  return new Set(data.map((r) => r.visit_id as string));
+  const rows = [];
+  for (let k = 0; k < ids.length; k += 100) {
+    const { data, error } = await supabase
+      .from("visit_details")
+      .select("visit_id, version, report_date, on_site_from, on_site_to, lunch_minutes")
+      .eq("firm_id", firmId)
+      .in("visit_id", ids.slice(k, k + 100));
+    if (error) throw new Error(`Could not load the visit details: ${error.message}`);
+    rows.push(...data);
+  }
+  for (const r of rows) {
+    const seen = latest.get(r.visit_id);
+    if (seen && seen.version > r.version) continue;
+    latest.set(r.visit_id, {
+      version: r.version,
+      reportDate: r.report_date,
+      from: clock(r.on_site_from),
+      to: clock(r.on_site_to),
+      lunch: r.lunch_minutes,
+    });
+  }
+  return latest;
 }

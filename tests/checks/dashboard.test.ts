@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { type DashVisit, needsAttention } from "@/lib/checks/dashboard";
+
+const now = new Date("2026-11-28T15:00:00Z");
+const visit = (over: Partial<DashVisit>): DashVisit => ({
+  id: "v1",
+  jobId: "j1",
+  jobAddress: "100 Test Street",
+  techName: "Tech A",
+  checkedInAt: "2026-11-28T11:00:00Z",
+  checkedOutAt: null,
+  hasDetails: false,
+  ...over,
+});
+const run = (visits: DashVisit[], extra: Partial<Parameters<typeof needsAttention>[0]> = {}) =>
+  needsAttention({ visits, jobs: [], failedSaves: null, ...extra }, "f1", now);
+
+describe("needsAttention", () => {
+  it("someone on site now for 4 hours is not a problem", () => {
+    expect(run([visit({})])).toEqual([]);
+  });
+
+  it("checked in 14+ hours ago and still open: forgot to check out?", () => {
+    const [item] = run([visit({ checkedInAt: "2026-11-27T23:00:00Z" })]);
+    expect(item.text).toBe("Tech A has been checked in at 100 Test Street for 16 hours. Forgot to check out?");
+    expect(item.href).toBe("/firms/f1/jobs/j1");
+  });
+
+  it("checked out without visit details links to that visit", () => {
+    const [item] = run([visit({ checkedOutAt: "2026-11-28T12:00:00Z" })]);
+    expect(item.text).toContain("without visit details");
+    expect(item.href).toBe("/firms/f1/jobs/j1/visits/v1");
+  });
+
+  it("checked out with details is fine", () => {
+    expect(run([visit({ checkedOutAt: "2026-11-28T12:00:00Z", hasDetails: true })])).toEqual([]);
+  });
+
+  it("failed saves only when counted (admins) and above zero", () => {
+    expect(run([], { failedSaves: null })).toEqual([]);
+    expect(run([], { failedSaves: 0 })).toEqual([]);
+    expect(run([], { failedSaves: 1 })[0].text).toBe("1 field save failed in the last 7 days.");
+    expect(run([], { failedSaves: 3 })[0].text).toBe("3 field saves failed in the last 7 days.");
+  });
+
+  it("setup checks: one line per job with its first warning; info-only jobs aren't listed", () => {
+    const items = run([], {
+      jobs: [
+        {
+          id: "j2",
+          address: "12 Sample Ct",
+          flags: [
+            { code: "neshap-missing", level: "warning", message: "NESHAP notification date is missing." },
+            { code: "no-tech", level: "warning", message: "No tech assigned yet." },
+          ],
+        },
+        { id: "j3", address: "1 Quiet Rd", flags: [{ code: "no-materials", level: "info", message: "No materials yet." }] },
+      ],
+    });
+    expect(items).toEqual([{ key: "setup-j2", text: "12 Sample Ct: NESHAP notification date is missing. (+1 more)", href: "/firms/f1/jobs/j2" }]);
+  });
+
+  it("most urgent first: forgotten check-out, missing details, failed saves, then setup", () => {
+    const items = run(
+      [visit({ id: "a", checkedOutAt: "2026-11-28T12:00:00Z" }), visit({ id: "b", checkedInAt: "2026-11-27T20:00:00Z" })],
+      { failedSaves: 2, jobs: [{ id: "j9", address: "X", flags: [{ code: "no-tech", level: "warning", message: "No tech assigned yet." }] }] },
+    );
+    expect(items.map((i) => i.key)).toEqual(["open-b", "details-a", "saves", "setup-j9"]);
+  });
+});

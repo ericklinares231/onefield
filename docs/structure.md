@@ -24,9 +24,10 @@ added, moved or removed.
 
 | Path | Web address | What it does |
 |---|---|---|
-| `app/page.tsx` | `/` | Home: your assigned jobs (for techs) and your firms, with Jobs and (admins) Team buttons. |
+| `app/page.tsx` | `/` | Home: your assigned jobs (for techs) and your firms, with Dashboard (admins and reviewers), Jobs, and (admins) Team and Save report buttons. |
 | `app/login/` | `/login` | Enter your email and get a one-time sign-in link. |
 | `app/auth/confirm/` | `/auth/confirm` | Where every emailed sign-in link lands, on any device; signs you in and accepts waiting invitations. |
+| `app/firms/[firmId]/` | `/firms/…` | Firm dashboard (admins and reviewers; Home → Dashboard): who is on site now, what needs attention (forgotten check-outs, visits without details, failed saves for admins, job setup checks), and hours by tech for this week and last week from visit details only. `dashboard-sections.tsx` holds the three parts; `pick-week.tsx` lets the browser say which week is "this week" in the reader's time zone. Shows what's true when opened; refresh to update. |
 | `app/firms/[firmId]/jobs/` | `/firms/…/jobs` | A firm's jobs (office sees all; techs see theirs). |
 | `app/firms/[firmId]/jobs/new/` | `/firms/…/jobs/new` | Create a job by typing it in (admins and reviewers), or go to "Start from a document". |
 | `app/firms/[firmId]/jobs/new/quick/` | `/firms/…/jobs/new/quick` | Quick job (office): type the job in one line, tap Read it, check what was read (anything missing has a "!"), pick a tech or assign later, Create job. |
@@ -50,10 +51,12 @@ added, moved or removed.
 | `lib/calc/time.ts` | Minutes between two clock times (11:10 to 12:36 = 86). |
 | `lib/calc/hours.ts` | Total hours on site for the daily report (to − from − lunch). |
 | `lib/calc/volume.ts` | Average pump flow and litres of air sampled. |
+| `lib/calc/hours-by-tech.ts` | Hours per tech per week for the dashboard, from saved visit details only; visits without details are counted, never estimated. |
 | `lib/calc/material-totals.ts` | Adds up a material list per material (duct mastic 350 + 252 + 315 = 917 LF). |
 | `lib/checks/` | Every data check that raises a flag for the reviewer. |
 | `lib/checks/flow-drift.ts` | Flags a pre/post pump flow change over the firm's limit. |
 | `lib/checks/email.ts` | Cleans up a typed email address and checks it looks valid. |
+| `lib/checks/dashboard.ts` | What the dashboard lists under "Needs attention", most urgent first. |
 | `lib/checks/job-setup.ts` | Job setup flags: missing NESHAP date, Virginia friable material without DOLI date, unconfirmed materials, no tech. |
 | `lib/checks/uuid.ts` | Checks an id in a web address is well formed. |
 | `lib/checks/tap-time.ts` | Checks the time a phone says something happened (refuses a clock that's wrong; a typed time can't be before check-in or in the future). |
@@ -81,6 +84,7 @@ added, moved or removed.
 | `lib/db/team.ts` | A firm's members and invitations: list, invite, cancel, change role, remove. |
 | `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status, delete (admins; also removes the job's files). |
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
+| `lib/db/dashboard.ts` | Reads what the dashboard shows: the firm's recent and open visits, jobs with what their setup checks need, failed-save count (admins). |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/field-save.ts` | **The one function every field save goes through**: checks times, saves, logs the attempt (and earlier failed ones). Safe to retry. |
 | `lib/db/field-save-visit.ts`, `field-save-briefing.ts`, `field-save-inspection.ts`, `field-save-scope.ts`, `field-save-details.ts` | The pieces field-save.ts hands each kind of save to: check in / log / check out, the supervisor briefing, the pre-work inspection, today's scope and scope changes, and visit details (a new version each time; refused if someone saved a newer one first). `field-save-shared.ts` holds what they share (finding your open visit, the time of an entry). |
@@ -88,7 +92,7 @@ added, moved or removed.
 | `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out, briefing, pre-work inspection) and what it gets back. |
 | `lib/db/use-field-save.ts` | Phone side of saving: keeps a failed save on screen for Retry and remembers failures (times only) to report with the next save. |
 | `lib/db/use-draft.ts` | Keeps a field form's unsaved answers on the phone, so an interrupted tech comes back to them; deleted on save, check-out and sign-out. |
-| `lib/db/visit-details.ts` | Reading a visit's details (every version, oldest first) and which visits have them. |
+| `lib/db/visit-details.ts` | Reading a visit's details: every version (oldest first) for one visit, or the latest for many visits (none = no details yet). |
 | `lib/db/visit-scope.ts` | Reading today's scope, its items and scope changes; the earlier scope a new day starts from; earlier approvers on the job. |
 | `lib/db/visits.ts` | Reading visits and their logs. |
 | `lib/db/morning-setup.ts` | Reading briefings and pre-work inspections, the earlier briefing a new one starts from, and the work areas to pick from. |
