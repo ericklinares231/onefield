@@ -155,7 +155,11 @@ export function QuickJobForm({ firmId, people }: { firmId: string; people: Perso
         </select>
       </section>
 
-      {error && <Flag kind="fix">{error}</Flag>}
+      {error && (
+        <Flag kind="error" role="alert">
+          {error}
+        </Flag>
+      )}
       <button type="button" onClick={create} disabled={saving} className={styles.primary}>
         {saving ? "Creating…" : "Create job"}
       </button>

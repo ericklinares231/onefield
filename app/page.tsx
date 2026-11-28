@@ -49,7 +49,7 @@ export default async function HomePage() {
       )}
 
       <section className={styles.section}>
-        <h2 className={ui.h2}>Your firms</h2>
+        <h2 className={ui.h2} style={{ margin: "8px 0 0" }}>Your firms</h2>
 
         {firms.length === 0 ? (
           <Flag kind="info">

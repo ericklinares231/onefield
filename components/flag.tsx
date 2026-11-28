@@ -2,7 +2,8 @@
 //   review    something the reviewer will see (failing manometer, not on the list)
 //   not-saved the save didn't reach the server
 //   fix       something to fix before saving (a missing answer)
-//   error     something went wrong (couldn't send, couldn't create); says what to do
+//   error     something went wrong (couldn't send, couldn't create); says what to do.
+//             White with a thick red border, so it never looks like "Not saved".
 //   info      worth knowing, nothing wrong
 //   ok        done or passing
 import type { ReactNode } from "react";
@@ -14,7 +15,7 @@ const CLASS: Record<FlagKind, string> = {
   review: f.flagReview,
   "not-saved": f.flagNotSaved,
   fix: f.flagFix,
-  error: f.flagNotSaved,
+  error: f.flagError,
   info: f.flagInfo,
   ok: f.flagOk,
 };

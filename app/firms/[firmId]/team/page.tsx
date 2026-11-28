@@ -8,15 +8,16 @@ import styles from "@/components/ui.module.css";
 import { Flag } from "@/components/flag";
 
 
-const MESSAGES: Record<string, { text: string; ok: boolean }> = {
+// partial: the invitation was saved but its email was not sent (shown gold, not red).
+const MESSAGES: Record<string, { text: string; ok: boolean; partial?: boolean }> = {
   invited: { text: "Invitation sent. They'll get a sign-in link by email.", ok: true },
   "email-limited": {
     text: "Invitation saved, but the email limit was reached. Ask them to sign in at the OneField address with this email later; they'll join automatically.",
-    ok: false,
+    ok: false, partial: true,
   },
   "email-failed": {
     text: "Invitation saved, but the email could not be sent. Ask them to sign in with this email; they'll join automatically.",
-    ok: false,
+    ok: false, partial: true,
   },
   "already-invited": { text: "That email already has an open invitation.", ok: false },
   "bad-email": { text: "Enter a valid email address.", ok: false },
@@ -54,7 +55,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/fir
       </header>
 
       {message && (
-        <Flag kind={message.ok ? "ok" : "error"} role="status">
+        <Flag kind={message.ok ? "ok" : message.partial ? "review" : "error"} role="status">
           {message.text}
         </Flag>
       )}

@@ -140,6 +140,16 @@
   border: 1px solid var(--danger-line);
 }
 
+.flagError {
+  background: var(--surface);
+  color: var(--ink);
+  border: 2px solid var(--danger);
+}
+
+.flagError svg {
+  color: var(--danger);
+}
+
 .flagFix {
   background: var(--surface);
   color: var(--ink);
