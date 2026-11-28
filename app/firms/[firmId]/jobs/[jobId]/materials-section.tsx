@@ -15,11 +15,22 @@ type Props = {
 
 type Group = { workArea: string | null; rows: Material[] };
 
-/** Rows grouped by work area, in list order; rows still needing a work area come first. */
+/** The same work area however it was typed: "4th Floor", "4th  floor" → "4th floor". */
+const areaKey = (workArea: string | null) => (workArea === null ? null : workArea.trim().replace(/\s+/g, " ").toLowerCase());
+
+/**
+ * Rows grouped by work area, in list order, headed by the first spelling seen;
+ * rows still needing a work area come first.
+ */
 function byWorkArea(materials: Material[]): Group[] {
-  const groups = new Map<string | null, Material[]>();
-  for (const m of materials) groups.set(m.workArea, [...(groups.get(m.workArea) ?? []), m]);
-  return [...groups].map(([workArea, rows]) => ({ workArea, rows })).sort((a, b) => Number(a.workArea !== null) - Number(b.workArea !== null));
+  const groups = new Map<string | null, Group>();
+  for (const m of materials) {
+    const key = areaKey(m.workArea);
+    const group = groups.get(key) ?? { workArea: m.workArea, rows: [] };
+    group.rows.push(m);
+    groups.set(key, group);
+  }
+  return [...groups.values()].sort((a, b) => Number(a.workArea !== null) - Number(b.workArea !== null));
 }
 
 export function MaterialsSection({

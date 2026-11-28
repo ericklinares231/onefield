@@ -16,9 +16,14 @@ type Props = {
 };
 
 function quantityText(m: Material): string {
-  if (m.quantity === null || m.unit === null) return "Quantity not stated";
+  if (m.quantity === null && m.unit === null) return "Quantity not stated";
+  if (m.quantity === null) return `Quantity missing (${UNIT_LABEL[m.unit!]})`;
+  if (m.unit === null) return `${m.quantity.toLocaleString("en-US")}, unit missing`;
   return `${m.quantity.toLocaleString("en-US")} ${UNIT_LABEL[m.unit]}`;
 }
+
+/** A quantity with no unit, or a unit with no quantity: shown as stored, and flagged. */
+const halfStated = (m: Material) => (m.quantity === null) !== (m.unit === null);
 
 function sourceText(m: Material): string {
   if (m.extractedBy === "code") return `Read by the app from ${SOURCE_LABEL[m.source].toLowerCase()}`;
@@ -49,6 +54,12 @@ export function MaterialCard({ firmId, m, isOffice, workAreaAction, confirmActio
         )}
         {m.sourceDetail && <span className={styles.muted}> ({m.sourceDetail})</span>}
       </span>
+
+      {halfStated(m) && (
+        <Flag kind="review">
+          {m.unit === null ? "Unit missing" : "Quantity missing"}: check the page before confirming this row.
+        </Flag>
+      )}
 
       {m.workArea === null && isOffice && (
         <form action={workAreaAction} className={styles.stack}>
