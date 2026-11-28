@@ -12,7 +12,8 @@ import { SavedNote, SaveStatus } from "./save-status";
 type NoteDraft = { lineId: string; body: string; later: LaterState };
 
 /** Add a line to the visit log, now or "this happened earlier" with a reason. Kept on the phone until saved. */
-export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string }) {
+/** `quiet`: plain button, when another action (morning setup) is the main one on the screen. */
+export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; visitId: string; quiet?: boolean }) {
   const router = useRouter();
   const save = useFieldSave(firmId);
   // The line's id is kept with the draft, so a retry after a reload can't save it twice.
@@ -80,7 +81,7 @@ export function NoteForm({ firmId, visitId }: { firmId: string; visitId: string 
           onEdit={save.reset}
         />
       ) : (
-        <button type="button" onClick={add} disabled={busy} className={styles.primary}>
+        <button type="button" onClick={add} disabled={busy} className={quiet ? styles.secondary : styles.primary}>
           {busy ? "Saving…" : "Add to log"}
         </button>
       )}

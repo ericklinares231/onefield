@@ -205,7 +205,7 @@ export function MaterialsSection({
               <input id="sourceDetail" name="sourceDetail" placeholder="e.g. p. 4" className={styles.input} />
             </div>
           </div>
-          <button type="submit" className={styles.primary}>
+          <button type="submit" className={styles.secondary}>
             Add material
           </button>
         </form>

@@ -116,7 +116,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
               </ul>
             </section>
           )}
-          <NoteForm firmId={firmId} visitId={hereVisit.id} />
+          <NoteForm firmId={firmId} visitId={hereVisit.id} quiet={areas.length === 0 || !!unfinished} />
           <CheckOutForm firmId={firmId} jobId={jobId} visitId={hereVisit.id} />
 
           {(areas.length === 0 || unfinished) && (

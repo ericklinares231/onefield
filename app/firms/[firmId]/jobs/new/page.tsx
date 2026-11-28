@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { JOB_TYPE_LABEL } from "@/components/labels";
+import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import { NEW_JOB_PROBLEM_TEXT } from "@/lib/checks/new-job";
 import { requireFirmRole } from "@/lib/db/memberships";
@@ -50,7 +51,7 @@ export default async function NewJobPage({ params, searchParams }: PageProps<"/f
         <p className={styles.muted}>
           Upload the PDF and OneField fills in the job and its material list for you to check.
         </p>
-        <Link href={`/firms/${firmId}/jobs/new/document`} className={styles.linkButton}>
+        <Link href={`/firms/${firmId}/jobs/new/document`} className={`${styles.secondary} ${f.buttonLink}`}>
           Start from a document
         </Link>
       </section>
@@ -110,7 +111,7 @@ export default async function NewJobPage({ params, searchParams }: PageProps<"/f
             <input id="jobNumber" name="jobNumber" className={styles.input} />
           </div>
         </div>
-        <button type="submit" className={styles.primary}>
+        <button type="submit" className={styles.secondary}>
           Create job
         </button>
       </form>
