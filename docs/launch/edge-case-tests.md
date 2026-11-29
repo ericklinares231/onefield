@@ -16,6 +16,9 @@ need the Playwright suite (not built yet: tests need a way to sign in).
 | Fiber count typed "8,5", "8.3", "8 fibers", blank, emoji; fields 0, "99.5", 10000 | Plain-words problem; 0 fibers is a real count, blank is not | Unit tests |
 | Save count tapped twice / reload mid-count / count saved twice by two people | Same count id kept with the draft; a second count needs a reason (database) | Field save + database test |
 | Field blank not counted (or not taken) | No f/cc shown; a flag says what's missing; never assumed 0 | Unit tests |
+| Today's work: nothing tapped; changed mid-day; two tabs saving different answers | Refused with plain words; each answer saved as new, newest used | Unit tests + database test |
+| Minimum typed "2.5", "-1", "21", blank; a clearance changed to 0; no reason | Refused with plain words | Unit tests + database test |
+| Visit started before the firm had minimums / no containment size | Flagged, never a guessed default | Unit tests |
 | Wrong typed minutes (Test job B's sheet: 80 for 11:10–12:36, which is 86) | Calculated as typed; the minutes-vs-times check flags it | Unit tests |
 | Times without leading zero, am/pm, 24:00; visit across midnight; check-out before check-in; negative lunch | Refused | Unit tests |
 | Phone clock a day ahead; garbled time; "happened earlier" before check-in | Refused with a plain-words problem | Unit tests |

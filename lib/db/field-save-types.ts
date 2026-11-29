@@ -77,7 +77,8 @@ export type FieldSaveRequest =
       unit: MaterialUnit | null;
     }
   | DetailsRequest
-  | SampleRequest;
+  | SampleRequest
+  | MinimumsRequest;
 
 /** Air samples (step 1: samples and pumps; step 2: fiber counts). */
 export type SampleRequest =
@@ -130,6 +131,30 @@ export type SampleRequest =
       fields: string;
       /** Required when the sample already has a count. */
       recountReason: string | null;
+    };
+
+/** Sampling minimums (air samples step 3): today's work and the IH's on-site changes. */
+export type MinimumsRequest =
+  | {
+      type: "set-activities";
+      /** Made on the phone; a retry with the same id doesn't save twice. */
+      activityId: string;
+      visitId: string;
+      workArea: string;
+      prep: boolean;
+      abatement: boolean;
+      clearance: boolean;
+    }
+  | {
+      type: "change-minimum";
+      changeId: string;
+      visitId: string;
+      workArea: string;
+      rule: "prep_background" | "abatement_area" | "clearance";
+      /** As typed: a whole number, 0 to 20. */
+      minimum: string;
+      appliesTo: "today" | "job";
+      reason: string;
     };
 
 /** Visit details as the screen sends them (checked again on the server). */

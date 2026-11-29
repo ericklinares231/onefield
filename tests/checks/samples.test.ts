@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearanceMinimum, readFlow, readSquareFeet, sampleFlags, type SampleForFlags } from "@/lib/checks/samples";
+import { readFlow, readSquareFeet, sampleFlags, type SampleForFlags } from "@/lib/checks/samples";
 
 describe("readFlow: the pump flow as typed", () => {
   it("reads the pilot firm's flows", () => {
@@ -60,17 +60,3 @@ describe("sampleFlags", () => {
   });
 });
 
-describe("clearance samples needed by containment size (pilot firm's IH defaults)", () => {
-  it("under 1,500 SF 2; under 5,000 SF 3; 5,000 SF and up 4", () => {
-    expect(clearanceMinimum(125)).toBe(2);
-    expect(clearanceMinimum(1499)).toBe(2);
-    expect(clearanceMinimum(1500)).toBe(3);
-    expect(clearanceMinimum(4999)).toBe(3);
-    expect(clearanceMinimum(5000)).toBe(4);
-    expect(clearanceMinimum(5200)).toBe(4);
-  });
-  it("refuses a size that isn't whole square feet above 0", () => {
-    expect(() => clearanceMinimum(0)).toThrow();
-    expect(() => clearanceMinimum(12.5)).toThrow();
-  });
-});

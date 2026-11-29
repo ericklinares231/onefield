@@ -10,6 +10,7 @@ import styles from "@/components/ui.module.css";
 import { sampleRun } from "@/lib/calc/sample-run";
 import { isRunning, sampleFlags } from "@/lib/checks/samples";
 import { visitResults } from "@/lib/calc/sample-result";
+import type { Need } from "@/lib/checks/minimums";
 import type { AirSample, SampleCount } from "@/lib/db/samples";
 import { ClearanceVerdicts } from "@/components/clearance-verdicts";
 import { CountHistory } from "@/components/count-history";
@@ -49,7 +50,7 @@ function workedOut(startedAt: string, stoppedAt: string, utcOffsetMinutes: numbe
  * stop: "live" on the tech's own open visit (Stop pump taps the time); "later"
  * on their own checked-out visit (a pump left running: the stop time is entered
  * later with a reason); null for anyone else (read-only). newHref: Start a sample.
- * counts: every fiber count, by sample. sizes: containment SF by work area. canCount: the viewer may enter counts
+ * counts: every fiber count, by sample. needs: clearance samples needed, by work area. canCount: the viewer may enter counts
  * (the tech who took the samples, or the firm's reviewer or admin).
  */
 export function SamplesSection(props: {
@@ -59,7 +60,7 @@ export function SamplesSection(props: {
   samples: AirSample[];
   stop: "live" | "later" | null;
   counts: Map<string, SampleCount[]>;
-  sizes: Map<string, number>;
+  needs: Map<string, Need>;
   canCount: boolean;
 }) {
   const { samples, counts } = props;
@@ -73,7 +74,7 @@ export function SamplesSection(props: {
         Air samples · {samples.length} today{running > 0 ? ` · ${running} running` : ""}
       </h2>
       {samples.length === 0 && <p className={styles.muted}>No samples yet.</p>}
-      <ClearanceVerdicts samples={samples} results={results} sizes={props.sizes} />
+      <ClearanceVerdicts samples={samples} results={results} needs={props.needs} />
       <ul className={styles.list} style={{ gap: 10 }}>
         {samples.map((s) => (
           <li key={s.id} className={styles.itemCard}>
