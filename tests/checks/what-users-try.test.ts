@@ -10,6 +10,7 @@ import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
 import { readQuantity } from "@/lib/checks/quantity";
 import { readFlow, readSquareFeet } from "@/lib/checks/samples";
 import { readFibers, readFields } from "@/lib/checks/counts";
+import { readMinimum, readMinimums } from "@/lib/checks/minimums";
 import { sampleRun } from "@/lib/calc/sample-run";
 import { type ListRow, scopeFlag, scopeStatus, whatTheListSays } from "@/lib/checks/scope";
 import { checkShortText } from "@/lib/checks/short-text";
@@ -333,5 +334,19 @@ describe("fiber counts: odd things typed", () => {
 
   it("fields: 0, part fields, '100 fields' and huge numbers are refused", () => {
     for (const bad of ["0", "99.5", "100 fields", "", "10000", "-100"]) expect(readFields(bad).ok, bad).toBe(false);
+  });
+});
+
+describe("sampling minimums: odd things typed", () => {
+  it("a minimum typed on site: part samples, negative, over 20, words, emoji, blank, a number sent instead of text", () => {
+    expect(readMinimum("0")).toEqual({ ok: true, minimum: 0 });
+    for (const bad of ["2.5", "-1", "21", "two", "👷", "", "  ", "1e1", "02x"]) expect(readMinimum(bad).ok, bad).toBe(false);
+    expect(readMinimum(3).ok).toBe(false);
+  });
+
+  it("the admin form: a blank box or a 0-sample clearance is refused, never filled in", () => {
+    const typed = { prepBackground: "2", abatementArea: "2", clearanceUnder1500: "2", clearanceUnder5000: "3", clearance5000Up: "4", excursionPerPersonal: "1" };
+    expect(readMinimums({ ...typed, abatementArea: " " }).ok).toBe(false);
+    expect(readMinimums({ ...typed, clearance5000Up: "0" }).ok).toBe(false);
   });
 });

@@ -235,7 +235,11 @@ deleting it when a decision changes.
   The IH can change a minimum on site for "today only" or "rest of this job", with a
   reason; the reviewer sees every change. Shortfalls are warned at check-out and
   shown on the daily report preview; nothing is blocked. The excursion-per-worker
-  check waits for step 4 (worker identity). Why: owner's answers, 2026-11-29.
+  check waits for step 4 (worker identity). "Rest of this job" also reaches another
+  tech's visit on the job that is still open when the change is made; a visit
+  already checked out keeps what it had. The pilot firm and the Test firm start with
+  the pilot defaults; a new firm starts with none (flagged until its admin saves
+  them), never another firm's numbers. Why: owner's answers, 2026-11-29; /code-review.
 - **2026-11-29: Fiber counts (air samples step 2).** The tech who took a PCM sample
   enters its count (fibers in halves, fields 100 unless changed), also after
   check-out; so can the firm's reviewer or admin. A recount is a new entry with a

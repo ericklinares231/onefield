@@ -8,7 +8,7 @@ import { type Minimums, needFor } from "@/lib/checks/minimums";
 // The pilot firm's IH's defaults (Nov 28, 2026).
 const PILOT: Minimums = { prepBackground: 2, abatementArea: 2, clearanceUnder1500: 2, clearanceUnder5000: 3, clearance5000Up: 4, excursionPerPersonal: 1 };
 const sized = (squareFeet: number | null) =>
-  needFor("clearance", { minimums: PILOT, squareFeet, changes: [], visit: { id: "v", checkedInAt: "2026-10-03T13:00:00Z" }, workArea: "Basement" });
+  needFor("clearance", { minimums: PILOT, squareFeet, changes: [], visit: { id: "v", checkedInAt: "2026-10-03T13:00:00Z", checkedOutAt: null }, workArea: "Basement" });
 
 const EDT = -240;
 // Local 18:05 → 19:25 on an EDT day is 22:05Z → 23:25Z.

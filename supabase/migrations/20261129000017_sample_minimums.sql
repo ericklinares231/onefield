@@ -64,37 +64,11 @@ create trigger sample_minimums_stamp_saved_at
   before insert on public.sample_minimums
   for each row execute function private.stamp_minimums_saved_at();
 
--- The pilot firm's IH's defaults, in effect from when the firm started.
-create function private.seed_sample_minimums(target_firm uuid, effective timestamptz)
-returns void
-language sql
-security definer
-set search_path = ''
-as $$
-  insert into public.sample_minimums
-    (firm_id, prep_background, abatement_area, clearance_under_1500, clearance_under_5000, clearance_5000_up, excursion_per_personal, saved_at)
-  values (target_firm, 2, 2, 2, 3, 4, 1, effective);
-$$;
-revoke execute on function private.seed_sample_minimums(uuid, timestamptz) from public, anon, authenticated;
-
-create function private.seed_new_firm_minimums()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  perform private.seed_sample_minimums(new.id, new.created_at);
-  return new;
-end;
-$$;
-revoke execute on function private.seed_new_firm_minimums() from public, anon, authenticated;
-
-create trigger firms_seed_sample_minimums
-  after insert on public.firms
-  for each row execute function private.seed_new_firm_minimums();
-
-select private.seed_sample_minimums(id, created_at) from public.firms;
+-- The pilot firm's IH's defaults, for the firms already here, in effect from
+-- when each firm started.
+insert into public.sample_minimums
+  (firm_id, prep_background, abatement_area, clearance_under_1500, clearance_under_5000, clearance_5000_up, excursion_per_personal, saved_at)
+select id, 2, 2, 2, 3, 4, 1, created_at from public.firms;
 
 -- TODAY'S WORK PER WORK AREA ----------------------------------------------------
 create table public.work_area_activities (

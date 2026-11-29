@@ -1,5 +1,5 @@
--- Sampling minimums test (air samples step 3): new firms get the starting
--- minimums; only admins save a new version, stamped with the server's time and
+-- Sampling minimums test (air samples step 3): a new firm starts with no
+-- minimums (never another firm's); only admins save a new version, stamped with the server's time and
 -- their own name; versions never change; the tech records today's work and
 -- changes a minimum only on their own open visit, with a reason; unassigned
 -- techs and other firms see nothing; nothing is changed or deleted.
@@ -21,15 +21,17 @@ insert into public.firms (id, name) values
   ('00000000-0000-0000-0000-00000000f00a', 'Firm A (test)'),
   ('00000000-0000-0000-0000-00000000f00b', 'Firm B (test)');
 
--- 0. A new firm gets the starting minimums (2, 2, 2/3/4, 1), saved by no one.
+-- 0. A new firm starts with no minimums. (Firm A then gets a first version,
+-- saved here as the database owner, so the rest of the test has one.)
 do $$
 begin
-  if (select count(*) from public.sample_minimums
-      where firm_id = '00000000-0000-0000-0000-00000000f00a' and saved_by is null and prep_background = 2 and abatement_area = 2
-        and clearance_under_1500 = 2 and clearance_under_5000 = 3 and clearance_5000_up = 4 and excursion_per_personal = 1) <> 1 then
-    raise exception 'FAIL 0: a new firm did not get the starting minimums';
+  if (select count(*) from public.sample_minimums where firm_id in ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-00000000f00b')) <> 0 then
+    raise exception 'FAIL 0: a new firm was given minimums nobody chose';
   end if;
 end $$;
+insert into public.sample_minimums
+  (firm_id, prep_background, abatement_area, clearance_under_1500, clearance_under_5000, clearance_5000_up, excursion_per_personal, saved_at)
+values ('00000000-0000-0000-0000-00000000f00a', 2, 2, 2, 3, 4, 1, now() - interval '1 day');
 
 insert into public.memberships (firm_id, user_id, role) values
   ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000000a0', 'admin'),

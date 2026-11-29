@@ -58,18 +58,16 @@ export function clearanceMinimum(squareFeet: number, m: Minimums): number {
 
 /**
  * The on-site change that sets this rule for this work area on this visit:
- * the newest one made on this visit, or a "rest of the job" one made before
- * this visit started.
+ * the newest one made on this visit, or a "rest of the job" one made while
+ * this visit was still open or before it started (another tech on the job the
+ * same day gets it too; a visit already checked out keeps what it had).
  */
-export function changeInEffect(
-  changes: MinimumChange[],
-  visit: { id: string; checkedInAt: string },
-  workArea: string,
-  rule: Rule,
-): MinimumChange | null {
-  const start = Date.parse(visit.checkedInAt);
+export type VisitTimes = { id: string; checkedInAt: string; checkedOutAt: string | null };
+
+export function changeInEffect(changes: MinimumChange[], visit: VisitTimes, workArea: string, rule: Rule): MinimumChange | null {
+  const end = visit.checkedOutAt === null ? Infinity : Date.parse(visit.checkedOutAt);
   const applies = changes.filter(
-    (c) => c.workArea === workArea && c.rule === rule && (c.visitId === visit.id || (c.appliesTo === "job" && Date.parse(c.savedAt) <= start)),
+    (c) => c.workArea === workArea && c.rule === rule && (c.visitId === visit.id || (c.appliesTo === "job" && Date.parse(c.savedAt) <= end)),
   );
   applies.sort((a, b) => Date.parse(a.savedAt) - Date.parse(b.savedAt));
   return applies[applies.length - 1] ?? null;
@@ -80,7 +78,7 @@ export type Need = { count: number; why: string; change: MinimumChange | null } 
 
 export function needFor(
   rule: Rule,
-  ctx: { minimums: Minimums | null; squareFeet: number | null; changes: MinimumChange[]; visit: { id: string; checkedInAt: string }; workArea: string },
+  ctx: { minimums: Minimums | null; squareFeet: number | null; changes: MinimumChange[]; visit: VisitTimes; workArea: string },
 ): Need {
   const change = changeInEffect(ctx.changes, ctx.visit, ctx.workArea, rule);
   if (change) {
@@ -114,7 +112,7 @@ export function areaMinimums(ctx: {
   minimums: Minimums | null;
   squareFeet: number | null;
   changes: MinimumChange[];
-  visit: { id: string; checkedInAt: string };
+  visit: VisitTimes;
   workArea: string;
 }): MinimumLine[] {
   if (!ctx.activities) return [];
@@ -133,8 +131,8 @@ export function areaMinimums(ctx: {
 }
 
 /** A minimum as the IH types it on site: a whole number, 0 to 20. */
-export function readMinimum(typed: string): { ok: true; minimum: number } | { ok: false; problem: string } {
-  const t = typed.trim();
+export function readMinimum(typed: unknown): { ok: true; minimum: number } | { ok: false; problem: string } {
+  const t = typeof typed === "string" ? typed.trim() : "";
   if (!/^\d{1,2}$/.test(t)) return { ok: false, problem: "Enter the number of samples as a whole number, e.g. 2." };
   const minimum = Number(t);
   if (minimum > MAX_MINIMUM) return { ok: false, problem: `${minimum} is more than ${MAX_MINIMUM}. Check the number.` };

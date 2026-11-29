@@ -2,6 +2,8 @@
 // Today's work in one work area: Prep work / Abatement / Final clearance (one
 // or more), which sets the sampling minimums that apply. Starts from the last
 // visit's answer ("Same as last visit"). A change is saved as a new answer.
+// The parent keys this form by the saved answer's id, so after a save it
+// starts again from the new answer (closed, showing it).
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Flag } from "@/components/flag";
@@ -21,17 +23,19 @@ export function ActivitiesForm(props: { firmId: string; visitId: string; workAre
   const draft = useDraft<Draft>(`${visitId}:${workArea}:activities`, () => ({
     open: current === null,
     activityId: crypto.randomUUID(),
-    picked: current ?? NONE,
+    picked: current ? { prep: current.prep, abatement: current.abatement, clearance: current.clearance } : NONE,
   }));
   const d = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
   const [problem, setProblem] = useState<string | null>(null);
 
-  async function submit(picked: Activities) {
+  async function submit(chosen: Activities) {
     setProblem(null);
+    // Only the three answers: never another visit's id or time.
+    const picked: Activities = { prep: chosen.prep, abatement: chosen.abatement, clearance: chosen.clearance };
     if (!picked.prep && !picked.abatement && !picked.clearance) return setProblem("Tap at least one: prep work, abatement or final clearance.");
     set({ picked });
-    const ok = await save.run({ type: "set-activities", activityId: d.activityId, visitId, workArea, ...picked });
+    const ok = await save.run({ type: "set-activities", activityId: d.activityId, visitId, workArea, prep: picked.prep, abatement: picked.abatement, clearance: picked.clearance });
     if (ok) draft.clear();
     router.refresh();
   }
@@ -45,7 +49,7 @@ export function ActivitiesForm(props: { firmId: string; visitId: string; workAre
         <span>
           Today&apos;s work: <strong>{activitiesText(current)}</strong>
         </span>
-        <button type="button" onClick={() => set({ open: true, picked: current })} className={styles.secondary}>
+        <button type="button" onClick={() => set({ open: true, picked: { prep: current.prep, abatement: current.abatement, clearance: current.clearance } })} className={styles.secondary}>
           Change today&apos;s work
         </button>
       </div>

@@ -13,6 +13,7 @@ import {
   needFor,
   previousActivities,
   type SamplePurpose,
+  type VisitTimes,
 } from "./minimums";
 
 export type AreaMinimums = {
@@ -26,7 +27,7 @@ export type AreaMinimums = {
 };
 
 export function visitMinimums(ctx: {
-  visit: { id: string; checkedInAt: string };
+  visit: VisitTimes;
   /** Work areas from morning setup; areas that only have samples or answers are added. */
   workAreas: string[];
   activities: ActivityRecord[];

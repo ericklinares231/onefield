@@ -17,7 +17,7 @@ import {
 import { shortfalls, visitMinimums } from "@/lib/checks/visit-minimums";
 
 const PILOT: Minimums = { prepBackground: 2, abatementArea: 2, clearanceUnder1500: 2, clearanceUnder5000: 3, clearance5000Up: 4, excursionPerPersonal: 1 };
-const VISIT = { id: "v2", checkedInAt: "2026-12-02T13:00:00Z" };
+const VISIT = { id: "v2", checkedInAt: "2026-12-02T13:00:00Z", checkedOutAt: null };
 const AREA = "Basement";
 const s = (purpose: SamplePurpose, workArea = AREA) => ({ workArea, purpose });
 const ctx = (over: Partial<Parameters<typeof areaMinimums>[0]>) => ({
@@ -66,6 +66,7 @@ describe("the pilot firm's minimums (CLAUDE.md required cases)", () => {
   it("clearance samples needed by size: under 1,500 SF 2; under 5,000 SF 3; 5,000 SF and up 4", () => {
     expect([125, 1499, 1500, 4999, 5000, 5200].map((sf) => clearanceMinimum(sf, PILOT))).toEqual([2, 2, 3, 3, 4, 4]);
     expect(() => clearanceMinimum(0, PILOT)).toThrow();
+    expect(() => clearanceMinimum(12.5, PILOT)).toThrow();
   });
 
   it("a day with prep work and abatement checks both; no answer checks nothing", () => {
@@ -105,16 +106,24 @@ describe("the IH's changes on site", () => {
 
   it("'today only' applies to its own visit, not the next one", () => {
     const c = change({ appliesTo: "today" });
-    expect(changeInEffect([c], { id: "v1", checkedInAt: "2026-12-01T13:00:00Z" }, AREA, "abatement_area")).toBe(c);
+    expect(changeInEffect([c], { id: "v1", checkedInAt: "2026-12-01T13:00:00Z", checkedOutAt: "2026-12-01T21:00:00Z" }, AREA, "abatement_area")).toBe(c);
     expect(changeInEffect([c], VISIT, AREA, "abatement_area")).toBeNull();
   });
 
   it("'rest of this job' applies to its visit and every later one, in that work area only", () => {
     const c = change({ appliesTo: "job" });
-    expect(changeInEffect([c], { id: "v1", checkedInAt: "2026-12-01T13:00:00Z" }, AREA, "abatement_area")).toBe(c);
+    expect(changeInEffect([c], { id: "v1", checkedInAt: "2026-12-01T13:00:00Z", checkedOutAt: "2026-12-01T21:00:00Z" }, AREA, "abatement_area")).toBe(c);
     expect(changeInEffect([c], VISIT, AREA, "abatement_area")).toBe(c);
     expect(changeInEffect([c], VISIT, "Unit 2", "abatement_area")).toBeNull();
-    expect(changeInEffect([c], { id: "v0", checkedInAt: "2026-11-30T13:00:00Z" }, AREA, "abatement_area")).toBeNull();
+    expect(changeInEffect([c], { id: "v0", checkedInAt: "2026-11-30T13:00:00Z", checkedOutAt: "2026-11-30T21:00:00Z" }, AREA, "abatement_area")).toBeNull();
+  });
+
+  it("'rest of this job' also reaches another tech's visit still open that day (checked in earlier)", () => {
+    const c = change({ appliesTo: "job", savedAt: "2026-12-01T15:00:00Z" });
+    const otherTech = { id: "v1b", checkedInAt: "2026-12-01T12:00:00Z", checkedOutAt: null };
+    expect(changeInEffect([c], otherTech, AREA, "abatement_area")).toBe(c);
+    const checkedOutBefore = { id: "v1c", checkedInAt: "2026-12-01T11:00:00Z", checkedOutAt: "2026-12-01T14:00:00Z" };
+    expect(changeInEffect([c], checkedOutBefore, AREA, "abatement_area")).toBeNull();
   });
 
   it("the newest change wins, and the line says who changed it and why", () => {
@@ -131,6 +140,9 @@ describe("the IH's changes on site", () => {
     expect(line.met).toBe(true);
   });
 });
+
+// Needs worker identity (step 4): which worker each personal and excursion sample belongs to.
+it.todo("a worker with a personal sample and no excursion sample is flagged (step 4)");
 
 describe("a visit's minimums and shortfalls", () => {
   it("a work area without today's work answered is listed for check-out; met rules aren't", () => {

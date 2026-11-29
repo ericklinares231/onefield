@@ -30,18 +30,20 @@ export function ChangeMinimumForm(props: { firmId: string; visitId: string; work
   }));
   const d = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
+  // A rule kept in the draft that no longer applies to today's work is not chosen.
+  const rule = d.rule && rules.includes(d.rule) ? d.rule : rules.length === 1 ? rules[0] : null;
   const [problem, setProblem] = useState<string | null>(null);
 
   async function submit() {
     setProblem(null);
-    if (!d.rule) return setProblem("Tap which minimum changes.");
+    if (!rule) return setProblem("Tap which minimum changes.");
     const m = readMinimum(d.minimum);
     if (!m.ok) return setProblem(m.problem);
-    if (d.rule === "clearance" && m.minimum < 1) return setProblem("A final clearance needs at least 1 sample.");
+    if (rule === "clearance" && m.minimum < 1) return setProblem("A final clearance needs at least 1 sample.");
     if (!d.appliesTo) return setProblem("Tap today only or the rest of this job.");
     const why = checkShortText(d.reason, "why the minimum changes", 500);
     if (!why.ok) return setProblem(why.problem);
-    const ok = await save.run({ type: "change-minimum", changeId: d.changeId, visitId, workArea, rule: d.rule, minimum: d.minimum, appliesTo: d.appliesTo, reason: d.reason });
+    const ok = await save.run({ type: "change-minimum", changeId: d.changeId, visitId, workArea, rule, minimum: d.minimum, appliesTo: d.appliesTo, reason: d.reason });
     if (ok) {
       draft.clear();
       router.refresh();
@@ -65,7 +67,7 @@ export function ChangeMinimumForm(props: { firmId: string; visitId: string; work
       <span className={styles.label}>Which minimum?</span>
       <div className={styles.stack} role="group" aria-label="Which minimum">
         {rules.map((r) => (
-          <button key={r} type="button" aria-pressed={d.rule === r} disabled={off} onClick={() => set({ rule: r })} className={styles.choice} style={{ textAlign: "left" }}>
+          <button key={r} type="button" aria-pressed={rule === r} disabled={off} onClick={() => set({ rule: r })} className={styles.choice} style={{ textAlign: "left" }}>
             {RULE_LABEL[r]}
           </button>
         ))}

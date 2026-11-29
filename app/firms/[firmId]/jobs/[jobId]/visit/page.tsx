@@ -48,7 +48,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
       ])
     : [[], [], [], [], new Map(), new Map<string, number>(), [], [], []];
   const minimums = hereVisit
-    ? visitMinimums({ visit: hereVisit, workAreas: setups.map((s) => s.briefing.workArea), activities, samples, versions, sizes, changes })
+    ? visitMinimums({ visit: { ...hereVisit, checkedOutAt: null }, workAreas: setups.map((s) => s.briefing.workArea), activities, samples, versions, sizes, changes })
     : { areas: [], noMinimums: false };
   const needs = new Map(minimums.areas.map((a) => [a.workArea, a.clearanceNeed]));
 

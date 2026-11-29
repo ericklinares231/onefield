@@ -19,7 +19,7 @@ export function WorkAreaMinimums(props: { areas: AreaMinimums[]; noMinimums: boo
         <div key={a.workArea} className={`${styles.itemCard} ${styles.stack}`}>
           <strong>{a.workArea}</strong>
           {props.editable ? (
-            <ActivitiesForm firmId={props.firmId} visitId={props.visitId} workArea={a.workArea} current={a.today} previous={a.previous} />
+            <ActivitiesForm key={a.today?.id ?? "none"} firmId={props.firmId} visitId={props.visitId} workArea={a.workArea} current={a.today} previous={a.previous} />
           ) : a.today ? (
             <span>
               Today&apos;s work: <strong>{activitiesText(a.today)}</strong>
