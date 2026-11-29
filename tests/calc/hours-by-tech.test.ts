@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hoursByTech, hoursText, localDate, type VisitForHours, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
+import { hoursByTech, hoursText, type VisitForHours, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
+import { localDate } from "@/lib/checks/visit-details";
 
 const visit = (over: Partial<VisitForHours>): VisitForHours => ({
   techId: "t1",
@@ -62,8 +63,9 @@ describe("hoursByTech", () => {
     // Sunday Nov 22, 7:30 pm Eastern = 00:30 UTC Monday Nov 23.
     const late = visit({ details: null, checkedInAt: "2026-11-23T00:30:00Z", checkedOutAt: "2026-11-23T02:00:00Z" });
     expect(hoursByTech([late], weeks, 300)[0].weeks).toEqual({ "2026-11-16": { hours: 0, withoutDetails: 1 } });
-    expect(localDate("2026-11-23T00:30:00Z", 300)).toBe("2026-11-22");
-    expect(localDate("2026-11-23T00:30:00Z", -60)).toBe("2026-11-23");
+    // The shared helper takes minutes ahead of UTC (Eastern: -300).
+    expect(localDate("2026-11-23T00:30:00Z", -300)).toBe("2026-11-22");
+    expect(localDate("2026-11-23T00:30:00Z", 60)).toBe("2026-11-23");
   });
 
   it("visits outside the weeks shown are left out", () => {

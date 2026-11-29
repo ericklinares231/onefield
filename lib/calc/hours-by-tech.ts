@@ -1,6 +1,7 @@
 // Hours per tech per week for the firm dashboard. Hours come only from saved
 // visit details (to − from − lunch, lib/calc/hours.ts); a visit without
 // details is counted as "without details", never estimated.
+import { localDate } from "@/lib/checks/visit-details";
 import { totalHoursOnSite } from "./hours";
 
 export type VisitForHours = {
@@ -32,11 +33,6 @@ export function weekBefore(monday: string): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** The local date (YYYY-MM-DD) of a moment, for a clock `offsetMinutes` behind UTC (as the browser's getTimezoneOffset gives it). */
-export function localDate(iso: string, offsetMinutes: number): string {
-  return new Date(new Date(iso).getTime() - offsetMinutes * 60_000).toISOString().slice(0, 10);
-}
-
 /**
  * Adds up each tech's hours in the given weeks (Mondays). Only finished visits
  * count: a visit still open (tech on site) isn't added yet, even if its details
@@ -49,7 +45,8 @@ export function hoursByTech(visits: VisitForHours[], weeks: string[], viewerOffs
   const techs = new Map<string, TechHours>();
   for (const v of visits) {
     if (!v.checkedOutAt) continue;
-    const week = weekOf(v.details ? v.details.reportDate : localDate(v.checkedInAt, viewerOffsetMinutes));
+    // viewerOffsetMinutes is the browser's getTimezoneOffset (minutes behind UTC); localDate wants minutes ahead.
+    const week = weekOf(v.details ? v.details.reportDate : localDate(v.checkedInAt, -viewerOffsetMinutes));
     if (!weeks.includes(week)) continue;
     const tech = techs.get(v.techId) ?? { techId: v.techId, techName: v.techName, weeks: {} };
     const total = tech.weeks[week] ?? { hours: 0, withoutDetails: 0 };
