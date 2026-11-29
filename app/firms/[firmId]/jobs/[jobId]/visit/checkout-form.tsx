@@ -10,7 +10,8 @@ import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "./entered-later
 import { SaveStatus } from "./save-status";
 
 /** Check out now, or "I left earlier" with the time and a reason. */
-export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId: string; visitId: string }) {
+/** `running`: samples still running; check-out warns (pumps can't be stopped from the phone after it). */
+export function CheckOutForm({ firmId, jobId, visitId, running = 0 }: { firmId: string; jobId: string; visitId: string; running?: number }) {
   const router = useRouter();
   const save = useFieldSave(firmId);
   const [open, setOpen] = useState(false);
@@ -46,6 +47,12 @@ export function CheckOutForm({ firmId, jobId, visitId }: { firmId: string; jobId
     <section className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>End of day · step 1 of 2: check out</h2>
       <p className={styles.muted}>Once you check out, this visit can&apos;t take new log entries. Next: the visit details for the daily report.</p>
+      {running > 0 && (
+        <Flag kind="review">
+          {running === 1 ? "1 sample is" : `${running} samples are`} still running. Stop {running === 1 ? "it" : "them"} under Air samples
+          before checking out; after check-out they can&apos;t be stopped from the phone.
+        </Flag>
+      )}
       <EnteredLaterFields
         id="out"
         value={later}

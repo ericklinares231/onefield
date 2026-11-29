@@ -1,0 +1,260 @@
+"use client";
+// Start a sample, one step per screen: type (and PCM/TEM) → where → containment
+// size (first clearance sample in a work area) → pump flow and calibration →
+// Start pump. A field blank has no pump. Answers are kept on the phone until the
+// server confirms; the sample ID (MMDDYY-NN) is given when it's saved.
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { BottomBar, FieldPage } from "@/components/field-page";
+import f from "@/components/field.module.css";
+import { Flag } from "@/components/flag";
+import { LocalTime } from "@/components/local-time";
+import styles from "@/components/ui.module.css";
+import { METHODS, type Method, readFlow, readSquareFeet } from "@/lib/checks/samples";
+import { checkShortText } from "@/lib/checks/short-text";
+import { useDraft } from "@/lib/db/use-draft";
+import { useFieldSave } from "@/lib/db/use-field-save";
+import type { SampleType } from "@/lib/db/samples";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
+import { SaveStatus } from "../save-status";
+
+type Screen = "type" | "where" | "size" | "pump" | "start";
+type Draft = {
+  sampleId: string;
+  areaId: string;
+  screen: Screen;
+  type: string | null;
+  method: Method | null;
+  workArea: string;
+  location: string;
+  squareFeet: string;
+  flow: string;
+  calibratedAt: string | null;
+  later: LaterState;
+};
+
+type Props = {
+  firmId: string;
+  visitId: string;
+  visitHref: string;
+  types: SampleType[];
+  workAreas: string[];
+  /** Containment sizes already recorded today, by work area. */
+  sizes: Record<string, number>;
+};
+
+export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, sizes }: Props) {
+  const router = useRouter();
+  const save = useFieldSave(firmId);
+  const draft = useDraft<Draft>(`${visitId}:sample`, () => ({
+    sampleId: crypto.randomUUID(),
+    areaId: crypto.randomUUID(),
+    screen: "type",
+    type: null,
+    method: null,
+    workArea: workAreas.length === 1 ? workAreas[0] : "",
+    location: "",
+    squareFeet: "",
+    flow: "",
+    calibratedAt: null,
+    later: NOT_LATER,
+  }));
+  const d = draft.value;
+  const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
+  const [problem, setProblem] = useState<string | null>(null);
+
+  const type = types.find((t) => t.code === d.type) ?? null;
+  const blank = type?.purpose === "blank";
+  const needsSize = type?.purpose === "clearance" && d.workArea.trim() !== "" && sizes[d.workArea.trim()] === undefined;
+  const screens: Screen[] = ["type", "where", ...(needsSize ? (["size"] as const) : []), ...(blank ? [] : (["pump"] as const)), "start"];
+  const at = Math.max(0, screens.indexOf(d.screen));
+  const go = (s: Screen) => {
+    setProblem(null);
+    set({ screen: s });
+  };
+
+  function next() {
+    setProblem(null);
+    if (d.screen === "type") {
+      if (!type) return setProblem("Tap the type of sample.");
+      if (!d.method) return setProblem("Tap PCM or TEM.");
+    }
+    if (d.screen === "where") {
+      const area = checkShortText(d.workArea, "the work area");
+      if (!area.ok) return setProblem(area.problem);
+      const where = checkShortText(d.location, "where the sample is");
+      if (!where.ok) return setProblem(where.problem);
+    }
+    if (d.screen === "size") {
+      const size = readSquareFeet(d.squareFeet);
+      if (!size.ok) return setProblem(size.problem);
+    }
+    if (d.screen === "pump") {
+      const flow = readFlow(d.flow);
+      if (!flow.ok) return setProblem(flow.problem);
+    }
+    go(screens[at + 1]);
+  }
+
+  async function start() {
+    setProblem(null);
+    const enteredLater = enteredLaterFrom(d.later, "Enter the time the pump started.", "Say why the start time is entered later.");
+    if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
+    if (needsSize) {
+      const ok = await save.run({ type: "set-clearance-area", areaId: d.areaId, visitId, workArea: d.workArea, squareFeet: d.squareFeet });
+      if (!ok) return;
+    }
+    const ok = await save.run({
+      type: "start-sample",
+      sampleId: d.sampleId,
+      visitId,
+      workArea: d.workArea,
+      sampleType: d.type ?? "",
+      method: d.method ?? "PCM",
+      location: d.location,
+      flowPre: blank ? null : d.flow,
+      calibratedAt: blank ? null : d.calibratedAt,
+      tappedAt: new Date().toISOString(),
+      enteredLater: blank ? null : enteredLater,
+      utcOffsetMinutes: -new Date().getTimezoneOffset(),
+    });
+    if (ok) done();
+  }
+
+  function done() {
+    draft.clear();
+    router.push(visitHref);
+    router.refresh();
+  }
+
+  const busy = save.state.status === "saving";
+  const failed = save.state.status === "failed";
+  const labels: Record<Screen, string> = { type: "Type", where: "Where", size: "Containment size", pump: "Pump", start: blank ? "Save" : "Start pump" };
+
+  return (
+    <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample" step={{ n: at + 1, of: screens.length, label: labels[d.screen] }}>
+      {draft.restored && <Flag kind="info">Your unsaved sample is back, as you left it.</Flag>}
+
+      {d.screen === "type" && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <span className={styles.label}>Type of sample</span>
+          <div className={styles.stack} role="group" aria-label="Type of sample">
+            {types.map((t) => (
+              <button key={t.code} type="button" aria-pressed={d.type === t.code} onClick={() => set({ type: t.code })} className={styles.choice} style={{ textAlign: "left" }}>
+                <strong>{t.code}</strong> · {t.label}
+              </button>
+            ))}
+          </div>
+          <span className={styles.label}>Analysis</span>
+          <div className={f.pair} role="group" aria-label="Analysis">
+            {METHODS.map((m) => (
+              <button key={m} type="button" aria-pressed={d.method === m} onClick={() => set({ method: m })} className={styles.choice}>
+                {m}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {d.screen === "where" && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <span className={styles.label}>Work area</span>
+          {workAreas.length > 0 && (
+            <div className={styles.stack} role="group" aria-label="Work area">
+              {workAreas.map((w) => (
+                <button key={w} type="button" aria-pressed={d.workArea === w} onClick={() => set({ workArea: w })} className={styles.choice} style={{ textAlign: "left" }}>
+                  {w}
+                </button>
+              ))}
+            </div>
+          )}
+          {workAreas.length === 0 && (
+            <input aria-label="Work area" value={d.workArea} onChange={(e) => set({ workArea: e.target.value })} maxLength={200} placeholder="e.g. Basement bedroom" className={styles.input} />
+          )}
+          <label htmlFor="loc" className={styles.label}>
+            Where is the sample?
+          </label>
+          <input id="loc" value={d.location} onChange={(e) => set({ location: e.target.value })} maxLength={200} placeholder="e.g. Decon entrance" className={styles.input} />
+        </section>
+      )}
+
+      {d.screen === "size" && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <label htmlFor="sf" className={styles.label}>
+            Containment size of {d.workArea} (square feet)
+          </label>
+          <input id="sf" value={d.squareFeet} onChange={(e) => set({ squareFeet: e.target.value })} inputMode="numeric" placeholder="e.g. 1,500" className={styles.input} />
+          <p className={styles.muted}>Asked once per work area. It sets how many clearance samples are needed (under 1,500 SF: 2; under 5,000 SF: 3; 5,000 SF and up: 4).</p>
+        </section>
+      )}
+
+      {d.screen === "pump" && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <label htmlFor="flow" className={styles.label}>
+            Pump flow (LPM)
+          </label>
+          <input id="flow" value={d.flow} onChange={(e) => set({ flow: e.target.value })} inputMode="decimal" placeholder="e.g. 12.0" className={styles.input} />
+          {d.calibratedAt ? (
+            <Flag kind="ok">
+              Calibrated at <LocalTime iso={d.calibratedAt} />.
+            </Flag>
+          ) : (
+            <button type="button" onClick={() => set({ calibratedAt: new Date().toISOString() })} className={styles.secondary}>
+              Calibrated now
+            </button>
+          )}
+        </section>
+      )}
+
+      {d.screen === "start" && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <p style={{ margin: 0 }}>
+            <strong>{type?.code}</strong> · {type?.label} · {d.method}
+            <br />
+            {d.workArea} · {d.location}
+            {!blank && (
+              <>
+                <br />
+                {d.flow} LPM
+              </>
+            )}
+          </p>
+          {!blank && !d.calibratedAt && <Flag kind="review">No pump calibration recorded. The reviewer will see this.</Flag>}
+          {!blank && (
+            <EnteredLaterFields
+              id="start"
+              value={d.later}
+              onChange={(v) => set({ later: v })}
+              disabled={busy || failed}
+              checkboxLabel="The pump started earlier"
+              timeLabel="Time the pump started"
+              reasonPlaceholder="e.g. No signal in the basement"
+            />
+          )}
+          <p className={styles.muted}>The sample ID is given when it&apos;s saved.</p>
+        </section>
+      )}
+
+      {problem && <Flag kind="fix">{problem}</Flag>}
+
+      <BottomBar>
+        {failed ? (
+          <SaveStatus message={save.state.status === "failed" ? save.state.message : ""} onRetry={() => void start()} onEdit={save.reset} />
+        ) : d.screen === "start" ? (
+          <button type="button" onClick={() => void start()} disabled={busy} className={styles.primary}>
+            {busy ? "Saving…" : blank ? "Save field blank" : d.later.earlier ? "Save start time" : "Start pump now"}
+          </button>
+        ) : (
+          <button type="button" onClick={next} className={styles.primary}>
+            Next
+          </button>
+        )}
+        {at > 0 && !busy && (
+          <button type="button" onClick={() => go(screens[at - 1])} className={styles.secondary}>
+            Back
+          </button>
+        )}
+      </BottomBar>
+    </FieldPage>
+  );
+}

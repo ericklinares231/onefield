@@ -7,13 +7,14 @@ import "server-only";
 //
 // The handlers live next door: field-save-visit (check in, log, check out),
 // field-save-briefing, field-save-inspection and field-save-scope (morning setup),
-// field-save-details (end of day).
+// field-save-details (end of day), field-save-samples (air samples).
 
 import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { saveBriefing } from "./field-save-briefing";
 import { saveInspection } from "./field-save-inspection";
 import { saveVisitDetails } from "./field-save-details";
+import { setClearanceArea, startSample, stopSample } from "./field-save-samples";
 import { saveScope, saveScopeChange } from "./field-save-scope";
 import { fail, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
 import type { FieldSaveContext, FieldSaveRequest, FieldSaveResult } from "./field-save-types";
@@ -47,6 +48,12 @@ function handle(supabase: Supabase, firmId: string, userId: string, request: Fie
       return saveScopeChange(supabase, firmId, userId, request);
     case "save-visit-details":
       return saveVisitDetails(supabase, firmId, userId, request);
+    case "start-sample":
+      return startSample(supabase, firmId, userId, request);
+    case "stop-sample":
+      return stopSample(supabase, firmId, userId, request);
+    case "set-clearance-area":
+      return setClearanceArea(supabase, firmId, userId, request);
   }
 }
 
