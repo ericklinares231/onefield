@@ -55,6 +55,7 @@ added, moved or removed.
 | `lib/calc/volume.ts` | Average pump flow and litres of air sampled. |
 | `lib/calc/hours-by-tech.ts` | Hours per tech per week for the dashboard, from saved visit details only; visits without details are counted, never estimated. |
 | `lib/calc/material-totals.ts` | Adds up a material list per material (floor tile 150 + 600 = 750 SF). |
+| `lib/calc/fcc.ts` | Fiber concentration (f/cc) from the fibers counted, with the day's field blank subtracted (CLAUDE.md formula, not the spreadsheet's); "<0.01", "NFO"; clearance passes only when every result is below 0.01. |
 | `lib/calc/sample-run.ts` | A sample's minutes, average flow and litres from its start/stop taps, with the working shown ("10:00 → 11:00 = 60 min × 12.0 LPM = 720 L") and the flow-drift flag. |
 | `lib/checks/` | Every data check that raises a flag for the reviewer. |
 | `lib/checks/flow-drift.ts` | Flags a pre/post pump flow change over the firm's limit. |
