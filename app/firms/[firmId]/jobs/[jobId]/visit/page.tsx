@@ -13,6 +13,9 @@ import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
 import { isRunning } from "@/lib/checks/samples";
 import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
+import { listJobActivities, listJobMinimumChanges, listMinimumVersions } from "@/lib/db/minimums";
+import { shortfalls, visitMinimums } from "@/lib/checks/visit-minimums";
+import { WorkAreaMinimums } from "@/components/work-area-minimums";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInButton } from "./check-in-button";
@@ -31,7 +34,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
-  const [lines, setups, scopes, samples, counts, sizes] = hereVisit
+  const [lines, setups, scopes, samples, counts, sizes, versions, activities, changes] = hereVisit
     ? await Promise.all([
         listVisitLog(firmId, hereVisit.id),
         listVisitMorningSetup(firmId, hereVisit.id),
@@ -39,8 +42,15 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
         listVisitSamples(firmId, hereVisit.id),
         listVisitCounts(firmId, hereVisit.id),
         listClearanceAreas(firmId, hereVisit.id),
+        listMinimumVersions(firmId),
+        listJobActivities(firmId, jobId),
+        listJobMinimumChanges(firmId, jobId),
       ])
-    : [[], [], [], [], new Map(), new Map<string, number>()];
+    : [[], [], [], [], new Map(), new Map<string, number>(), [], [], []];
+  const minimums = hereVisit
+    ? visitMinimums({ visit: hereVisit, workAreas: setups.map((s) => s.briefing.workArea), activities, samples, versions, sizes, changes })
+    : { areas: [], noMinimums: false };
+  const needs = new Map(minimums.areas.map((a) => [a.workArea, a.clearanceNeed]));
 
   const setupHref = `/firms/${firmId}/jobs/${jobId}/visit/setup`;
   const areas = setups.map((s) => {
@@ -108,7 +118,8 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             )}
           </section>
 
-          <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" counts={counts} sizes={sizes} canCount />
+          <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" counts={counts} needs={needs} canCount />
+          <WorkAreaMinimums areas={minimums.areas} noMinimums={minimums.noMinimums} firmId={firmId} visitId={hereVisit.id} editable />
 
           {lines.length > 0 && (
             <section className={`${styles.card} ${styles.stack}`}>
@@ -134,6 +145,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             jobId={jobId}
             visitId={hereVisit.id}
             running={samples.filter(isRunning).length}
+            shortfalls={shortfalls(minimums.areas)}
           />
 
           {(areas.length === 0 || unfinished) && (

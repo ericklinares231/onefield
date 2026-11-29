@@ -8,12 +8,13 @@ import "server-only";
 // The handlers live next door: field-save-visit (check in, log, check out),
 // field-save-briefing, field-save-inspection and field-save-scope (morning setup),
 // field-save-details (end of day), field-save-samples (air samples),
-// field-save-counts (fiber counts).
+// field-save-counts (fiber counts), field-save-minimums (today's work, minimums).
 
 import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { saveBriefing } from "./field-save-briefing";
 import { countSample } from "./field-save-counts";
+import { changeMinimum, setActivities } from "./field-save-minimums";
 import { saveInspection } from "./field-save-inspection";
 import { saveVisitDetails } from "./field-save-details";
 import { setClearanceArea, startSample, stopSample } from "./field-save-samples";
@@ -58,6 +59,10 @@ function handle(supabase: Supabase, firmId: string, userId: string, request: Fie
       return setClearanceArea(supabase, firmId, userId, request);
     case "count-sample":
       return countSample(supabase, firmId, request);
+    case "set-activities":
+      return setActivities(supabase, firmId, userId, request);
+    case "change-minimum":
+      return changeMinimum(supabase, firmId, userId, request);
   }
 }
 

@@ -4,7 +4,7 @@
 // number, only what's missing. Clearance per work area comes from the results.
 import { blankDensity, blankText, CLEARANCE_LIMIT_FCC, type Count, EFFECTIVE_FILTER_AREA_MM2, FIELD_AREA_MM2, fibersPerCc, resultText } from "./fcc";
 import { sampleRun } from "./sample-run";
-import { clearanceMinimum } from "@/lib/checks/samples";
+import type { Need } from "@/lib/checks/minimums";
 
 export type SampleForResult = {
   id: string;
@@ -83,10 +83,11 @@ export type ClearanceVerdict =
   | { kind: "waiting"; text: string };
 
 /**
- * One work area's final clearance from its FC samples' results and its
- * containment size (null if none was recorded).
+ * One work area's final clearance from its FC samples' results and the number
+ * of samples it needs today (lib/checks/minimums.ts: by containment size, or
+ * as changed on site).
  */
-export function clearanceVerdict(fc: SampleForResult[], results: Map<string, SampleResult>, squareFeet: number | null): ClearanceVerdict {
+export function clearanceVerdict(fc: SampleForResult[], results: Map<string, SampleResult>, need: Need): ClearanceVerdict {
   if (fc.length === 0) return { kind: "waiting", text: "No clearance samples yet." };
   const resultOfSample = (s: SampleForResult) => results.get(s.id);
   const over = fc.filter((s) => {
@@ -94,16 +95,15 @@ export function clearanceVerdict(fc: SampleForResult[], results: Map<string, Sam
     return r?.kind === "result" && r.overLimit;
   });
   if (over.length > 0) return { kind: "fails", over: over.map((s) => s.code) };
-  if (squareFeet === null) return { kind: "flag", text: "No containment size recorded, so the number of samples needed can't be checked." };
-  const minimum = clearanceMinimum(squareFeet);
-  const sizeText = `${squareFeet.toLocaleString("en-US")} SF needs ${minimum}`;
-  if (fc.length < minimum) return { kind: "flag", text: `${fc.length} clearance ${fc.length === 1 ? "sample" : "samples"} taken; ${sizeText}.` };
+  if ("problem" in need) return { kind: "flag", text: need.problem };
+  const needText = `${need.count} needed (${need.why})`;
+  if (fc.length < need.count) return { kind: "flag", text: `${fc.length} clearance ${fc.length === 1 ? "sample" : "samples"} taken; ${needText}.` };
   const problems = fc.filter((s) => resultOfSample(s)?.kind === "problem").length;
   if (problems > 0) return { kind: "flag", text: `${problems} of ${fc.length} clearance samples have no result: see the flag on each.` };
   const tem = fc.filter((s) => s.method === "TEM").length;
   const pcm = fc.length - tem;
   const done = fc.filter((s) => resultOfSample(s)?.kind === "result").length;
-  if (done < pcm) return { kind: "waiting", text: `${done} of ${pcm} PCM clearance samples counted (${sizeText}).` };
+  if (done < pcm) return { kind: "waiting", text: `${done} of ${pcm} PCM clearance samples counted; ${needText}.` };
   if (tem > 0) return { kind: "waiting", text: `PCM results below 0.01 f/cc; ${tem} TEM ${tem === 1 ? "sample's result comes" : "samples' results come"} from the lab.` };
-  return { kind: "passes", samples: fc.length, minimum };
+  return { kind: "passes", samples: fc.length, minimum: need.count };
 }

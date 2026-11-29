@@ -11,7 +11,9 @@ import { SaveStatus } from "@/components/save-status";
 
 /** Check out now, or "I left earlier" with the time and a reason. */
 /** `running`: samples still running; check-out warns (pumps can't be stopped from the phone after it). */
-export function CheckOutForm({ firmId, jobId, visitId, running = 0 }: { firmId: string; jobId: string; visitId: string; running?: number }) {
+/** `shortfalls`: sampling minimums not met (warned, never blocking). */
+export function CheckOutForm(props: { firmId: string; jobId: string; visitId: string; running?: number; shortfalls?: string[] }) {
+  const { firmId, jobId, visitId, running = 0, shortfalls = [] } = props;
   const router = useRouter();
   const save = useFieldSave(firmId);
   const [open, setOpen] = useState(false);
@@ -51,6 +53,16 @@ export function CheckOutForm({ firmId, jobId, visitId, running = 0 }: { firmId: 
         <Flag kind="review">
           {running === 1 ? "1 sample is" : `${running} samples are`} still running. Stop {running === 1 ? "it" : "them"} under Air samples
           before checking out; after check-out they can&apos;t be stopped from the phone.
+        </Flag>
+      )}
+      {shortfalls.length > 0 && (
+        <Flag kind="review">
+          Sampling minimums not met (the reviewer will see these; you can still check out):
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+            {shortfalls.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
         </Flag>
       )}
       <EnteredLaterFields

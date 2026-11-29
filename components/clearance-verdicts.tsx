@@ -1,11 +1,13 @@
 // Final clearance for each work area that has clearance samples: passes only
-// with enough samples for the containment size and every result below 0.01
-// f/cc (lib/calc/sample-result.ts); otherwise a flag or what's still to come.
+// with the samples it needs today (by containment size, or as changed on site)
+// and every result below 0.01 f/cc (lib/calc/sample-result.ts); otherwise a
+// flag or what's still to come.
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { clearanceVerdict, type SampleForResult, type SampleResult } from "@/lib/calc/sample-result";
+import type { Need } from "@/lib/checks/minimums";
 
-export function ClearanceVerdicts(props: { samples: SampleForResult[]; results: Map<string, SampleResult>; sizes: Map<string, number> }) {
+export function ClearanceVerdicts(props: { samples: SampleForResult[]; results: Map<string, SampleResult>; needs: Map<string, Need> }) {
   const fc = props.samples.filter((s) => s.purpose === "clearance");
   const areas = [...new Set(fc.map((s) => s.workArea))];
   return (
@@ -14,7 +16,7 @@ export function ClearanceVerdicts(props: { samples: SampleForResult[]; results: 
         const v = clearanceVerdict(
           fc.filter((s) => s.workArea === area),
           props.results,
-          props.sizes.get(area) ?? null,
+          props.needs.get(area) ?? { problem: "The number of clearance samples needed couldn't be worked out." },
         );
         const label = `Final clearance, ${area}:`;
         if (v.kind === "passes") {

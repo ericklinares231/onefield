@@ -11,6 +11,9 @@ import type { ListRow } from "@/lib/checks/scope";
 import { getJob } from "@/lib/db/jobs";
 import { listMaterials } from "@/lib/db/materials";
 import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
+import { listJobActivities, listJobMinimumChanges, listMinimumVersions } from "@/lib/db/minimums";
+import { visitMinimums } from "@/lib/checks/visit-minimums";
+import { WorkAreaMinimums } from "@/components/work-area-minimums";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
@@ -36,7 +39,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
   const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
   if (!job || !visit) notFound();
-  const [lines, setups, scopes, materials, versions, samples, counts, sizes] = await Promise.all([
+  const [lines, setups, scopes, materials, versions, samples, counts, sizes, minimumVersions, activities, changes] = await Promise.all([
     listVisitLog(firmId, visitId),
     listVisitMorningSetup(firmId, visitId),
     listVisitScopes(firmId, visitId),
@@ -45,7 +48,19 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     listVisitSamples(firmId, visitId),
     listVisitCounts(firmId, visitId),
     listClearanceAreas(firmId, visitId),
+    listMinimumVersions(firmId),
+    listJobActivities(firmId, jobId),
+    listJobMinimumChanges(firmId, jobId),
   ]);
+  const minimums = visitMinimums({
+    visit,
+    workAreas: setups.map((s) => s.briefing.workArea),
+    activities,
+    samples,
+    versions: minimumVersions,
+    sizes,
+    changes,
+  });
   const own = visit.userId === user.id && visit.checkedOutAt !== null;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
   const rowsForCheck: ListRow[] = materials;
@@ -170,6 +185,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           </tbody>
         </table>
       </section>
+      <WorkAreaMinimums areas={minimums.areas} noMinimums={minimums.noMinimums} firmId={firmId} visitId={visitId} editable={false} />
       {samples.length > 0 && (
         <SamplesSection
           firmId={firmId}
@@ -178,7 +194,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           samples={samples}
           stop={own ? "later" : null}
           counts={counts}
-          sizes={sizes}
+          needs={new Map(minimums.areas.map((a) => [a.workArea, a.clearanceNeed]))}
           // The tech who took the samples, or the firm's reviewer or admin, enters fiber counts.
           canCount={visit.userId === user.id || me.role === "admin" || me.role === "reviewer"}
         />

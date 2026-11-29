@@ -3,6 +3,12 @@
 import { describe, expect, it } from "vitest";
 import type { Count } from "@/lib/calc/fcc";
 import { clearanceVerdict, type SampleForResult, visitResults } from "@/lib/calc/sample-result";
+import { type Minimums, needFor } from "@/lib/checks/minimums";
+
+// The pilot firm's IH's defaults (Nov 28, 2026).
+const PILOT: Minimums = { prepBackground: 2, abatementArea: 2, clearanceUnder1500: 2, clearanceUnder5000: 3, clearance5000Up: 4, excursionPerPersonal: 1 };
+const sized = (squareFeet: number | null) =>
+  needFor("clearance", { minimums: PILOT, squareFeet, changes: [], visit: { id: "v", checkedInAt: "2026-10-03T13:00:00Z" }, workArea: "Basement" });
 
 const EDT = -240;
 // Local 18:05 → 19:25 on an EDT day is 22:05Z → 23:25Z.
@@ -93,48 +99,48 @@ describe("clearance by work area", () => {
 
   it("Test job E: five clearance samples on 5,200 SF (4 needed), all below 0.01, pass", () => {
     const results = visitResults([...five, blank("9")], eCounts());
-    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "passes", samples: 5, minimum: 4 });
+    expect(clearanceVerdict(five, results, sized(5200))).toEqual({ kind: "passes", samples: 5, minimum: 4 });
   });
 
   it("Test job E with only 3 samples on 5,200 SF is flagged, even with every result below 0.01", () => {
     const three = five.slice(0, 3);
     const results = visitResults([...three, blank("9")], eCounts());
-    expect(clearanceVerdict(three, results, 5200)).toEqual({ kind: "flag", text: "3 clearance samples taken; 5,200 SF needs 4." });
+    expect(clearanceVerdict(three, results, sized(5200))).toEqual({ kind: "flag", text: "3 clearance samples taken; 4 needed (5,200 SF)." });
   });
 
   it("Test job F: two clearance samples on 125 SF meet the minimum; one is flagged", () => {
     const two = [sample("1"), sample("2")];
     const results = visitResults([...two, blank("9")], new Map([["1", c(8.5)], ["2", c(8.5)], ["9", c(0)]]));
-    expect(clearanceVerdict(two, results, 125).kind).toBe("passes");
-    expect(clearanceVerdict(two.slice(0, 1), results, 125)).toEqual({ kind: "flag", text: "1 clearance sample taken; 125 SF needs 2." });
+    expect(clearanceVerdict(two, results, sized(125)).kind).toBe("passes");
+    expect(clearanceVerdict(two.slice(0, 1), results, sized(125))).toEqual({ kind: "flag", text: "1 clearance sample taken; 2 needed (125 SF)." });
   });
 
   it("no containment size recorded: flagged, never assumed", () => {
     const results = visitResults([...five, blank("9")], eCounts());
-    expect(clearanceVerdict(five, results, null).kind).toBe("flag");
+    expect(clearanceVerdict(five, results, sized(null)).kind).toBe("flag");
   });
 
   it("one sample over the limit fails it, even before the others are counted", () => {
     const results = visitResults([...five, blank("9")], new Map([["1", c(40)], ["9", c(0)]]));
-    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "fails", over: ["100326-01"] });
+    expect(clearanceVerdict(five, results, sized(5200))).toEqual({ kind: "fails", over: ["100326-01"] });
   });
 
   it("not all counted: waiting, with how many have a result", () => {
     const results = visitResults([...five, blank("9")], new Map([["1", c(4.5)], ["9", c(0)]]));
-    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "waiting", text: "1 of 5 PCM clearance samples counted (5,200 SF needs 4)." });
+    expect(clearanceVerdict(five, results, sized(5200))).toEqual({ kind: "waiting", text: "1 of 5 PCM clearance samples counted; 4 needed (5,200 SF)." });
   });
 
   it("all counted but the field blank isn't: a flag naming why, not 'waiting'", () => {
     const counts = eCounts();
     counts.delete("9");
     const results = visitResults([...five, blank("9")], counts);
-    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "flag", text: "5 of 5 clearance samples have no result: see the flag on each." });
+    expect(clearanceVerdict(five, results, sized(5200))).toEqual({ kind: "flag", text: "5 of 5 clearance samples have no result: see the flag on each." });
   });
 
   it("a TEM clearance sample: PCM results shown as below, the TEM result awaited from the lab", () => {
     const withTem = [...five, e("6", { method: "TEM" })];
     const results = visitResults([...withTem, blank("9")], eCounts());
-    expect(clearanceVerdict(withTem, results, 5200)).toEqual({ kind: "waiting", text: "PCM results below 0.01 f/cc; 1 TEM sample's result comes from the lab." });
+    expect(clearanceVerdict(withTem, results, sized(5200))).toEqual({ kind: "waiting", text: "PCM results below 0.01 f/cc; 1 TEM sample's result comes from the lab." });
   });
 });
 

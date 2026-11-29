@@ -80,6 +80,9 @@ export default async function HomePage() {
                       <Link href={`/firms/${firm.firmId}/saves`} className={`${ui.secondary} ${f.buttonLink}`}>
                         Save report
                       </Link>
+                      <Link href={`/firms/${firm.firmId}/minimums`} className={`${ui.secondary} ${f.buttonLink}`}>
+                        Sampling minimums
+                      </Link>
                     </>
                   )}
                 </div>
