@@ -4,7 +4,8 @@
 
 export const RESIDENTIAL = "Residential";
 
-export type NoticesChoice = { notNeeded: string | null } | { problem: "pick" | "reason" | "too-long" };
+export type NoticesProblem = "pick" | "reason" | "too-long" | "use-residential";
+export type NoticesChoice = { notNeeded: string | null } | { problem: NoticesProblem };
 
 /**
  * needed: "yes" or "no"; reason: "residential" or "other"; other: the typed
@@ -17,12 +18,15 @@ export function readNoticesChoice(input: { needed: string; reason: string; other
   if (input.reason !== "other") return { problem: "reason" };
   const other = input.other.trim().replace(/\s+/g, " ").replace(/[.\s]+$/, "");
   if (!other) return { problem: "reason" };
+  // "Residential" means something (no DOLI), so it only comes from its own button.
+  if (/^residential\b/i.test(other)) return { problem: "use-residential" };
   if (other.length > 200) return { problem: "too-long" };
   return { notNeeded: other };
 }
 
-export const NOTICES_PROBLEM_TEXT: Record<"pick" | "reason" | "too-long", string> = {
+export const NOTICES_PROBLEM_TEXT: Record<NoticesProblem, string> = {
   pick: "Choose whether this job needs notifications.",
   reason: "Say why this job doesn't need notifications: Residential, or type the reason.",
   "too-long": "Keep the reason under 200 characters.",
+  "use-residential": "For a residential job, tap Residential instead of typing it.",
 };

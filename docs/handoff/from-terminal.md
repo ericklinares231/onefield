@@ -15,6 +15,19 @@ Entry format:
 
 ---
 
+## 2026-11-28: Virginia DOLI and residential jobs
+- Built: "Not needed: Residential" also hides the Virginia DOLI warning (IH: DOLI
+  doesn't apply to residential). Other reasons keep DOLI required, with its date
+  box shown. "Residential" only from its button. IH answer recorded for later:
+  apartment buildings over 4 units: each unit its own containment and clearance.
+- Commits / migrations: merge of doli-residential; no migrations.
+- Review routine: tests 229 pass/1 skip; lint, build OK. /code-review 5 findings
+  fixed. /security-review not required (no DB, sign-in, routes, uploads).
+- Live?: merged to main and pushed.
+- Left / next: air samples when the IH answers the sample questions (per-unit
+  clearance for apartment buildings).
+- Questions: none
+
 ## 2026-11-28: Notifications and permits "not needed"
 - Built: per job, Needed (default) / Not needed with a reason (Residential, or
   typed). Not needed hides the NESHAP warning; the reviewer sees the reason and

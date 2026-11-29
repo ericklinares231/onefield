@@ -53,8 +53,13 @@ describe("setup checks when notifications aren't needed", () => {
     });
   });
 
-  it("a Virginia job with friable material and no DOLI date is still flagged (until the IH confirms)", () => {
+  it("Virginia DOLI doesn't apply to residential jobs: no DOLI warning when marked Residential", () => {
     const codes = checkJobSetup({ ...job, noticesNotNeeded: "Residential" }).map((f) => f.code);
+    expect(codes).not.toContain("doli-missing");
+  });
+
+  it("any other not-needed reason keeps the Virginia DOLI warning for friable material", () => {
+    const codes = checkJobSetup({ ...job, noticesNotNeeded: "Notice filed by the contractor" }).map((f) => f.code);
     expect(codes).toContain("doli-missing");
   });
 });
@@ -63,6 +68,19 @@ describe("reason tidying", () => {
   it("a typed reason ending in a period doesn't get two", () => {
     expect(readNoticesChoice({ needed: "no", reason: "other", other: "Notice filed by contractor. " })).toEqual({
       notNeeded: "Notice filed by contractor",
+    });
+  });
+});
+
+describe("Residential only from its own button", () => {
+  it("typing residential under Other is refused: tap Residential", () => {
+    for (const typed of ["residential", "Residential", "Residential home", " RESIDENTIAL "]) {
+      expect(readNoticesChoice({ needed: "no", reason: "other", other: typed }), typed).toEqual({ problem: "use-residential" });
+    }
+  });
+  it("a reason that only mentions it later is fine", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "other", other: "Not residential; notice filed by contractor" })).toEqual({
+      notNeeded: "Not residential; notice filed by contractor",
     });
   });
 });

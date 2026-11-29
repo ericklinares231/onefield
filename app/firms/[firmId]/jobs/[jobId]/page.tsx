@@ -52,6 +52,7 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   "notices-pick": { text: NOTICES_PROBLEM_TEXT.pick, ok: false },
   "notices-reason": { text: NOTICES_PROBLEM_TEXT.reason, ok: false },
   "notices-too-long": { text: NOTICES_PROBLEM_TEXT["too-long"], ok: false },
+  "notices-use-residential": { text: NOTICES_PROBLEM_TEXT["use-residential"], ok: false },
   "status-saved": { text: "Job status updated.", ok: true },
   assigned: { text: "Tech assigned. They'll see this job on their home screen.", ok: true },
   "already-assigned": { text: "That person is already assigned.", ok: false },
