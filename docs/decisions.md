@@ -220,16 +220,20 @@ deleting it when a decision changes.
   choice; monitoring is the common case. (Raised by /code-review.)
 - **2026-11-28: Virginia DOLI doesn't apply to residential jobs** (pilot firm's IH). A
   job marked "Not needed: Residential" shows no DOLI warning; any other reason keeps
-  the DOLI check for Virginia friable material. Replaces "DOLI warning stays until
-  the IH confirms" below.
+  the DOLI check for Virginia friable material, with its date box still in use.
+  "Residential" only comes from its own button (typing it under Other is refused).
+  Why: the pilot firm's IH says Virginia DOLI doesn't apply to residential jobs, so
+  a warning there would be noise the reviewer learns to ignore. Replaces "DOLI warning stays until the IH confirms" below.
 - **2026-11-28: Apartment buildings with more than 4 units: each unit is its own
   containment with its own final clearance** (pilot firm's IH). For the air samples
   and clearance feature: work areas, clearance sample minimums and clearance
-  letters are per unit, never shared across units.
+  letters are per unit, never shared across units. Why: the pilot firm's IH; each
+  unit is re-occupied on its own, so each needs its own clearance result.
 - **2026-11-28: Notifications and permits can be "not needed" for a job.** The office
   picks Needed (default) or Not needed with a reason: Residential, or another reason
   typed in. Not needed hides the NESHAP warning (the Virginia DOLI warning for friable
-  material is hidden only for Residential; see below); the reviewer sees the reason,
+  material stays until the pilot firm's IH confirms; **Replaced** by "Virginia DOLI
+  doesn't apply to residential jobs" above); the reviewer sees the reason,
   who marked it and when (stamped by the database), and the daily report will print "Notifications: not required
   (reason)" once the report is built. Dates already saved are kept. Why: owner;
   residential jobs don't need them. The pilot firm's IH to confirm how larger

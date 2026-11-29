@@ -71,3 +71,16 @@ describe("reason tidying", () => {
     });
   });
 });
+
+describe("Residential only from its own button", () => {
+  it("typing residential under Other is refused: tap Residential", () => {
+    for (const typed of ["residential", "Residential", "Residential home", " RESIDENTIAL "]) {
+      expect(readNoticesChoice({ needed: "no", reason: "other", other: typed }), typed).toEqual({ problem: "use-residential" });
+    }
+  });
+  it("a reason that only mentions it later is fine", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "other", other: "Not residential; notice filed by contractor" })).toEqual({
+      notNeeded: "Not residential; notice filed by contractor",
+    });
+  });
+});

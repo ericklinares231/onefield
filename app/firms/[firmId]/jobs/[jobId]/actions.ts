@@ -6,7 +6,7 @@ import { deleteJob, getJob, setJobStatus, updateJobNotices, type JobStatus } fro
 import { readQuantity } from "@/lib/checks/quantity";
 import { addMaterial, confirmMaterial, deleteMaterial, isCategory, setMaterialWorkArea } from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
-import { readNoticesChoice } from "@/lib/checks/notices";
+import { RESIDENTIAL, readNoticesChoice } from "@/lib/checks/notices";
 import { requireUser } from "@/lib/db/session";
 
 // Every action checks the signed-in person's role in this firm first; the
@@ -40,13 +40,15 @@ export async function saveNotices(firmId: string, jobId: string, formData: FormD
     other: text(formData, "notNeededOther"),
   });
   if ("problem" in choice) back(firmId, jobId, `notices-${choice.problem}`);
-  // "Not needed": the dates and permit numbers already saved stay exactly as
-  // they were (the boxes are hidden, so nothing typed there counts).
+  // "Not needed": what's already saved stays exactly as it was for the hidden
+  // boxes (nothing typed there counts). The DOLI date box stays in use unless
+  // the reason is Residential, because DOLI still applies otherwise.
   const saved = choice.notNeeded ? await getJob(firmId, jobId) : null;
   if (choice.notNeeded && !saved) notFound();
+  const doliHidden = choice.notNeeded === RESIDENTIAL;
   await updateJobNotices(firmId, jobId, {
     neshapNoticeDate: saved ? saved.neshapNoticeDate : neshap || null,
-    doliNoticeDate: saved ? saved.doliNoticeDate : doli || null,
+    doliNoticeDate: saved && doliHidden ? saved.doliNoticeDate : doli || null,
     permitNumbers: saved ? saved.permitNumbers : permits || null,
     noticesNotNeeded: choice.notNeeded,
   });

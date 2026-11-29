@@ -76,22 +76,23 @@ export function NoticesForm({ job, action }: { job: Job; action: (formData: Form
           </>
         )}
 
-        <div className={styles.stack} style={needed ? undefined : { display: "none" }}>
+        <div className={styles.stack}>
           <div className={styles.grid2}>
-            <div className={styles.field}>
+            <div className={styles.field} style={needed ? undefined : { display: "none" }}>
               <label htmlFor="neshapNoticeDate" className={styles.label}>
                 NESHAP / DEQ notice date
               </label>
               <input id="neshapNoticeDate" name="neshapNoticeDate" type="date" defaultValue={job.neshapNoticeDate ?? ""} className={styles.input} />
             </div>
-            <div className={styles.field}>
+            {/* Virginia DOLI still applies unless the job is residential. */}
+            <div className={styles.field} style={needed || reason === "other" ? undefined : { display: "none" }}>
               <label htmlFor="doliNoticeDate" className={styles.label}>
                 DOLI notice date (VA, friable)
               </label>
               <input id="doliNoticeDate" name="doliNoticeDate" type="date" defaultValue={job.doliNoticeDate ?? ""} className={styles.input} />
             </div>
           </div>
-          <div className={styles.field}>
+          <div className={styles.field} style={needed ? undefined : { display: "none" }}>
             <label htmlFor="permitNumbers" className={styles.label}>
               Permit numbers
             </label>
@@ -99,7 +100,13 @@ export function NoticesForm({ job, action }: { job: Job; action: (formData: Form
           </div>
         </div>
 
-        {!needed && <Flag kind="info">Dates and permit numbers already saved are kept, just hidden.</Flag>}
+        {!needed && (
+          <Flag kind="info">
+            {reason === "other"
+              ? "The NESHAP date and permit numbers already saved are kept, just hidden. The DOLI date still counts for Virginia friable material."
+              : "Dates and permit numbers already saved are kept, just hidden."}
+          </Flag>
+        )}
         <button type="submit" disabled={!answered} className={styles.secondary}>
           Save notifications
         </button>
