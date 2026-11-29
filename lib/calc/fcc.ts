@@ -43,11 +43,5 @@ export function resultText(fcc: number): string {
 /** A field blank's result as printed: "NFO" (no fibers observed), or its count. */
 export function blankText(c: Count): string {
   checkCount(c, "Field blank");
-  return c.fibers === 0 ? "NFO" : `${c.fibers} fibers / ${c.fields} fields`;
-}
-
-/** Clearance passes only when every final clearance sample is below 0.01 f/cc. */
-export function clearancePasses(results: number[]): boolean {
-  if (results.length === 0) throw new Error("No clearance results to judge");
-  return results.every((r) => r < CLEARANCE_LIMIT_FCC);
+  return c.fibers === 0 ? "NFO" : `${c.fibers} ${c.fibers === 1 ? "fiber" : "fibers"} / ${c.fields} fields`;
 }

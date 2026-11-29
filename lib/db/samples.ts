@@ -6,6 +6,7 @@ import "server-only";
 import type { Method, Purpose } from "@/lib/checks/samples";
 import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { REMOVED_MEMBER } from "./dashboard";
 
 export type SampleType = { code: string; label: string; purpose: Purpose };
 
@@ -101,4 +102,41 @@ export async function listClearanceAreas(firmId: string, visitId: string): Promi
   const { data, error } = await supabase.from("clearance_areas").select("work_area, square_feet").eq("firm_id", firmId).eq("visit_id", visitId);
   if (error) throw new Error(`Could not load the clearance areas: ${error.message}`);
   return new Map(data.map((r) => [r.work_area as string, r.square_feet as number]));
+}
+
+export type SampleCount = {
+  id: string;
+  fibers: number;
+  fields: number;
+  recountReason: string | null;
+  savedAt: string;
+  by: string;
+};
+
+/** Every fiber count on a visit, oldest first, by sample id (the newest is used). */
+export async function listVisitCounts(firmId: string, visitId: string): Promise<Map<string, SampleCount[]>> {
+  const out = new Map<string, SampleCount[]>();
+  if (!isUuid(visitId)) return out;
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("sample_counts")
+    .select("id, sample_id, fibers, fields, recount_reason, saved_at, profiles(email, full_name), air_samples!inner(visit_id)")
+    .eq("firm_id", firmId)
+    .eq("air_samples.visit_id", visitId)
+    .order("saved_at");
+  if (error) throw new Error(`Could not load the fiber counts: ${error.message}`);
+  for (const r of data) {
+    const p = r.profiles as unknown as { email: string; full_name: string | null } | null;
+    const list = out.get(r.sample_id as string) ?? [];
+    list.push({
+      id: r.id as string,
+      fibers: Number(r.fibers),
+      fields: r.fields as number,
+      recountReason: r.recount_reason as string | null,
+      savedAt: r.saved_at as string,
+      by: p ? (p.full_name ?? p.email) : REMOVED_MEMBER,
+    });
+    out.set(r.sample_id as string, list);
+  }
+  return out;
 }

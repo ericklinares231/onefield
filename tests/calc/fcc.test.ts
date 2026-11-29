@@ -1,7 +1,7 @@
 // f/cc from the pilot firm's real counts (Test jobs B, D, E, F), with the
 // CLAUDE.md formula. Field blanks on every one of those days were 0/100.
 import { describe, expect, it } from "vitest";
-import { blankDensity, blankText, clearancePasses, fibersPerCc, resultText } from "@/lib/calc/fcc";
+import { blankDensity, blankText, fibersPerCc, resultText } from "@/lib/calc/fcc";
 
 const NO_BLANK_FIBERS = blankDensity([
   { fibers: 0, fields: 100 },
@@ -61,17 +61,6 @@ describe("how results print", () => {
 
   it('a field blank with no fibers prints "NFO"', () => {
     expect(blankText({ fibers: 0, fields: 100 })).toBe("NFO");
-    expect(blankText({ fibers: 1, fields: 100 })).toBe("1 fibers / 100 fields");
-  });
-});
-
-describe("clearance", () => {
-  it("Test job E: five clearance samples all below 0.01 pass", () => {
-    const results = [4.5, 7.5, 3.5, 5.5, 2.5].map((fibers) => fibersPerCc({ fibers, fields: 100 }, NO_BLANK_FIBERS, 1215));
-    expect(clearancePasses(results)).toBe(true);
-  });
-  it("one sample at 0.01 or above fails it; no results can't be judged", () => {
-    expect(clearancePasses([0.003, 0.012])).toBe(false);
-    expect(() => clearancePasses([])).toThrow();
+    expect(blankText({ fibers: 1, fields: 100 })).toBe("1 fiber / 100 fields");
   });
 });

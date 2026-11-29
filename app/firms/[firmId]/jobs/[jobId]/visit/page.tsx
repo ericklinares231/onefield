@@ -12,7 +12,7 @@ import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
 import { isRunning } from "@/lib/checks/samples";
-import { listVisitSamples } from "@/lib/db/samples";
+import { listVisitCounts, listVisitSamples } from "@/lib/db/samples";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInButton } from "./check-in-button";
@@ -31,14 +31,15 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
-  const [lines, setups, scopes, samples] = hereVisit
+  const [lines, setups, scopes, samples, counts] = hereVisit
     ? await Promise.all([
         listVisitLog(firmId, hereVisit.id),
         listVisitMorningSetup(firmId, hereVisit.id),
         listVisitScopes(firmId, hereVisit.id),
         listVisitSamples(firmId, hereVisit.id),
+        listVisitCounts(firmId, hereVisit.id),
       ])
-    : [[], [], [], []];
+    : [[], [], [], [], new Map()];
 
   const setupHref = `/firms/${firmId}/jobs/${jobId}/visit/setup`;
   const areas = setups.map((s) => {
@@ -106,7 +107,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             )}
           </section>
 
-          <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" />
+          <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" counts={counts} canCount />
 
           {lines.length > 0 && (
             <section className={`${styles.card} ${styles.stack}`}>

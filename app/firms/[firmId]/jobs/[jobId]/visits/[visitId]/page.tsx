@@ -10,7 +10,7 @@ import styles from "@/components/ui.module.css";
 import type { ListRow } from "@/lib/checks/scope";
 import { getJob } from "@/lib/db/jobs";
 import { listMaterials } from "@/lib/db/materials";
-import { listVisitSamples } from "@/lib/db/samples";
+import { listVisitCounts, listVisitSamples } from "@/lib/db/samples";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
@@ -33,16 +33,17 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
   const { firmId, jobId, visitId } = await params;
   const { msg } = await searchParams;
   const user = await requireUser();
-  await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
+  const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
   if (!job || !visit) notFound();
-  const [lines, setups, scopes, materials, versions, samples] = await Promise.all([
+  const [lines, setups, scopes, materials, versions, samples, counts] = await Promise.all([
     listVisitLog(firmId, visitId),
     listVisitMorningSetup(firmId, visitId),
     listVisitScopes(firmId, visitId),
     listMaterials(firmId, jobId),
     getVisitDetails(firmId, visitId),
     listVisitSamples(firmId, visitId),
+    listVisitCounts(firmId, visitId),
   ]);
   const own = visit.userId === user.id && visit.checkedOutAt !== null;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
@@ -168,7 +169,18 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           </tbody>
         </table>
       </section>
-      {samples.length > 0 && <SamplesSection firmId={firmId} visitId={visitId} newHref={null} samples={samples} stop={visit.userId === user.id && visit.checkedOutAt !== null ? "later" : null} />}
+      {samples.length > 0 && (
+        <SamplesSection
+          firmId={firmId}
+          visitId={visitId}
+          newHref={null}
+          samples={samples}
+          stop={own ? "later" : null}
+          counts={counts}
+          // The tech who took the samples, or the firm's reviewer or admin, enters fiber counts.
+          canCount={visit.userId === user.id || me.role === "admin" || me.role === "reviewer"}
+        />
+      )}
     </FieldPage>
   );
 }
