@@ -20,10 +20,15 @@ export type Job = JobSummary & {
   neshapNoticeDate: string | null;
   doliNoticeDate: string | null;
   permitNumbers: string | null;
+  /** Why no notifications or permits are needed (e.g. "Residential"); null = needed. */
+  noticesNotNeeded: string | null;
+  /** Who last changed Needed / Not needed, and when (set by the database). */
+  noticesDecidedBy: string | null;
+  noticesDecidedAt: string | null;
 };
 
 const SUMMARY_COLUMNS = "id, firm_id, job_type, client_name, job_number, address, state, status";
-const JOB_COLUMNS = `${SUMMARY_COLUMNS}, neshap_notice_date, doli_notice_date, permit_numbers`;
+const JOB_COLUMNS = `${SUMMARY_COLUMNS}, neshap_notice_date, doli_notice_date, permit_numbers, notices_not_needed, notices_decided_at, notices_decider:profiles!jobs_notices_decided_by_fkey(email, full_name)`;
 
 type JobRow = {
   id: string;
@@ -37,6 +42,9 @@ type JobRow = {
   neshap_notice_date?: string | null;
   doli_notice_date?: string | null;
   permit_numbers?: string | null;
+  notices_not_needed?: string | null;
+  notices_decided_at?: string | null;
+  notices_decider?: { email: string; full_name: string | null } | null;
 };
 
 function toSummary(row: JobRow): JobSummary {
@@ -107,12 +115,20 @@ export async function getJob(firmId: string, jobId: string): Promise<Job | null>
   if (!data) {
     return null;
   }
-  const row = data as JobRow;
+  const row = data as unknown as JobRow;
   return {
     ...toSummary(row),
     neshapNoticeDate: row.neshap_notice_date ?? null,
     doliNoticeDate: row.doli_notice_date ?? null,
     permitNumbers: row.permit_numbers ?? null,
+    noticesNotNeeded: row.notices_not_needed ?? null,
+    noticesDecidedAt: row.notices_decided_at ?? null,
+    // Someone removed from the firm can't be looked up any more.
+    noticesDecidedBy: row.notices_decided_at
+      ? row.notices_decider
+        ? (row.notices_decider.full_name ?? row.notices_decider.email)
+        : "a former team member"
+      : null,
   };
 }
 
@@ -193,6 +209,8 @@ export type JobNotices = {
   neshapNoticeDate: string | null;
   doliNoticeDate: string | null;
   permitNumbers: string | null;
+  /** Why no notifications or permits are needed; null = needed. */
+  noticesNotNeeded: string | null;
 };
 
 export async function updateJobNotices(firmId: string, jobId: string, n: JobNotices): Promise<void> {
@@ -200,6 +218,7 @@ export async function updateJobNotices(firmId: string, jobId: string, n: JobNoti
     neshap_notice_date: n.neshapNoticeDate,
     doli_notice_date: n.doliNoticeDate,
     permit_numbers: n.permitNumbers,
+    notices_not_needed: n.noticesNotNeeded,
   });
 }
 

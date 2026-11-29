@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { JOB_STATUS_LABEL, JOB_TYPE_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import { checkJobSetup, isAsbestosJob } from "@/lib/checks/job-setup";
+import { NOTICES_PROBLEM_TEXT } from "@/lib/checks/notices";
 import { listAssignments } from "@/lib/db/job-people";
 import { getJob } from "@/lib/db/jobs";
 import { listJobDocuments } from "@/lib/db/documents";
@@ -27,7 +28,8 @@ import { DocumentsSection } from "./documents-section";
 import { VisitsSection } from "./visits-section";
 import { MaterialsSection } from "./materials-section";
 import { DeleteJobSection } from "./delete-job-section";
-import { NoticesSection, StatusControl, TechsSection } from "./office-sections";
+import { NoticesForm } from "./notices-form";
+import { StatusControl, TechsSection } from "./office-sections";
 import { Flag } from "@/components/flag";
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
@@ -47,6 +49,9 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   "has-visits": { text: "This job has field work recorded, so it can't be deleted.", ok: false },
   "type-delete": { text: "Type the word delete to confirm, then tap Delete job.", ok: false },
   "notices-saved": { text: "Notifications saved.", ok: true },
+  "notices-pick": { text: NOTICES_PROBLEM_TEXT.pick, ok: false },
+  "notices-reason": { text: NOTICES_PROBLEM_TEXT.reason, ok: false },
+  "notices-too-long": { text: NOTICES_PROBLEM_TEXT["too-long"], ok: false },
   "status-saved": { text: "Job status updated.", ok: true },
   assigned: { text: "Tech assigned. They'll see this job on their home screen.", ok: true },
   "already-assigned": { text: "That person is already assigned.", ok: false },
@@ -91,6 +96,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
     state: job.state,
     neshapNoticeDate: job.neshapNoticeDate,
     doliNoticeDate: job.doliNoticeDate,
+    noticesNotNeeded: job.noticesNotNeeded,
     assignedTechs: assigned.length,
     materials: materials.map((m) => ({ category: m.category, confirmed: m.confirmed })),
   });
@@ -171,7 +177,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
       />
 
       {isOffice && isAsbestosJob(job.jobType) && (
-        <NoticesSection job={job} action={bind(saveNotices)} />
+        <NoticesForm key={`${job.noticesNotNeeded ?? "needed"}|${job.noticesDecidedAt ?? ""}`} job={job} action={bind(saveNotices)} />
       )}
 
       {firm.role === "admin" && (

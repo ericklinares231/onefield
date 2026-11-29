@@ -15,6 +15,21 @@ Entry format:
 
 ---
 
+## 2026-11-28: Notifications and permits "not needed"
+- Built: per job, Needed (default) / Not needed with a reason (Residential, or
+  typed). Not needed hides the NESHAP warning; the reviewer sees the reason and
+  who marked it, when (stamped by the database). Saved dates kept. The Virginia
+  DOLI warning for friable material stays until the IH confirms.
+- Commits / migrations: migration 20261128000014_notices_not_needed applied to
+  the live database (3 columns on jobs + trigger); merged from notices-optional.
+- Review routine: tests 226 pass/1 skip; tests/db/notices_not_needed.sql passed
+  on the live database (rolled back, nothing left); Security Advisor unchanged
+  (2 known notes). /security-review clean; /code-review 6 findings fixed.
+- Live?: merged to main and pushed.
+- Left / next: ask the IH: Virginia DOLI on residential jobs; apartment buildings
+  over 4 units. Daily report to print "Notifications: not required (reason)".
+- Questions: the two IH questions above.
+
 ## 2026-11-28: Material cards and firm dashboard
 - Built: (1) job page material list is one card per material, grouped by work
   area with counts; Delete asks first; half-stated quantities flagged.

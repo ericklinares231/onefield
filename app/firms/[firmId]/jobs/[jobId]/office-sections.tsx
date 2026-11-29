@@ -59,56 +59,6 @@ export function TechsSection(props: {
   );
 }
 
-export function NoticesSection({ job, action }: { job: Job; action: Action }) {
-  return (
-    <section className={styles.card}>
-      <h2 className={styles.h2}>Notifications and permits</h2>
-      <form action={action} className={styles.stack}>
-        <div className={styles.grid2}>
-          <div className={styles.field}>
-            <label htmlFor="neshapNoticeDate" className={styles.label}>
-              NESHAP / DEQ notice date
-            </label>
-            <input
-              id="neshapNoticeDate"
-              name="neshapNoticeDate"
-              type="date"
-              defaultValue={job.neshapNoticeDate ?? ""}
-              className={styles.input}
-            />
-          </div>
-          <div className={styles.field}>
-            <label htmlFor="doliNoticeDate" className={styles.label}>
-              DOLI notice date (VA, friable)
-            </label>
-            <input
-              id="doliNoticeDate"
-              name="doliNoticeDate"
-              type="date"
-              defaultValue={job.doliNoticeDate ?? ""}
-              className={styles.input}
-            />
-          </div>
-        </div>
-        <div className={styles.field}>
-          <label htmlFor="permitNumbers" className={styles.label}>
-            Permit numbers
-          </label>
-          <input
-            id="permitNumbers"
-            name="permitNumbers"
-            defaultValue={job.permitNumbers ?? ""}
-            className={styles.input}
-          />
-        </div>
-        <button type="submit" className={styles.secondary}>
-          Save notifications
-        </button>
-      </form>
-    </section>
-  );
-}
-
 const NEXT_STATUS: Record<JobStatus, { to: JobStatus; label: string } | null> = {
   setup: { to: "active", label: "Mark job active" },
   active: { to: "complete", label: "Mark job complete" },

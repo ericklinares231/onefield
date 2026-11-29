@@ -1,0 +1,68 @@
+import { describe, expect, it } from "vitest";
+import { checkJobSetup, type JobSetupInput } from "@/lib/checks/job-setup";
+import { readNoticesChoice } from "@/lib/checks/notices";
+
+describe("readNoticesChoice", () => {
+  it("needed: no reason stored", () => {
+    expect(readNoticesChoice({ needed: "yes", reason: "residential", other: "x" })).toEqual({ notNeeded: null });
+  });
+  it("not needed, residential", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "residential", other: "" })).toEqual({ notNeeded: "Residential" });
+  });
+  it("not needed, other: the typed reason, tidied", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "other", other: "  Notice filed by   the contractor " })).toEqual({
+      notNeeded: "Notice filed by the contractor",
+    });
+  });
+  it("not needed with no reason is refused, never guessed", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "", other: "" })).toEqual({ problem: "reason" });
+    expect(readNoticesChoice({ needed: "no", reason: "other", other: "   " })).toEqual({ problem: "reason" });
+  });
+  it("nothing picked is refused", () => {
+    expect(readNoticesChoice({ needed: "", reason: "", other: "" })).toEqual({ problem: "pick" });
+  });
+  it("a reason over 200 characters is refused", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "other", other: "x".repeat(201) })).toEqual({ problem: "too-long" });
+  });
+});
+
+describe("setup checks when notifications aren't needed", () => {
+  const job: JobSetupInput = {
+    jobType: "asbestos_monitoring",
+    state: "VA",
+    neshapNoticeDate: null,
+    doliNoticeDate: null,
+    noticesNotNeeded: null,
+    assignedTechs: 1,
+    materials: [{ category: "friable", confirmed: true }],
+  };
+
+  it("needed (default): missing NESHAP and DOLI are flagged as before", () => {
+    const codes = checkJobSetup(job).map((f) => f.code);
+    expect(codes).toContain("neshap-missing");
+    expect(codes).toContain("doli-missing");
+  });
+
+  it("not needed: no NESHAP warning; the reviewer sees why instead", () => {
+    const flags = checkJobSetup({ ...job, noticesNotNeeded: "Residential" });
+    expect(flags.map((f) => f.code)).not.toContain("neshap-missing");
+    expect(flags).toContainEqual({
+      code: "notices-not-needed",
+      level: "info",
+      message: "Notifications and permits not needed: Residential.",
+    });
+  });
+
+  it("a Virginia job with friable material and no DOLI date is still flagged (until the IH confirms)", () => {
+    const codes = checkJobSetup({ ...job, noticesNotNeeded: "Residential" }).map((f) => f.code);
+    expect(codes).toContain("doli-missing");
+  });
+});
+
+describe("reason tidying", () => {
+  it("a typed reason ending in a period doesn't get two", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "other", other: "Notice filed by contractor. " })).toEqual({
+      notNeeded: "Notice filed by contractor",
+    });
+  });
+});
