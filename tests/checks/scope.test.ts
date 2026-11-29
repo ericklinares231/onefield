@@ -17,8 +17,7 @@ import survey from "../fixtures/test-job-g-survey.json";
 
 const pages: PageText[] = (survey as string[]).map((text, i) => ({ page: i + 1, text, method: "text" }));
 const reportRows: ListRow[] = findMaterials(pages).map((r) => ({
-  // "Sample 110326-39" → "110326-39"
-  id: r.notes[0].replace(/^Sample /, ""),
+  id: r.sampleId ?? r.material,
   workArea: r.workArea,
   material: r.material,
   locations: r.locations,

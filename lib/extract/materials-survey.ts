@@ -17,11 +17,13 @@ const PERCENT = /(\d+(?:\.\d+)?\s*%\s*(?:-\s*\d+(?:\.\d+)?\s*%\s*)?)(chrysotile|
 const TRACE = /trace\s*\(\s*<\s*1\s*%\s*\)\s*(chrysotile|amosite|crocidolite|anthophyllite|tremolite|actinolite)?/i;
 const RESULT_AT_END = new RegExp(`(?:NAD|${TRACE.source}|${PERCENT.source})\\s*$`, "i");
 
-/** True when the document has a sample inventory with IDs like 110326-07 and PLM results. */
+/**
+ * True when the document has both a numbered summary of confirmed ACMs and a
+ * numbered sample inventory with sample IDs (a lab appendix alone isn't enough).
+ */
 export function isSurveyLayout(pages: PageText[]): boolean {
-  const all = pages.map((p) => p.text).join("\n");
-  const ids = all.match(/^\d{6}-\d{2,3}\b/gm) ?? [];
-  return ids.length >= 3 && /\bPLM\b|polarized light/i.test(all) && /sample\s+inventory|sample\s+id/i.test(all);
+  const s = splitSections(pages);
+  return blocks(s.summary).length > 0 && blocks(s.inventory).length >= 3;
 }
 
 type Section = "before" | "summary" | "inventory" | "after";
@@ -48,9 +50,17 @@ function tidyResult(r: string): string {
 function blocks(lines: PageLine[]): Block[] {
   const out: Block[] = [];
   let current: { id: string; page: number; lines: string[] } | null = null;
+  let lastPage = -1;
   for (const { page, text } of lines) {
-    if (/^\d{1,2}$/.test(text)) continue; // page numbers
-    if (/^sample\s+id\b/i.test(text) || /^[A-Z][A-Z ]{3,}$/.test(text)) continue; // table headers, "MAIN BUILDING"
+    const firstOnPage = page !== lastPage && text !== "";
+    if (text !== "") lastPage = page;
+    // A bare page number is only skipped as the first line of a page ("see sample 46" keeps its 46).
+    if (firstOnPage && /^\d{1,2}$/.test(text)) continue;
+    if (/^sample\s+id\b/i.test(text)) continue; // a table's header row
+    // A heading like "AUXILIARY BUILDING" only between rows (the last row has its result);
+    // inside a row, an all-caps line such as "MEZZANINE" is a cell and is kept.
+    const rowDone = !current || RESULT_AT_END.test(joinLines(current.lines));
+    if (rowDone && /^[A-Z][A-Z ]{3,}$/.test(text) && !SAMPLE_ID.test(text)) continue;
     const m = SAMPLE_ID.exec(text);
     if (m) {
       if (current) out.push({ id: current.id, page: current.page, text: joinLines(current.lines) });
@@ -95,83 +105,96 @@ function areaOf(description: string): { area: string | null; rest: string } {
   return { area, rest: m[2] };
 }
 
-/** Reads a survey's confirmed ACMs (one row per sample) plus its trace samples. */
-export function findSurveyMaterials(pages: PageText[]): ExtractedRow[] {
+function splitSections(pages: PageText[]): Record<Section, PageLine[]> {
   const bySection: Record<Section, PageLine[]> = { before: [], summary: [], inventory: [], after: [] };
   let section: Section = "before";
   for (const line of contentLines(pages)) {
     section = sectionOf(line.text, section);
     bySection[section].push(line);
   }
+  return bySection;
+}
 
+/** Reads a survey's confirmed ACMs (one row per sample) plus its trace samples. */
+export function findSurveyMaterials(pages: PageText[]): ExtractedRow[] {
+  const bySection = splitSections(pages);
   const inventory = new Map(blocks(bySection.inventory).map((b) => [b.id, b]));
   const categories = categoriesFromConclusions(bySection.after);
   const rows: ExtractedRow[] = [];
+  const inSummary = new Set<string>();
 
+  const row = (b: Block, fields: Partial<ExtractedRow> & { material: string }, notes: string[]): ExtractedRow => {
+    const category = fields.category ?? null;
+    return {
+      asbestosContent: null,
+      condition: null,
+      locations: null,
+      quantity: null,
+      unit: null,
+      workArea: null,
+      sourcePage: b.page,
+      sampleId: b.id,
+      ...fields,
+      category,
+      notes: [`Sample ${b.id}`, ...notes, ...(category ? [] : ["Category not found in the document"]), "No quantity in the document"],
+    };
+  };
+
+  // 1. Every row of the summary table, never skipped.
   for (const s of blocks(bySection.summary)) {
+    inSummary.add(s.id);
     const percent = PERCENT.exec(s.text);
-    if (!percent) continue;
-    const material = s.text.slice(0, percent.index).trim();
-    const result = tidyResult(percent[0]);
-    const notes: string[] = [`Sample ${s.id}`, "No quantity in the document"];
+    const material = (percent ? s.text.slice(0, percent.index) : s.text).trim() || `Sample ${s.id}`;
+    const notes: string[] = [];
+    if (!percent) notes.push(`Couldn't read the PLM result for this sample ("${s.text}"); see the page.`);
+    const result = percent ? tidyResult(percent[0]) : null;
     const inv = inventory.get(s.id);
-    let locations: string | null = null;
-    let workArea: string | null = null;
+    let where: { area: string | null; rest: string } = { area: null, rest: "" };
     if (!inv) {
-      notes.push("Not found in the sample inventory; see the page");
+      notes.push("Not found in the sample inventory; see the page.");
     } else {
-      const { area, rest } = areaOf(inv.text.replace(RESULT_AT_END, "").trim());
-      workArea = area;
-      locations = rest || null;
+      const invResult = RESULT_AT_END.exec(inv.text);
+      where = areaOf((invResult ? inv.text.slice(0, invResult.index) : inv.text).trim());
       // Same material when every word of the summary's name is in the inventory line
       // ("Black Mastic" = "Black residual mastic"); "Joint Compound" vs "Drywall" is not.
-      const restWords = new Set(key(rest).split(" "));
+      // The inventory's cells (location, material, component) can't be told apart in
+      // the text, so a summary word in the location also counts.
+      const restWords = new Set(key(where.rest).split(" "));
       if (!key(material).split(" ").every((w) => restWords.has(w))) {
-        notes.push(`The summary table says "${material}"; the sample inventory says "${rest}". Check the page.`);
+        notes.push(`The summary table says "${material}"; the sample inventory says "${where.rest}". Check the page.`);
       }
-      const invResult = RESULT_AT_END.exec(inv.text);
-      if (invResult && tidyResult(invResult[0]) !== result) {
+      if (!invResult) notes.push("The sample inventory's result for this sample couldn't be read; see the page.");
+      else if (result && tidyResult(invResult[0]) !== result) {
         notes.push(`The summary table says ${result}; the sample inventory says ${tidyResult(invResult[0])}. Check the page.`);
       }
     }
-    const category = categoryFor(material, categories);
-    if (!category) notes.unshift("Category not found in the document");
-    rows.push({
-      material,
-      asbestosContent: result,
-      category,
-      condition: null,
-      locations,
-      quantity: null,
-      unit: null,
-      workArea,
-      sourcePage: inv?.page ?? s.page,
-      notes,
-    });
+    rows.push(
+      row(inv ?? s, { material, asbestosContent: result, category: categoryFor(material, categories), locations: where.rest || null, workArea: where.area }, notes),
+    );
   }
 
+  // 2. The inventory: positives missing from the summary, and trace samples.
   for (const b of inventory.values()) {
-    const trace = RESULT_AT_END.exec(b.text);
-    if (!trace || !TRACE.test(trace[0])) continue;
-    const { area, rest } = areaOf(b.text.slice(0, trace.index).trim());
-    const category = categoryFor(rest, categories);
-    rows.push({
-      material: rest || `Sample ${b.id}`,
-      asbestosContent: tidyResult(trace[0]),
-      category,
-      condition: null,
-      locations: rest || null,
-      quantity: null,
-      unit: null,
-      workArea: area,
-      sourcePage: b.page,
-      notes: [
-        `Sample ${b.id}`,
-        "Trace (<1%): below the 1% limit, so not counted as asbestos-containing by PLM. The lab recommends TEM; the reviewer decides.",
-        ...(category ? [] : ["Category not found in the document"]),
-        "No quantity in the document",
-      ],
-    });
+    if (inSummary.has(b.id)) continue;
+    const result = RESULT_AT_END.exec(b.text);
+    if (!result || /^NAD/i.test(result[0])) continue;
+    const where = areaOf(b.text.slice(0, result.index).trim());
+    const printed = `Printed in the inventory as "${where.rest}"; name the material before keeping this row.`;
+    if (TRACE.test(result[0])) {
+      rows.push(
+        row(b, { material: `Trace sample ${b.id}`, asbestosContent: tidyResult(result[0]), locations: where.rest || null, workArea: where.area }, [
+          "Trace (<1%): below the 1% limit, so not counted as asbestos-containing by PLM. The lab recommends TEM; the reviewer decides.",
+          printed,
+        ]),
+      );
+    } else {
+      rows.push(
+        row(b, { material: `Sample ${b.id}`, asbestosContent: tidyResult(result[0]), locations: where.rest || null, workArea: where.area }, [
+          "Positive in the sample inventory but not in the summary table. Check the page.",
+          printed,
+        ]),
+      );
+    }
   }
   return rows;
 }

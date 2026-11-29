@@ -44,7 +44,8 @@ export default async function ReviewDocumentPage({
   };
   const rows: ReviewRowInput[] = read.map((r, index) => ({
     index,
-    keep: true,
+    // Trace (<1%) samples start unticked: the reviewer decides whether to keep them.
+    keep: !/^Trace/i.test(r.asbestosContent ?? ""),
     workArea: r.workArea ?? "",
     material: r.material,
     asbestosContent: r.asbestosContent ?? "",
@@ -81,7 +82,8 @@ export default async function ReviewDocumentPage({
         </p>
         <p className={styles.muted}>
           Found {materialCount} material{materialCount === 1 ? "" : "s"} in {read.length} row
-          {read.length === 1 ? "" : "s"} (one row per quantity the document lists). The app copied what is printed
+          {read.length === 1 ? "" : "s"} (one row per quantity the document lists, or one per sample in a survey). Trace
+          samples start unticked. The app copied what is printed
           and guessed nothing. Check each row against its page; fix or untick anything that&apos;s wrong.
           {scanned > 0 ? " Scanned pages can misread small marks, so check floor numbers and names." : ""}
         </p>

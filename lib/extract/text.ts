@@ -61,8 +61,9 @@ export function contentLines(pages: PageText[]): PageLine[] {
       const line = raw.trim();
       if (repeated.has(lineKey(line))) continue;
       if (/^page\s+\d+\b\W*$/i.test(line)) continue;
-      // Stray marks from logos, stamps and margins ("~~", "eC", "i").
-      if (line.length > 0 && line.length <= 3 && !/\d/.test(line)) continue;
+      // Stray marks from logos, stamps and margins ("~~", "eC", "i"); a lab's
+      // "NAD" (no asbestos detected) is a result, not a mark, so it stays.
+      if (line.length > 0 && line.length <= 3 && !/\d/.test(line) && !/^NAD$/i.test(line)) continue;
       out.push({ page: p.page, text: line });
     }
   }

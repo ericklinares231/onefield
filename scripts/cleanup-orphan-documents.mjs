@@ -7,13 +7,16 @@
 //   node --env-file=.env.local scripts/cleanup-orphan-documents.mjs            (list only)
 //   node --env-file=.env.local scripts/cleanup-orphan-documents.mjs --delete   (asks before each delete)
 //
-// Stored records are never touched: only files with no record at all.
+// Stored records are never touched: only files with no record at all. Files
+// uploaded in the last 24 hours are skipped: the app saves a document's record
+// only after reading its pages (a few minutes for a scanned report).
 
 import { createInterface } from "node:readline/promises";
 import { stdin, stdout, argv, exit } from "node:process";
 import { createClient } from "@supabase/supabase-js";
 
 const BUCKET = "job-documents";
+const MIN_AGE_MS = 24 * 60 * 60 * 1000;
 const doDelete = argv.includes("--delete");
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -74,8 +77,14 @@ async function recordedPaths() {
 
 try {
   const [files, recorded] = await Promise.all([listFiles(), recordedPaths()]);
-  const orphans = files.filter((f) => !recorded.has(f.path));
+  const now = Date.now();
+  const noRecord = files.filter((f) => !recorded.has(f.path));
+  const tooNew = noRecord.filter((f) => !f.created || now - new Date(f.created).getTime() < MIN_AGE_MS);
+  const orphans = noRecord.filter((f) => !tooNew.includes(f));
   console.log(`${files.length} stored files, ${recorded.size} job document records, ${orphans.length} files with no record.`);
+  if (tooNew.length > 0) {
+    console.log(`${tooNew.length} more with no record were uploaded in the last 24 hours (or have no upload time) and are skipped: they may still be being read.`);
+  }
   for (const f of orphans) {
     const kb = f.size ? `${Math.round(f.size / 1024)} KB` : "size unknown";
     console.log(`  ${f.path}  (${kb}, uploaded ${f.created ?? "unknown"})`);

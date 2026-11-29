@@ -13,7 +13,7 @@ import survey from "../fixtures/test-job-g-survey.json";
 const pages: PageText[] = (survey as string[]).map((text, i) => ({ page: i + 1, text, method: "text" }));
 const rows = findMaterials(pages);
 const sample = (id: string) => {
-  const row = rows.find((r) => r.notes[0] === `Sample ${id}`);
+  const row = rows.find((r) => r.sampleId === id);
   if (!row) throw new Error(`No row for sample ${id}`);
   return row;
 };
@@ -28,7 +28,9 @@ describe("material list from a Test job G-style survey", () => {
   it("finds the 16 asbestos-containing samples and lists the 2 trace samples separately", () => {
     expect(acm).toHaveLength(16);
     expect(trace).toHaveLength(2);
-    expect(trace.map((r) => r.notes[0])).toEqual(["Sample 110326-46", "Sample 110326-54"]);
+    expect(trace.map((r) => r.sampleId)).toEqual(["110326-46", "110326-54"]);
+    // Location, material and component are printed together in the inventory: named by the reviewer.
+    expect(trace.map((r) => r.material)).toEqual(["Trace sample 110326-46", "Trace sample 110326-54"]);
   });
 
   it("copies the material and PLM result as printed", () => {
@@ -78,5 +80,61 @@ describe("material list from a Test job G-style survey", () => {
     const f = findJobFields(pages);
     expect(f.address?.value).toBe("100 Test Street, Springfield, VA 22150");
     expect(f.state?.value).toBe("VA");
+  });
+
+  it("copies a location's sample cross-reference whole (\"to sample 46\"), not dropped as a page number", () => {
+    expect(sample("110326-47").locations).toMatch(/sample 46/);
+  });
+});
+
+describe("a survey reader that never drops a sample (edited copies of the look-alike)", () => {
+  const edited = (from: string, to: string): PageText[] =>
+    pages.map((p) => ({ ...p, text: p.text.includes(from) ? p.text.replace(from, to) : p.text }));
+  const read = (ps: PageText[]) => findMaterials(ps);
+
+  it("a sample positive in the inventory but missing from the summary table is listed and flagged", () => {
+    // Take -13 (yellow glue) out of the summary table only.
+    const rowsWithout = read(edited("110326-13  Yellow Glue  2% Chrysotile\n", ""));
+    const r = rowsWithout.find((x) => x.sampleId === "110326-13");
+    expect(r?.asbestosContent).toBe("2% chrysotile");
+    expect(r?.notes).toContain("Positive in the sample inventory but not in the summary table. Check the page.");
+  });
+
+  it("a summary row whose result can't be read is kept and flagged, never skipped", () => {
+    const r = read(edited("110326-13  Yellow Glue  2% Chrysotile", "110326-13  Yellow Glue  Chrysotile two percent")).find(
+      (x) => x.sampleId === "110326-13",
+    );
+    expect(r?.asbestosContent).toBeNull();
+    expect(r?.notes.some((n) => n.startsWith("Couldn't read the PLM result"))).toBe(true);
+  });
+
+  it("the summary says positive but the inventory says NAD: the reviewer is told", () => {
+    // Inventory -04 (drywall) is NAD; add it to the summary as positive.
+    const r = read(edited("110326-02  Joint Compound  2% Chrysotile", "110326-02  Joint Compound  2% Chrysotile\n110326-04  Drywall  2% Chrysotile")).find(
+      (x) => x.sampleId === "110326-04",
+    );
+    expect(r?.notes.some((n) => /summary table says 2% chrysotile; the sample inventory says NAD/i.test(n))).toBe(true);
+  });
+
+  it("a paragraph report with a lab appendix of sample IDs isn't mistaken for a survey", () => {
+    const appendix: PageText = {
+      page: 9,
+      text: "Laboratory Results (PLM)\nSample ID Description Result\n120126-01 Drywall NAD\n120126-02 Floor tile 2% Chrysotile\n120126-03 Mastic NAD",
+      method: "text",
+    };
+    const paragraphReport: PageText = {
+      page: 1,
+      text: "Floor Tile - Tan: 2% chrysotile was detected, classified as a Category I non-friable ACM. Approximately 60 square feet is present.",
+      method: "text",
+    };
+    expect(isSurveyLayout([paragraphReport, appendix])).toBe(false);
+    expect(findMaterials([paragraphReport, appendix]).map((r) => r.material)).toContain("Floor Tile - Tan");
+  });
+
+  it("an area wrapped onto its own line inside a row (\"MEZZANINE\") is kept as the area", () => {
+    const r = read(
+      edited("110326-26  MEZZANINE  Electrical room  Black residual mastic  Floor  ", "110326-26\nMEZZANINE\nElectrical room  Black residual mastic  Floor  "),
+    ).find((x) => x.sampleId === "110326-26");
+    expect(r?.workArea).toBe("Mezzanine");
   });
 });

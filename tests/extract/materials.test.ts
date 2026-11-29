@@ -104,3 +104,42 @@ describe("material list from a report written in paragraphs (invented report)", 
     expect(rowsFor("Floor Tile - Tan")[0].workArea).toBeNull();
   });
 });
+
+describe("scanned pages: the reader copes with typical misreads (invented scan)", () => {
+  const scan: PageText[] = [
+    { page: 1, text: "Asbestos Inspection Report\n100 Test Street, Springfield, VA 22150\n\nIntroduction text with no materials.", method: "ocr" },
+    {
+      page: 2,
+      text: [
+        "Asbestos Inspection Report",
+        "100 Test Street, Springfield, VA 22150",
+        "",
+        "Ceiling Texture - White: 2% chrysotile was detected in the ceiling texture, classified as a Category Il non-friable ACM.",
+        "Approximately 450 square feet of ceiling texture is present on the 1* floor.",
+        "",
+        "Nail Hanger Mastic - Gray: 2% chrysotile was detected, classified as a Category IT non-friable ACM. Approximately 120 nail",
+        "hangers were observed throughout. i",
+        "",
+        "Window Glazing - Gray: 3% chrysotile was detected in the window glazing, classified as a Category II non-friable ACM.",
+        "Approximately 90 linear feet of window glazing is present.",
+      ].join("\n"),
+      method: "ocr",
+    },
+  ];
+  const scanned = findMaterials(scan);
+  const one = (name: string) => scanned.filter((r) => r.material === name);
+
+  it('reads "Category Il" and "Category IT" as Category II', () => {
+    expect(one("Ceiling Texture - White")[0].category).toBe("category_2");
+    expect(one("Nail Hanger Mastic - Gray")[0].category).toBe("category_2");
+  });
+
+  it('a stray mark after a period ("throughout. i") still ends the material; the next one is read on its own', () => {
+    expect(one("Nail Hanger Mastic - Gray").map((r) => [r.quantity, r.unit])).toEqual([[120, "each"]]);
+    expect(one("Window Glazing - Gray").map((r) => [r.quantity, r.unit])).toEqual([[90, "LF"]]);
+  });
+
+  it('a scan\'s "1*" floor is read as 1st, and the page is the one the material starts on', () => {
+    expect(one("Ceiling Texture - White")[0]).toMatchObject({ quantity: 450, unit: "SF", workArea: "1st floor", sourcePage: 2 });
+  });
+});

@@ -26,6 +26,8 @@ export type ExtractedRow = {
   sourcePage: number;
   /** Things the reviewer should look at, in plain words. */
   notes: string[];
+  /** A survey's sample number (e.g. "110326-07"), when the row comes from one. */
+  sampleId?: string;
 };
 
 /** Reads every material in the document, with whichever layout it uses. */
