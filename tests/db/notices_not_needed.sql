@@ -15,13 +15,12 @@ insert into public.firms (id, name) values
 insert into public.memberships (firm_id, user_id, role) values
   ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000000a1', 'reviewer'),
   ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000000a2', 'tech');
-insert into public.jobs (id, firm_id, job_type, client_name, address, state) values
-  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000f00a', 'asbestos_monitoring', 'Client One', '1 Test St', 'VA');
-
 set local role authenticated;
 
--- Office sets it, then clears it.
+-- Office creates the job (jobs record who created them), sets it, then clears it.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+insert into public.jobs (id, firm_id, job_type, client_name, address, state) values
+  ('00000000-0000-0000-0000-0000000000b1', '00000000-0000-0000-0000-00000000f00a', 'asbestos_monitoring', 'Client One', '1 Test St', 'VA');
 update public.jobs set notices_not_needed = 'Residential' where id = '00000000-0000-0000-0000-0000000000b1';
 do $$ begin
   if (select notices_not_needed from public.jobs where id = '00000000-0000-0000-0000-0000000000b1') is distinct from 'Residential' then
