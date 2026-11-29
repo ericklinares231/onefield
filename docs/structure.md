@@ -9,7 +9,7 @@ added, moved or removed.
 |---|---|
 | `CLAUDE.md` | The project rules Claude follows when writing code. Read it first. |
 | `app/` | The screens and web addresses of the app. One folder per screen. |
-| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look), `labels.ts` (the words shown for stored codes), `local-time.tsx` (shows a stored time in the reader's own time zone), `choice-buttons.tsx` (big one-tap answers like Full / Mini / None), `briefing-summary.tsx`, `inspection-summary.tsx` and `scope-summary.tsx` (a saved briefing, pre-work inspection or today's scope, read-only), `sign-out-button.tsx`, `confirm-delete.tsx` (a Delete button that asks "Delete X? This can't be undone." first). Field screens: `field-page.tsx` (the frame: back link, title, "Step x of y", big sizes; and `BottomBar` for the main action), `field.module.css` (the field sizes: 60 px targets, 17 px text), `flag.tsx` (a flag in color + icon + words), `toggle.tsx` (a big on/off answer instead of a tick box). |
+| `components/` | Shared building blocks used on many screens: `ui.module.css` (shared look), `labels.ts` (the words shown for stored codes), `local-time.tsx` (shows a stored time in the reader's own time zone), `choice-buttons.tsx` (big one-tap answers like Full / Mini / None), `briefing-summary.tsx`, `inspection-summary.tsx` and `scope-summary.tsx` (a saved briefing, pre-work inspection or today's scope, read-only), `sign-out-button.tsx`, `confirm-delete.tsx` (a Delete button that asks "Delete X? This can't be undone." first), `asbestos-type-input.tsx` (the "Asbestos type and %" box with an N/A button). Field screens: `field-page.tsx` (the frame: back link, title, "Step x of y", big sizes; and `BottomBar` for the main action), `field.module.css` (the field sizes: 60 px targets, 17 px text), `flag.tsx` (a flag in color + icon + words), `toggle.tsx` (a big on/off answer instead of a tick box). |
 | `lib/` | The app's logic, kept out of the screens so it can be tested. |
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
@@ -71,6 +71,7 @@ added, moved or removed.
 | `lib/checks/briefing.ts` | The supervisor briefing: what a complete set of answers is, the "full containment with no machines" flag, and what changed since the briefing it was carried over from. |
 | `lib/checklists/pre-work.ts` | The 9 pre-work inspection items and the report bullet for each tapped item (numbers come from the briefing; untapped items say nothing). |
 | `lib/checks/new-job.ts` | The rules for a new job's details (type, client, address, two-letter state), shared by both ways of creating a job. |
+| `lib/checks/asbestos-type.ts` | Asbestos type: how "N/A" (not applicable) is recognised and shown; blank means not stated yet. Text is saved as typed. |
 | `lib/checks/notices.ts` | Reads the job page's "Needed / Not needed" choice for notifications and permits; "not needed" always needs a reason. |
 | `lib/extract/` | Reading a job out of a document, with code only (no AI). Copies what is printed; never guesses. |
 | `lib/extract/read-pages.ts` | Reads each PDF page: uses the page's own text, or scans it (Tesseract OCR) if it's a picture. Runs on the server. |

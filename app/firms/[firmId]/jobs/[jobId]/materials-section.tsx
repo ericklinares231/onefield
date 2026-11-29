@@ -2,6 +2,7 @@ import { CATEGORY_LABEL, UNIT_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { Material } from "@/lib/db/materials";
 import { MaterialCard } from "./material-card";
+import { AsbestosTypeInput } from "@/components/asbestos-type-input";
 
 type Props = {
   firmId: string;
@@ -104,7 +105,7 @@ export function MaterialsSection({
               <label htmlFor="asbestosContent" className={styles.label}>
                 Asbestos type and %
               </label>
-              <input id="asbestosContent" name="asbestosContent" placeholder="e.g. 2–8% chrysotile" className={styles.input} />
+              <AsbestosTypeInput id="asbestosContent" name="asbestosContent" />
             </div>
             <div className={styles.field}>
               <label htmlFor="category" className={styles.label}>

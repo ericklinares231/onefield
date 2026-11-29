@@ -4,6 +4,7 @@ import { CATEGORY_LABEL, UNIT_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { ReviewRowInput } from "./review-types";
 import { Flag } from "@/components/flag";
+import { AsbestosTypeInput } from "@/components/asbestos-type-input";
 
 type Props = {
   row: ReviewRowInput;
@@ -54,7 +55,7 @@ export function RowEditor({ row, page, pageLink, notes, disabled, onChange }: Pr
           <label htmlFor={id("content")} className={styles.label}>
             Asbestos type and %
           </label>
-          <input id={id("content")} value={row.asbestosContent} onChange={set("asbestosContent")} disabled={disabled || !row.keep} className={styles.input} />
+          <AsbestosTypeInput id={id("content")} value={row.asbestosContent} onChange={(v) => onChange({ ...row, asbestosContent: v })} disabled={disabled || !row.keep} />
         </div>
         <div className={styles.field}>
           <label htmlFor={id("category")} className={styles.label}>

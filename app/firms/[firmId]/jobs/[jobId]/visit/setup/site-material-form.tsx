@@ -12,6 +12,7 @@ import styles from "@/components/ui.module.css";
 import type { MaterialCategory } from "@/lib/checks/job-setup";
 import { readQuantity } from "@/lib/checks/quantity";
 import type { MaterialUnit } from "@/lib/db/materials";
+import { AsbestosTypeInput } from "@/components/asbestos-type-input";
 
 export type NewRow = { material: string; location: string; quantity: string; unit: MaterialUnit | null; asbestos: string; category: MaterialCategory | null };
 export const BLANK: NewRow = { material: "", location: "", quantity: "", unit: null, asbestos: "", category: null };
@@ -60,7 +61,7 @@ export function SiteMaterialForm(props: {
         {more && (
           <>
             <label htmlFor="a" className={styles.label}>Asbestos type and %</label>
-            <input id="a" value={adding.asbestos} onChange={(e) => set({ asbestos: e.target.value })} maxLength={200} placeholder="e.g. 2–8% chrysotile" className={styles.input} />
+            <AsbestosTypeInput id="a" value={adding.asbestos} onChange={(v) => set({ asbestos: v })} maxLength={200} />
             <div className={styles.stack} role="group" aria-label="Category">
               {(Object.keys(CATEGORY_LABEL) as MaterialCategory[]).map((c) => (
                 <button key={c} type="button" aria-pressed={adding.category === c} onClick={() => set({ category: adding.category === c ? null : c })} className={styles.choice} style={{ textAlign: "left" }}>

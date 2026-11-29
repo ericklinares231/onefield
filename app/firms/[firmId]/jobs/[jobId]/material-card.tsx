@@ -5,6 +5,7 @@ import { Flag } from "@/components/flag";
 import { CATEGORY_LABEL, SOURCE_LABEL, UNIT_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { Material } from "@/lib/db/materials";
+import { asbestosTypeText } from "@/lib/checks/asbestos-type";
 
 type Props = {
   firmId: string;
@@ -31,7 +32,7 @@ function sourceText(m: Material): string {
 }
 
 export function MaterialCard({ firmId, m, isOffice, workAreaAction, confirmAction, deleteAction }: Props) {
-  const details = [m.asbestosContent, m.category ? CATEGORY_LABEL[m.category] : null].filter(Boolean).join(" · ");
+  const details = [asbestosTypeText(m.asbestosContent), m.category ? CATEGORY_LABEL[m.category] : null].filter(Boolean).join(" · ");
 
   return (
     <li className={styles.itemCard}>
