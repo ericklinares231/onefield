@@ -227,6 +227,18 @@ deleting it when a decision changes.
   changes. Check-out warns about pumps still running. The flow-drift limit is the
   pilot firm's 5% until the minimums step makes it a firm setting. Why: legal record,
   same rules as the visit log; matches how the sheets are filled in.
+- **2026-11-29: Fiber counts (air samples step 2).** The tech who took a PCM sample
+  enters its count (fibers in halves, fields 100 unless changed), also after
+  check-out; so can the firm's reviewer or admin. A recount is a new entry with a
+  reason: the first is kept, the newest is used, the reviewer sees all. With no field
+  blank counted (or none taken) a sample shows no f/cc, only a flag; the blank is never
+  assumed 0. TEM results come from the lab (not entered yet). f/cc is never stored;
+  it's worked out from the count, the litres and the visit's blanks. Final clearance
+  per work area passes only with enough samples for the containment size (pilot
+  defaults until step 3 makes them a firm setting) and every PCM result below 0.01
+  f/cc; TEM clearance waits for the lab. Personal and excursion samples aren't
+  flagged against 0.01 (it's a re-occupancy level, not a worker limit).
+  Why: owner's answers, 2026-11-29; CLAUDE.md "no fallbacks"; /code-review.
 - **2026-11-29: Air samples, owner's answers.** Fields counted default to 100 and the
   tech can change them. Containment size (SF) is typed once per work area when its
   first clearance sample starts. f/cc follows the CLAUDE.md formula (blank subtracted);

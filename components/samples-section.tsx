@@ -1,6 +1,7 @@
-// "Air samples" on today's visit: every sample with its ID, type and place;
-// running ones with Stop pump; stopped ones with their minutes and litres and
-// how they were worked out; flags for the reviewer in plain words.
+// "Air samples" on a visit: every sample with its ID, type and place; running
+// ones with Stop pump; stopped ones with their minutes and litres, their fiber
+// count and f/cc, and how each was worked out; final clearance per work area;
+// flags for the reviewer in plain words.
 import Link from "next/link";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
@@ -8,7 +9,12 @@ import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { sampleRun } from "@/lib/calc/sample-run";
 import { isRunning, sampleFlags } from "@/lib/checks/samples";
-import type { AirSample } from "@/lib/db/samples";
+import { visitResults } from "@/lib/calc/sample-result";
+import type { AirSample, SampleCount } from "@/lib/db/samples";
+import { ClearanceVerdicts } from "@/components/clearance-verdicts";
+import { CountHistory } from "@/components/count-history";
+import { ResultLine } from "@/components/result-line";
+import { CountSampleForm } from "@/components/count-sample-form";
 import { StopSampleForm } from "@/components/stop-sample-form";
 
 function Status({ s }: { s: AirSample }) {
@@ -43,6 +49,8 @@ function workedOut(startedAt: string, stoppedAt: string, utcOffsetMinutes: numbe
  * stop: "live" on the tech's own open visit (Stop pump taps the time); "later"
  * on their own checked-out visit (a pump left running: the stop time is entered
  * later with a reason); null for anyone else (read-only). newHref: Start a sample.
+ * counts: every fiber count, by sample. sizes: containment SF by work area. canCount: the viewer may enter counts
+ * (the tech who took the samples, or the firm's reviewer or admin).
  */
 export function SamplesSection(props: {
   firmId: string;
@@ -50,9 +58,14 @@ export function SamplesSection(props: {
   newHref: string | null;
   samples: AirSample[];
   stop: "live" | "later" | null;
+  counts: Map<string, SampleCount[]>;
+  sizes: Map<string, number>;
+  canCount: boolean;
 }) {
-  const { samples } = props;
+  const { samples, counts } = props;
   const running = samples.filter(isRunning).length;
+  const newest = new Map([...counts].map(([id, list]) => [id, list[list.length - 1]]));
+  const results = visitResults(samples, newest);
 
   return (
     <section className={`${styles.card} ${styles.stack}`}>
@@ -60,6 +73,7 @@ export function SamplesSection(props: {
         Air samples · {samples.length} today{running > 0 ? ` · ${running} running` : ""}
       </h2>
       {samples.length === 0 && <p className={styles.muted}>No samples yet.</p>}
+      <ClearanceVerdicts samples={samples} results={results} sizes={props.sizes} />
       <ul className={styles.list} style={{ gap: 10 }}>
         {samples.map((s) => (
           <li key={s.id} className={styles.itemCard}>
@@ -78,6 +92,11 @@ export function SamplesSection(props: {
                 {flag.text}
               </Flag>
             ))}
+            {!isRunning(s) && <ResultLine result={results.get(s.id)} />}
+            <CountHistory counts={counts.get(s.id) ?? []} />
+            {props.canCount && s.method === "PCM" && !isRunning(s) && (
+              <CountSampleForm firmId={props.firmId} visitId={props.visitId} sampleId={s.id} code={s.code} countIds={(counts.get(s.id) ?? []).map((c) => c.id)} />
+            )}
             {props.stop && isRunning(s) && (
               <StopSampleForm firmId={props.firmId} visitId={props.visitId} sampleId={s.id} code={s.code} afterCheckout={props.stop === "later"} />
             )}

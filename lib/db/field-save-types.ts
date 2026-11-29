@@ -79,7 +79,7 @@ export type FieldSaveRequest =
   | DetailsRequest
   | SampleRequest;
 
-/** Air samples (step 1: samples and pumps). */
+/** Air samples (step 1: samples and pumps; step 2: fiber counts). */
 export type SampleRequest =
   | {
       type: "start-sample";
@@ -117,6 +117,19 @@ export type SampleRequest =
       workArea: string;
       /** As typed: whole square feet. */
       squareFeet: string;
+    }
+  | {
+      /** A PCM fiber count (step 2). A recount is a new count with a reason. */
+      type: "count-sample";
+      countId: string;
+      sampleId: string;
+      visitId: string;
+      /** As typed: whole or half fibers. */
+      fibers: string;
+      /** As typed: fields counted (100 unless changed). */
+      fields: string;
+      /** Required when the sample already has a count. */
+      recountReason: string | null;
     };
 
 /** Visit details as the screen sends them (checked again on the server). */

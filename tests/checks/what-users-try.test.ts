@@ -9,6 +9,7 @@ import { checkFlowDrift } from "@/lib/checks/flow-drift";
 import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
 import { readQuantity } from "@/lib/checks/quantity";
 import { readFlow, readSquareFeet } from "@/lib/checks/samples";
+import { readFibers, readFields } from "@/lib/checks/counts";
 import { sampleRun } from "@/lib/calc/sample-run";
 import { type ListRow, scopeFlag, scopeStatus, whatTheListSays } from "@/lib/checks/scope";
 import { checkShortText } from "@/lib/checks/short-text";
@@ -318,5 +319,19 @@ describe("air samples: odd things typed or tapped on site", () => {
     expect(() =>
       sampleRun({ startedAt: "2026-11-25T16:00:05Z", stoppedAt: "2026-11-25T16:00:50Z", utcOffsetMinutes: -300, flowPreLpm: 10, flowPostLpm: 10 }),
     ).toThrow();
+  });
+});
+
+describe("fiber counts: odd things typed", () => {
+  it("fibers: comma decimals, thirds, units, emoji and blank get a plain answer; 0 is a real count", () => {
+    expect(readFibers("0")).toEqual({ ok: true, fibers: 0 });
+    expect(readFibers("8,5")).toEqual({ ok: false, problem: "Use a dot for decimals (8.5)." });
+    for (const bad of ["", "  ", "8.3", "8.25", "8 fibers", "½", "-2", "👷", "1e2", "NaN", "99999"]) {
+      expect(readFibers(bad).ok, bad).toBe(false);
+    }
+  });
+
+  it("fields: 0, part fields, '100 fields' and huge numbers are refused", () => {
+    for (const bad of ["0", "99.5", "100 fields", "", "10000", "-100"]) expect(readFields(bad).ok, bad).toBe(false);
   });
 });
