@@ -98,7 +98,7 @@ export function MaterialsSection({
               <label htmlFor="locations" className={styles.label}>
                 Locations
               </label>
-              <input id="locations" name="locations" placeholder="e.g. Suite 410, under carpet" className={styles.input} />
+              <input id="locations" name="locations" placeholder="e.g. Suite 210, under carpet" className={styles.input} />
             </div>
             <div className={styles.field}>
               <label htmlFor="asbestosContent" className={styles.label}>

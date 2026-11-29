@@ -166,7 +166,7 @@ describe("today's scope: words typed on site (material, where, approved by)", ()
   });
 
   it("keeps odd characters and emoji exactly as typed (only trims the ends)", () => {
-    expect(checkShortText("  Suite #410 / Ste. 470 — café 👷 ", "where it is")).toEqual({ ok: true, value: "Suite #410 / Ste. 470 — café 👷" });
+    expect(checkShortText("  Suite #210 / Ste. 260 — café 👷 ", "where it is")).toEqual({ ok: true, value: "Suite #210 / Ste. 260 — café 👷" });
     expect(checkShortText('12" x 12" VFT', "the material")).toEqual({ ok: true, value: '12" x 12" VFT' });
   });
 
@@ -189,18 +189,18 @@ describe("today's scope: odd ways to type where something is", () => {
     sourceDetail: null,
     confirmed: true,
   });
-  const rows = [row("410", "below carpet in Suite 410"), row("101", "below carpet in Suite 101")];
+  const rows = [row("210", "below carpet in Suite 210"), row("101", "below carpet in Suite 101")];
   const at = (typed: string) => whatTheListSays("floor tile", typed, rows, "4th floor").atLocation.map((r) => r.id);
 
   it("finds the suite however it's written", () => {
-    expect(at("Suite #410")).toEqual(["410"]);
-    expect(at("Ste. 410")).toEqual(["410"]);
-    expect(at("suites 410/470")).toEqual(["410"]);
+    expect(at("Suite #210")).toEqual(["210"]);
+    expect(at("Ste. 210")).toEqual(["210"]);
+    expect(at("suites 210/260")).toEqual(["210"]);
   });
 
-  it("never matches part of a number (Suite 1 isn't Suite 101; 4100 isn't 410)", () => {
+  it("never matches part of a number (Suite 1 isn't Suite 101; 2100 isn't 210)", () => {
     expect(at("Suite 1")).toEqual([]);
-    expect(at("Suite 4100")).toEqual([]);
+    expect(at("Suite 2100")).toEqual([]);
   });
 
   it("odd characters or emoji as the place: nothing matched, still flagged, no crash", () => {
@@ -210,7 +210,7 @@ describe("today's scope: odd ways to type where something is", () => {
   });
 
   it("a work area typed with different case and spaces still counts as the same area", () => {
-    const status = scopeStatus({ materialId: "410", typedMaterial: null, typedLocation: null }, rows, "  4TH Floor ");
+    const status = scopeStatus({ materialId: "210", typedMaterial: null, typedLocation: null }, rows, "  4TH Floor ");
     expect(status.kind).toBe("on-list");
   });
 });
@@ -224,7 +224,7 @@ describe("quick job: odd ways people type", () => {
   });
 
   it("a quantity that could mean two things is not read, and says why", () => {
-    const j = readOneLine("820,5 SF floor tile in Suite 410, 100 Test Street MD");
+    const j = readOneLine("820,5 SF floor tile in Suite 210, 100 Test Street MD");
     expect(j.rows[0]).toMatchObject({ material: "Floor tile", quantity: null, unit: null });
     expect(j.rows[0].notes[0]).toContain("820,5");
   });
@@ -238,9 +238,9 @@ describe("quick job: odd ways people type", () => {
   });
 
   it("a suite in the scope isn't mistaken for the street address", () => {
-    const j = readOneLine("floor mastic below carpet in Suite 470, 3401 Example Pike, Arlington VA");
-    expect(j.address).toBe("3401 Example Pike, Arlington, VA");
-    expect(j.rows[0]).toMatchObject({ material: "Floor mastic", location: "carpet in Suite 470" });
+    const j = readOneLine("floor mastic below carpet in Suite 260, 12 Sample Ct, Herndon VA");
+    expect(j.address).toBe("12 Sample Ct, Herndon, VA");
+    expect(j.rows[0]).toMatchObject({ material: "Floor mastic", location: "carpet in Suite 260" });
   });
 
   it("extra spaces, emoji and a very long line don't break it", () => {

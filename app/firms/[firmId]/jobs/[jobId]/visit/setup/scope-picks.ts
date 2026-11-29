@@ -9,7 +9,7 @@ export type Pick = { itemId: string; materialId: string | null; typedMaterial: s
 
 export type CarriedScope = { id: string; at: string; items: (ScopeItemRecord & { addedMaterialId: string | null })[] };
 
-/** "below carpet in Suite 410 · 820 SF · not confirmed yet" (the work area only when it isn't this one). */
+/** "below carpet in Suite 210 · 820 SF · not confirmed yet" (the work area only when it isn't this one). */
 export function rowHint(r: ListRow, workArea?: string): string {
   const parts = [r.locations, r.quantity !== null && r.unit !== null ? `${r.quantity.toLocaleString("en-US")} ${r.unit}` : null];
   if (!r.workArea) parts.push("no work area yet");

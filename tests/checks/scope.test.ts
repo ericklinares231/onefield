@@ -1,5 +1,5 @@
-// Today's scope against the material list. Uses the Test job A inspection
-// report's rows (scanned text, names and address replaced), read by the app.
+// Today's scope against the material list. Uses Test job G's asbestos
+// materials (the pilot firm's pre-demolition survey; tenant names replaced).
 import { describe, expect, it } from "vitest";
 import {
   carriedMaterialIds,
@@ -11,18 +11,15 @@ import {
   splitByArea,
   whatTheListSays,
 } from "@/lib/checks/scope";
-import { findMaterials } from "@/lib/extract/materials";
-import type { PageText } from "@/lib/extract/text";
-import scanned from "../fixtures/test-job-a-inspection-ocr.json";
+import { TEST_JOB_G_ROWS } from "../fixtures/test-job-g-materials";
 
-const pages: PageText[] = (scanned as string[]).map((text, i) => ({ page: i + 1, text, method: "ocr" }));
-const reportRows: ListRow[] = findMaterials(pages).map((r, i) => ({
-  id: `row-${i}`,
+const reportRows: ListRow[] = TEST_JOB_G_ROWS.map((r) => ({
+  id: r.sample,
   workArea: r.workArea,
   material: r.material,
   locations: r.locations,
-  quantity: r.quantity,
-  unit: r.unit,
+  quantity: null,
+  unit: null,
   source: "inspection_report",
   sourceDetail: null,
   confirmed: false,
@@ -42,35 +39,36 @@ const row = (over: Partial<ListRow>): ListRow => ({
 });
 
 describe("scope picked from the material list", () => {
-  it('"floor tile and mastic, Suites 410/470" is flagged: the report lists floor mastic under carpet there', () => {
-    const pick = { materialId: null, typedMaterial: "floor tile and mastic", typedLocation: "Suites 410/470" } as const;
-    const status = scopeStatus(pick, reportRows, "4th floor");
+  it('"floor tile and mastic, Mezzanine storage room" is flagged: the survey found no asbestos floor tile or mastic there', () => {
+    const pick = { materialId: null, typedMaterial: "floor tile and mastic", typedLocation: "storage room" } as const;
+    const status = scopeStatus(pick, reportRows, "Mezzanine");
     expect(status.kind).toBe("not-on-list");
     expect(needsScopeChange(status)).toBe(true);
-    expect(scopeFlag(status, "4th floor", null)?.level).toBe("review");
+    expect(scopeFlag(status, "Mezzanine", null)?.level).toBe("review");
 
-    // What the list says at Suites 410 and 470: floor mastic below carpet only, no floor tile.
-    const records = whatTheListSays(pick.typedMaterial, pick.typedLocation, reportRows, "4th floor");
-    expect(records.atLocation.map((r) => [r.material, r.quantity])).toEqual([
-      ["Floor Mastic - Black", 820],
-      ["Floor Mastic - Black", 268],
-    ]);
-    expect(records.atLocation.every((r) => (r.locations ?? "").includes("below carpet"))).toBe(true);
-    expect(records.atLocation.some((r) => /tile|VFT/i.test(r.material))).toBe(false);
+    // Nothing listed in the Mezzanine storage room; the floor tile on the list is in the Main Building.
+    const records = whatTheListSays(pick.typedMaterial, pick.typedLocation, reportRows, "Mezzanine");
+    expect(records.atLocation.some((r) => /storage/i.test(r.locations ?? ""))).toBe(false);
+    expect(records.atLocation.some((r) => /tile/i.test(r.material))).toBe(false);
+    // Typed as one material, the asbestos floor tile is found in the Main Building storage room.
+    expect(whatTheListSays("floor tile", "storage room", reportRows, "Mezzanine").sameMaterialElsewhere.map((r) => r.id)).toContain(
+      "110326-39",
+    );
   });
 
   it("a material removed that isn't on the list needs a scope change record; once recorded it's no longer flagged for review", () => {
-    const pick = { materialId: null, typedMaterial: "Brown adhesive dots", typedLocation: "elevator CMU walls" } as const;
-    const status = scopeStatus(pick, reportRows, "3rd floor");
-    expect(scopeFlag(status, "3rd floor", null)).toMatchObject({ level: "review" });
-    expect(scopeFlag(status, "3rd floor", { approvedBy: "Owner rep", basis: "assumed" })).toEqual({
+    // Black mastic under the restroom vinyl sheeting tested negative, so it isn't on the list there.
+    const pick = { materialId: null, typedMaterial: "Black mastic", typedLocation: "women's restroom" } as const;
+    const status = scopeStatus(pick, reportRows, "Main Building");
+    expect(scopeFlag(status, "Main Building", null)).toMatchObject({ level: "review" });
+    expect(scopeFlag(status, "Main Building", { approvedBy: "Owner rep", basis: "assumed" })).toEqual({
       level: "info",
       text: "Scope change recorded: approved by Owner rep, assumed.",
     });
-    // Nothing on the list at that place, but the same material is listed elsewhere.
-    const records = whatTheListSays(pick.typedMaterial, pick.typedLocation, reportRows, "3rd floor");
+    // Nothing on the list at that place, but black mastic is listed elsewhere.
+    const records = whatTheListSays(pick.typedMaterial, pick.typedLocation, reportRows, "Main Building");
     expect(records.atLocation).toEqual([]);
-    expect(records.sameMaterialElsewhere.map((r) => r.material)).toContain("Dot Mastic - Brown");
+    expect(records.sameMaterialElsewhere.map((r) => r.material)).toContain("Black Mastic");
   });
 
   it("a row picked from another work area is flagged as not on this work area's list", () => {

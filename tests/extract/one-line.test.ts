@@ -19,13 +19,13 @@ describe("quick job: reading one typed line", () => {
 
   it("reads two materials, a typed quantity, the client and a spelled-out state", () => {
     const j = readOneLine(
-      "floor tile and mastic in Suites 410/470 on the 4th floor and caulk 720 LF at windows, 3401 Example Pike, Arlington Virginia 22204 for Test Client",
+      "floor tile and mastic in Suites 210/260 on the 4th floor and caulk 720 LF at windows, 12 Sample Ct, Herndon Virginia 20170 for Test Client",
     );
-    expect(j.address).toBe("3401 Example Pike, Arlington, VA 22204");
+    expect(j.address).toBe("12 Sample Ct, Herndon, VA 20170");
     expect(j.state).toBe("VA");
     expect(j.clientName).toBe("Test Client");
     expect(j.rows.map((r) => [r.material, r.location, r.workArea, r.quantity, r.unit])).toEqual([
-      ["Floor tile and mastic", "Suites 410/470 on the 4th floor", "4th floor", null, null],
+      ["Floor tile and mastic", "Suites 210/260 on the 4th floor", "4th floor", null, null],
       // Which floor the windows are on wasn't typed, so it isn't guessed.
       ["Caulk", "windows", null, 720, "LF"],
     ]);

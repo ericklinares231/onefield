@@ -90,7 +90,8 @@ deleting it when a decision changes.
 - **2026-11-22: Morning setup is one briefing and one pre-work inspection per work
   area per visit.** A visit that covers two floors gets one of each per floor. Why:
   the Test job A records show one visit spanning two work areas, each with its own
-  setup and pressure reading.
+  setup and pressure reading. (Test job A was retired on 2026-11-28; the rule stays,
+  since one visit can still cover several work areas.)
 - **2026-11-22: Later days start from the latest briefing for the same job and work
   area**, even if another tech gave it. Each line (supervisor, containment, negative
   air, respirators and PPE, personal samples) must be tapped Same or Change before
