@@ -219,6 +219,10 @@ deleting it when a decision changes.
   drafted as project monitoring** (quick job and uploaded documents); the office can
   change it before creating the job. Both words → the office picks. Why: owner's
   choice; monitoring is the common case. (Raised by /code-review.)
+- **2026-11-28: Asbestos type can be "N/A" (not applicable).** An N/A button sits beside
+  "Asbestos type and %" on the office, document-review and on-site forms. N/A is an
+  answer; blank still means "not stated yet". Any way of typing it is saved as "N/A".
+  Why: owner; some materials have no asbestos type to give.
 - **2026-11-28: Test data comes only from the pilot firm's jobs; Test job A is retired.**
   Tests use look-alikes of Test jobs B to G (invented names, firms and addresses; real
   times, flows, counts and materials). The real files stay in the owner's Documents

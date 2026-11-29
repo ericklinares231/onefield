@@ -15,6 +15,7 @@ import { entryTime, fail, loadMyOpenVisit, NOT_SAVED_RETRY, type Outcome, type S
 import { listMaterials } from "./materials";
 import { listJobBriefings, listVisitMorningSetup } from "./morning-setup";
 import { latestScopeFor, listVisitScopes } from "./visit-scope";
+import { normalizeAsbestosType } from "@/lib/checks/asbestos-type";
 
 const MAX_NOTE = 500;
 const RELOAD = "Something changed since you opened this screen. Reload the page and check today's scope again.";
@@ -81,7 +82,7 @@ export async function saveScope(
       firm_id: firmId,
       work_area: workArea,
       material: material.value,
-      asbestos_content: asbestos || null,
+      asbestos_content: normalizeAsbestosType(asbestos),
       category: m.category,
       locations: location.value,
       quantity: qty.quantity,

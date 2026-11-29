@@ -7,6 +7,7 @@ import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { findMaterials, type ExtractedRow } from "@/lib/extract/materials";
 import type { ReviewResult, ReviewRowInput, ReviewSubmission } from "./review-types";
+import { normalizeAsbestosType } from "@/lib/checks/asbestos-type";
 
 const MAX_TEXT = 500;
 
@@ -45,7 +46,7 @@ function checkRow(input: ReviewRowInput, read: ExtractedRow): ReviewedRow | stri
 
   const row: ReviewedRow = {
     material,
-    asbestosContent: clean(input.asbestosContent),
+    asbestosContent: normalizeAsbestosType(clean(input.asbestosContent)),
     category,
     condition: clean(input.condition),
     locations: clean(input.locations),
