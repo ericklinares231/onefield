@@ -53,8 +53,13 @@ describe("setup checks when notifications aren't needed", () => {
     });
   });
 
-  it("a Virginia job with friable material and no DOLI date is still flagged (until the IH confirms)", () => {
+  it("Virginia DOLI doesn't apply to residential jobs: no DOLI warning when marked Residential", () => {
     const codes = checkJobSetup({ ...job, noticesNotNeeded: "Residential" }).map((f) => f.code);
+    expect(codes).not.toContain("doli-missing");
+  });
+
+  it("any other not-needed reason keeps the Virginia DOLI warning for friable material", () => {
+    const codes = checkJobSetup({ ...job, noticesNotNeeded: "Notice filed by the contractor" }).map((f) => f.code);
     expect(codes).toContain("doli-missing");
   });
 });

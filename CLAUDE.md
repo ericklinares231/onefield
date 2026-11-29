@@ -77,8 +77,8 @@ changes in plain language, keep steps small, and say what to test after each cha
   before the job goes live, unless the office marks the job's notifications and
   permits "not needed" with a reason (e.g. residential). Then the reviewer sees the
   reason (and who marked it, when) instead of the NESHAP flag, and the report prints
-  "not required (reason)". The Virginia DOLI flag for friable material stays until
-  the pilot firm's IH confirms how it applies.
+  "not required (reason)". Virginia DOLI doesn't apply to residential jobs; for any
+  other reason the DOLI flag for friable material stays.
 - The contractor's work plan is usually not provided. Day 1 starts with a full
   supervisor briefing (scope, methods, containment, negative air machines,
   respirators). Later days start from the previous day's answers; the IH confirms or

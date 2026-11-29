@@ -1,3 +1,5 @@
+import { RESIDENTIAL } from "./notices";
+
 // Checks a job's setup before and while it runs. They raise flags for the
 // office to resolve; they never block the tech from starting work.
 
@@ -94,9 +96,9 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
 
     // Virginia requires a DOLI notice before friable asbestos is removed.
     const hasFriable = job.materials.some((m) => m.category === "friable");
-    // Kept even when notices are marked not needed, until the pilot firm's IH
-    // confirms how Virginia DOLI applies (docs/decisions.md, 2026-11-28).
-    if (job.state === "VA" && hasFriable && !job.doliNoticeDate) {
+    // Virginia DOLI doesn't apply to residential jobs (pilot firm's IH,
+    // 2026-11-28). Any other "not needed" reason keeps the DOLI check.
+    if (job.state === "VA" && hasFriable && !job.doliNoticeDate && job.noticesNotNeeded !== RESIDENTIAL) {
       flags.push({
         code: "doli-missing",
         level: "warning",
