@@ -4,6 +4,8 @@
 // Dates and permit numbers already saved are kept either way (hidden, not erased).
 import { useState } from "react";
 import { ChoiceButtons } from "@/components/choice-buttons";
+import { Flag } from "@/components/flag";
+import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { RESIDENTIAL } from "@/lib/checks/notices";
 import type { Job } from "@/lib/db/jobs";
@@ -15,6 +17,7 @@ export function NoticesForm({ job, action }: { job: Job; action: (formData: Form
   const [needed, setNeeded] = useState<boolean>(saved === null);
   const [reason, setReason] = useState<Reason | null>(saved === null ? null : saved === RESIDENTIAL ? "residential" : "other");
   const [other, setOther] = useState(saved !== null && saved !== RESIDENTIAL ? saved : "");
+  const answered = needed || reason === "residential" || (reason === "other" && other.trim() !== "");
 
   return (
     <section className={styles.card}>
@@ -33,6 +36,13 @@ export function NoticesForm({ job, action }: { job: Job; action: (formData: Form
           value={needed}
           onChange={setNeeded}
         />
+
+        {job.noticesDecidedBy && job.noticesDecidedAt && (
+          <Flag kind="info">
+            {saved === null ? "Marked needed" : `Marked not needed (${saved})`} by {job.noticesDecidedBy},{" "}
+            <LocalTime iso={job.noticesDecidedAt} withDate />.
+          </Flag>
+        )}
 
         {!needed && (
           <>
@@ -57,6 +67,7 @@ export function NoticesForm({ job, action }: { job: Job; action: (formData: Form
                   value={other}
                   onChange={(e) => setOther(e.target.value)}
                   maxLength={200}
+                  required
                   placeholder="e.g. Notice filed by the abatement contractor"
                   className={styles.input}
                 />
@@ -88,7 +99,8 @@ export function NoticesForm({ job, action }: { job: Job; action: (formData: Form
           </div>
         </div>
 
-        <button type="submit" className={styles.secondary}>
+        {!needed && <Flag kind="info">Dates and permit numbers already saved are kept, just hidden.</Flag>}
+        <button type="submit" disabled={!answered} className={styles.secondary}>
           Save notifications
         </button>
       </form>

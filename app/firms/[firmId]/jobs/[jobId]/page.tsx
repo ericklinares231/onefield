@@ -177,7 +177,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
       />
 
       {isOffice && isAsbestosJob(job.jobType) && (
-        <NoticesForm job={job} action={bind(saveNotices)} />
+        <NoticesForm key={`${job.noticesNotNeeded ?? "needed"}|${job.noticesDecidedAt ?? ""}`} job={job} action={bind(saveNotices)} />
       )}
 
       {firm.role === "admin" && (

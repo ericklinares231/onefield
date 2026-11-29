@@ -220,8 +220,9 @@ deleting it when a decision changes.
   choice; monitoring is the common case. (Raised by /code-review.)
 - **2026-11-28: Notifications and permits can be "not needed" for a job.** The office
   picks Needed (default) or Not needed with a reason: Residential, or another reason
-  typed in. Not needed hides the NESHAP and DOLI warnings; the reviewer sees the
-  reason instead, and the daily report will print "Notifications: not required
+  typed in. Not needed hides the NESHAP warning (the Virginia DOLI warning for friable
+  material stays until the pilot firm's IH confirms); the reviewer sees the reason,
+  who marked it and when (stamped by the database), and the daily report will print "Notifications: not required
   (reason)" once the report is built. Dates already saved are kept. Why: owner;
   residential jobs don't need them. The pilot firm's IH to confirm how larger
   apartment buildings and Virginia DOLI are handled. Replaces "a missing one is

@@ -15,7 +15,7 @@ export function readNoticesChoice(input: { needed: string; reason: string; other
   if (input.needed !== "no") return { problem: "pick" };
   if (input.reason === "residential") return { notNeeded: RESIDENTIAL };
   if (input.reason !== "other") return { problem: "reason" };
-  const other = input.other.trim().replace(/\s+/g, " ");
+  const other = input.other.trim().replace(/\s+/g, " ").replace(/[.\s]+$/, "");
   if (!other) return { problem: "reason" };
   if (other.length > 200) return { problem: "too-long" };
   return { notNeeded: other };

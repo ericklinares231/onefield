@@ -94,7 +94,9 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
 
     // Virginia requires a DOLI notice before friable asbestos is removed.
     const hasFriable = job.materials.some((m) => m.category === "friable");
-    if (!job.noticesNotNeeded && job.state === "VA" && hasFriable && !job.doliNoticeDate) {
+    // Kept even when notices are marked not needed, until the pilot firm's IH
+    // confirms how Virginia DOLI applies (docs/decisions.md, 2026-11-28).
+    if (job.state === "VA" && hasFriable && !job.doliNoticeDate) {
       flags.push({
         code: "doli-missing",
         level: "warning",

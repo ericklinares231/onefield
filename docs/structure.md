@@ -121,7 +121,7 @@ added, moved or removed.
 | `20261122000007_delete_jobs.sql` | Lets a firm's admins delete a job (its assignments, material list and documents go with it) and remove the job's files. |
 | `20261122000009_morning_setup.sql` | Supervisor briefings and pre-work inspections (with their tapped checklist items), one of each per work area per visit; add-only. |
 | `20261127000011_quick_job.sql` | Quick job: the "quick job" label for material rows, and creating a job, its rows and its tech all or nothing. |
-| `20261128000014_notices_not_needed.sql` | A job's notifications and permits can be marked "not needed" with a reason (e.g. Residential); empty means needed. Office only. |
+| `20261128000014_notices_not_needed.sql` | A job's notifications and permits can be marked "not needed" with a reason (e.g. Residential); empty means needed. Office only. The database stamps who changed it and when. |
 | `20261126000010_visit_scope.sql` | Today's scope per work area per visit (picked list rows or typed material + where, with the removal method), scope change records (which add the material to the list as "entered by tech"), the all-or-nothing save functions, and the missing visit_log index. Add-only; a list row in a scope can't be deleted. |
 
 ## Tests (`tests/`)

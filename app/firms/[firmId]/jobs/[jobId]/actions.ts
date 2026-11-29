@@ -1,6 +1,6 @@
 "use server";
 
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { assignToJob, unassignFromJob } from "@/lib/db/job-people";
 import { deleteJob, getJob, setJobStatus, updateJobNotices, type JobStatus } from "@/lib/db/jobs";
 import { readQuantity } from "@/lib/checks/quantity";
@@ -40,11 +40,14 @@ export async function saveNotices(firmId: string, jobId: string, formData: FormD
     other: text(formData, "notNeededOther"),
   });
   if ("problem" in choice) back(firmId, jobId, `notices-${choice.problem}`);
-  // Dates and permit numbers already saved are kept as entered, whichever is picked.
+  // "Not needed": the dates and permit numbers already saved stay exactly as
+  // they were (the boxes are hidden, so nothing typed there counts).
+  const saved = choice.notNeeded ? await getJob(firmId, jobId) : null;
+  if (choice.notNeeded && !saved) notFound();
   await updateJobNotices(firmId, jobId, {
-    neshapNoticeDate: neshap || null,
-    doliNoticeDate: doli || null,
-    permitNumbers: permits || null,
+    neshapNoticeDate: saved ? saved.neshapNoticeDate : neshap || null,
+    doliNoticeDate: saved ? saved.doliNoticeDate : doli || null,
+    permitNumbers: saved ? saved.permitNumbers : permits || null,
     noticesNotNeeded: choice.notNeeded,
   });
   back(firmId, jobId, "notices-saved");

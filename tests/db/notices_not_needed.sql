@@ -27,6 +27,19 @@ do $$ begin
   if (select notices_not_needed from public.jobs where id = '00000000-0000-0000-0000-0000000000b1') is distinct from 'Residential' then
     raise exception 'office could not mark notices not needed';
   end if;
+  if (select notices_decided_by from public.jobs where id = '00000000-0000-0000-0000-0000000000b1') is distinct from '00000000-0000-0000-0000-0000000000a1'::uuid
+     or (select notices_decided_at from public.jobs where id = '00000000-0000-0000-0000-0000000000b1') is null then
+    raise exception 'who/when was not recorded';
+  end if;
+end $$;
+
+-- Who/when can't be written directly.
+do $$ begin
+  begin
+    update public.jobs set notices_decided_by = null where id = '00000000-0000-0000-0000-0000000000b1';
+    raise exception 'who/when could be written directly';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 
 -- A blank reason is refused.

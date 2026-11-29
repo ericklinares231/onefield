@@ -43,14 +43,26 @@ describe("setup checks when notifications aren't needed", () => {
     expect(codes).toContain("doli-missing");
   });
 
-  it("not needed: no NESHAP or DOLI warnings; the reviewer sees why instead", () => {
+  it("not needed: no NESHAP warning; the reviewer sees why instead", () => {
     const flags = checkJobSetup({ ...job, noticesNotNeeded: "Residential" });
     expect(flags.map((f) => f.code)).not.toContain("neshap-missing");
-    expect(flags.map((f) => f.code)).not.toContain("doli-missing");
     expect(flags).toContainEqual({
       code: "notices-not-needed",
       level: "info",
       message: "Notifications and permits not needed: Residential.",
+    });
+  });
+
+  it("a Virginia job with friable material and no DOLI date is still flagged (until the IH confirms)", () => {
+    const codes = checkJobSetup({ ...job, noticesNotNeeded: "Residential" }).map((f) => f.code);
+    expect(codes).toContain("doli-missing");
+  });
+});
+
+describe("reason tidying", () => {
+  it("a typed reason ending in a period doesn't get two", () => {
+    expect(readNoticesChoice({ needed: "no", reason: "other", other: "Notice filed by contractor. " })).toEqual({
+      notNeeded: "Notice filed by contractor",
     });
   });
 });

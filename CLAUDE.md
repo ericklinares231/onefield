@@ -76,7 +76,9 @@ changes in plain language, keep steps small, and say what to test after each cha
   is removed) and permit numbers. They print on the report; a missing one is flagged
   before the job goes live, unless the office marks the job's notifications and
   permits "not needed" with a reason (e.g. residential). Then the reviewer sees the
-  reason instead of the flags, and the report prints "not required (reason)".
+  reason (and who marked it, when) instead of the NESHAP flag, and the report prints
+  "not required (reason)". The Virginia DOLI flag for friable material stays until
+  the pilot firm's IH confirms how it applies.
 - The contractor's work plan is usually not provided. Day 1 starts with a full
   supervisor briefing (scope, methods, containment, negative air machines,
   respirators). Later days start from the previous day's answers; the IH confirms or
