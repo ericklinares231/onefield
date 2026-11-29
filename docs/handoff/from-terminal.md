@@ -15,6 +15,21 @@ Entry format:
 
 ---
 
+## 2026-11-28: Test set from the pilot firm's jobs (Test job A retired)
+- Built: tests from Test jobs B, D, E, F, G only; Test job A's scan, tests, suite
+  numbers and address removed. New survey reader for the pilot firm's layout (real G
+  survey: 16 ACM + 2 trace, categories from conclusions, no quantities, summary vs
+  inventory mismatch flagged, trace rows unticked); paragraph reader kept for other
+  firms (owner's choice). CLAUDE.md required cases rewritten from B-G with the IH's
+  new sampling minimums. Orphan-file cleanup script (owner runs it).
+- Commits / migrations: merge of pilot-test-set; no migrations. Test firm kept.
+- Review routine: 249 tests pass/1 skip; real G survey read end to end; lint, types
+  OK. /security-review clean; /code-review 10 findings, 9 fixed, 1 known limit
+  (inventory columns run together in the PDF text).
+- Live?: merged to main and pushed.
+- Left / next: air samples (plan + layout first). Owner may run the cleanup script.
+- Questions: none
+
 ## 2026-11-28: Virginia DOLI and residential jobs
 - Built: "Not needed: Residential" also hides the Virginia DOLI warning (IH: DOLI
   doesn't apply to residential). Other reasons keep DOLI required, with its date

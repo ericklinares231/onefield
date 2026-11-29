@@ -10,13 +10,19 @@ describe("minutesBetween", () => {
     expect(minutesBetween("11:10", "12:35")).toBe(85);
   });
 
-  // Test job A field records.
-  it("06:21 to 11:05 is 284 minutes (the sheet typed 2,844)", () => {
-    expect(minutesBetween("06:21", "11:05")).toBe(284);
+  // Test job F (one-day monitoring + clearance): background, area, clearance.
+  it("15:05 to 15:41 is 36 minutes; 15:50 to 17:50 is 120; 15:52 to 17:51 is 119; 18:05 to 19:25 is 80", () => {
+    expect(minutesBetween("15:05", "15:41")).toBe(36);
+    expect(minutesBetween("15:50", "17:50")).toBe(120);
+    expect(minutesBetween("15:52", "17:51")).toBe(119);
+    expect(minutesBetween("18:05", "19:25")).toBe(80);
   });
-  it("06:20 to 11:00 is 280 minutes and 11:30 to 14:30 is 180", () => {
-    expect(minutesBetween("06:20", "11:00")).toBe(280);
-    expect(minutesBetween("11:30", "14:30")).toBe(180);
+
+  // Test jobs D and E (clearances): pumps started a few minutes apart.
+  it("11:00 to 12:35 is 95 minutes and 11:03 to 12:36 is 93; 12:40 to 14:10 is 90", () => {
+    expect(minutesBetween("11:00", "12:35")).toBe(95);
+    expect(minutesBetween("11:03", "12:36")).toBe(93);
+    expect(minutesBetween("12:40", "14:10")).toBe(90);
   });
 
   // AI drafting example.

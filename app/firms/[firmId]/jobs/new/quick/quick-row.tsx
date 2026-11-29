@@ -43,7 +43,7 @@ export function QuickRow(props: {
         </div>
         <div className={styles.field}>
           <label htmlFor={id("l")} className={styles.label}>Where (optional)</label>
-          <input id={id("l")} value={row.location} onChange={set("location")} disabled={disabled} maxLength={200} placeholder="e.g. exterior wall, Suite 410" className={styles.input} />
+          <input id={id("l")} value={row.location} onChange={set("location")} disabled={disabled} maxLength={200} placeholder="e.g. exterior wall, Suite 210" className={styles.input} />
         </div>
         <div className={styles.field}>
           <label htmlFor={id("q")} className={styles.label}>Quantity (optional)</label>

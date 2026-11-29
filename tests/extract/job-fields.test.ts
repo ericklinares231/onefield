@@ -1,16 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { findJobFields } from "@/lib/extract/job-fields";
 import type { PageText } from "@/lib/extract/text";
-import scanned from "../fixtures/test-job-a-inspection-ocr.json";
 
 const page = (text: string): PageText[] => [{ page: 1, text, method: "text" }];
 
 describe("job details from a document's first page", () => {
-  it("reads a two-line address from the Test job A report and turns the state into its code", () => {
-    const pages = (scanned as string[]).map((text, i) => ({ page: i + 1, text, method: "ocr" as const }));
-    const f = findJobFields(pages);
+  it("reads the two-line property address from a Test job G-style survey cover and turns the state into its code", () => {
+    // Laid out like the pilot firm's pre-demolition survey cover (address and firm invented).
+    const cover = [
+      "PRE-DEMOLITION",
+      "ASBESTOS SURVEY REPORT",
+      "Property Address:",
+      "100 Test Street",
+      "Springfield, Virginia 22150",
+      "Inspection Date:",
+      "November 3, 2026",
+      "Prepared by:",
+      "Example Environmental LLC",
+    ].join("\n");
+    const f = findJobFields(page(cover));
     expect(f.address?.value).toBe("100 Test Street, Springfield, VA 22150");
     expect(f.state?.value).toBe("VA");
+    // An asbestos title with neither "monitoring" nor "clearance" is drafted as monitoring (decisions.md).
     expect(f.jobType?.value).toBe("asbestos_monitoring");
   });
 

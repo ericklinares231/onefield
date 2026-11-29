@@ -44,7 +44,7 @@ export function SiteMaterialForm(props: {
         <label htmlFor="m" className={styles.label}>Material</label>
         <input id="m" value={adding.material} onChange={(e) => set({ material: e.target.value })} maxLength={200} placeholder="e.g. Black floor mastic, under carpet" className={styles.input} />
         <label htmlFor="l" className={styles.label}>Where</label>
-        <input id="l" value={adding.location} onChange={(e) => set({ location: e.target.value })} maxLength={200} placeholder="e.g. Suite 410" className={styles.input} />
+        <input id="l" value={adding.location} onChange={(e) => set({ location: e.target.value })} maxLength={200} placeholder="e.g. Suite 210" className={styles.input} />
         <label htmlFor="q" className={styles.label}>Quantity (if known)</label>
         <input id="q" value={adding.quantity} onChange={(e) => set({ quantity: e.target.value })} inputMode="decimal" placeholder="e.g. 820" className={styles.input} />
         <div className={f.pair} role="group" aria-label="Unit">

@@ -73,7 +73,7 @@ select public.create_job_from_document(
   '00000000-0000-0000-0000-00000000f00a',
   '00000000-0000-0000-0000-0000000d0c01',
   '{"job_type":"asbestos_monitoring","client_name":"Client One","job_number":"","address":"100 Test Street, Springfield, VA 22150","state":"VA"}',
-  '[{"work_area":"4th floor","material":"Floor Mastic - Black","asbestos_content":"2% chrysotile","category":"category_1","condition":"good","locations":"below carpet in Suite 410","quantity":820,"unit":"SF","source_page":1,"extracted_by":"code"},
+  '[{"work_area":"4th floor","material":"Floor Mastic - Black","asbestos_content":"2% chrysotile","category":"category_1","condition":"good","locations":"below carpet in Suite 210","quantity":820,"unit":"SF","source_page":1,"extracted_by":"code"},
     {"work_area":null,"material":"Fire Doors","asbestos_content":null,"category":"friable","condition":null,"locations":null,"quantity":null,"unit":null,"source_page":1,"extracted_by":"code"}]'
 );
 

@@ -9,11 +9,11 @@ need the Playwright suite (not built yet: tests need a way to sign in).
 | Manometer typed with spaces, comma decimal, units, double minus, pasted "−", emoji, huge value | Read as typed, or a plain-words problem; never guessed | Unit tests |
 | Manometer 0 | A reading that fails, not "no manometer" | Unit tests |
 | Flows zero, negative, not a number; minutes zero, negative, part minutes | Refused | Unit tests |
-| Typo-sized minutes (2,844 for 284) | Calculated as typed; the minutes-vs-times check flags it | Unit tests |
+| Wrong typed minutes (Test job B's sheet: 80 for 11:10–12:36, which is 86) | Calculated as typed; the minutes-vs-times check flags it | Unit tests |
 | Times without leading zero, am/pm, 24:00; visit across midnight; check-out before check-in; negative lunch | Refused | Unit tests |
 | Phone clock a day ahead; garbled time; "happened earlier" before check-in | Refused with a plain-words problem | Unit tests |
 | Today's scope quantities: "1,360", "820,5", "820 SF", 0, negative, 3 decimals, emoji, over 1,000,000 | Thousands commas read; anything that could mean two things refused in plain words; unit only from the buttons | Unit tests |
-| Today's scope words (material, where, approved by): only spaces, 200 vs 201 characters, emoji, "Suite #410", "Ste. 410" | Spaces-only refused; kept as typed; suite numbers matched whole (Suite 1 never matches Suite 101) | Unit tests |
+| Today's scope words (material, where, approved by): only spaces, 200 vs 201 characters, emoji, "Suite #210", "Ste. 210" | Spaces-only refused; kept as typed; suite numbers matched whole (Suite 1 never matches Suite 101) | Unit tests |
 | Today's scope: same list row picked twice, a row from another job, a second scope for one work area, a scope change for an item on the list | Refused by the database or the save check | SQL test (visit_scope.sql) + save checks |
 | Quick job line: lowercase state, a lone "ok", "820,5 SF", units written out, a suite in the scope, emoji, 900 characters | State read only when it can't be a word; unclear quantities not read and explained; suite not taken as the address; line cut at 500 | Unit tests |
 | Visit details: visit across midnight, "to" before "from", lunch as long as the day, "45.5" lunch, mileage "1,200" / "42 mi" / -5 / 5000, expenses "$45.20" / "45.205" / emoji, blank mileage, address of only spaces | Read as typed or refused in plain words; blank is never "none" (the tech taps None) | Unit tests |

@@ -47,7 +47,7 @@ insert into public.job_assignments (job_id, firm_id, user_id, assigned_by) value
 -- Job 1's list: one floor mastic row on the 4th floor. Job 2 has its own row.
 insert into public.job_materials (id, job_id, firm_id, work_area, material, locations, quantity, unit, source, created_by) values
   ('00000000-0000-0000-0000-00000000e001', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000f00a',
-   '4th floor', 'Floor Mastic - Black', 'below carpet in Suite 410', 820, 'SF', 'inspection_report', '00000000-0000-0000-0000-0000000000a1'),
+   '4th floor', 'Floor Mastic - Black', 'below carpet in Suite 210', 820, 'SF', 'inspection_report', '00000000-0000-0000-0000-0000000000a1'),
   ('00000000-0000-0000-0000-00000000e002', '00000000-0000-0000-0000-0000000010b2', '00000000-0000-0000-0000-00000000f00a',
    'Basement', 'Pipe Mastic', 'boiler room', 40, 'LF', 'inspection_report', '00000000-0000-0000-0000-0000000000a1');
 
@@ -92,7 +92,7 @@ select public.save_visit_scope(
      "entered_later":false,"later_reason":null},
     {"id":"00000000-0000-0000-0000-00000000d102","firm_id":"00000000-0000-0000-0000-00000000f00a",
      "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
-     "material_id":null,"typed_material":"floor tile and mastic","typed_location":"Suites 410/470",
+     "material_id":null,"typed_material":"floor tile and mastic","typed_location":"Suites 210/260",
      "removal_method":"wet_scrape","removal_other":null,"at":"2026-11-12T11:30:00Z",
      "entered_later":false,"later_reason":null},
     {"id":"00000000-0000-0000-0000-00000000d103","firm_id":"00000000-0000-0000-0000-00000000f00a",
@@ -210,11 +210,11 @@ select public.save_scope_change(
   '{"id":"00000000-0000-0000-0000-00000000c501","firm_id":"00000000-0000-0000-0000-00000000f00a",
     "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
     "scope_item_id":"00000000-0000-0000-0000-00000000d102","material":"floor tile and mastic",
-    "location":"Suites 410/470","approved_by":"Owner rep (test)","basis":"assumed","basis_note":null,
+    "location":"Suites 210/260","approved_by":"Owner rep (test)","basis":"assumed","basis_note":null,
     "at":"2026-11-12T12:00:00Z","entered_later":false,"later_reason":null}'::jsonb,
   '{"id":"00000000-0000-0000-0000-00000000e004","job_id":"00000000-0000-0000-0000-0000000010b1",
     "firm_id":"00000000-0000-0000-0000-00000000f00a","work_area":"4th floor","material":"floor tile and mastic",
-    "locations":"Suites 410/470","quantity":null,"unit":null,"source_detail":"Scope change (approved by Owner rep (test))"}'::jsonb
+    "locations":"Suites 210/260","quantity":null,"unit":null,"source_detail":"Scope change (approved by Owner rep (test))"}'::jsonb
 );
 
 do $$
@@ -230,11 +230,11 @@ begin
       '{"id":"00000000-0000-0000-0000-00000000c502","firm_id":"00000000-0000-0000-0000-00000000f00a",
         "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
         "scope_item_id":"00000000-0000-0000-0000-00000000d102","material":"floor tile and mastic",
-        "location":"Suites 410/470","approved_by":"Someone else","basis":"tested","basis_note":null,
+        "location":"Suites 210/260","approved_by":"Someone else","basis":"tested","basis_note":null,
         "at":"2026-11-12T12:05:00Z","entered_later":false,"later_reason":null}'::jsonb,
       '{"id":"00000000-0000-0000-0000-00000000e005","job_id":"00000000-0000-0000-0000-0000000010b1",
         "firm_id":"00000000-0000-0000-0000-00000000f00a","work_area":"4th floor","material":"floor tile and mastic",
-        "locations":"Suites 410/470","quantity":null,"unit":null,"source_detail":"Scope change"}'::jsonb
+        "locations":"Suites 210/260","quantity":null,"unit":null,"source_detail":"Scope change"}'::jsonb
     );
     raise exception 'FAIL 2b: two scope changes for one item';
   exception when unique_violation then

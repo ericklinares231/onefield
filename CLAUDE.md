@@ -85,10 +85,13 @@ changes in plain language, keep steps small, and say what to test after each cha
   respirators). Later days start from the previous day's answers; the IH confirms or
   changes each one, and changes go in the log.
 - Air-sample minimums are firm settings, checked before a day can be closed. The pilot
-  firm's defaults: prep work ongoing, at least 2 background samples; during abatement, at
-  least 2 samples; final clearance, at least 2 (more for larger containments, table to
-  come); any personal sample requires an excursion sample. The IH chooses the count and
-  locations; the app only flags shortfalls.
+  firm's defaults (its IH, Nov 28, 2026): prep work ongoing, at least 2 background
+  samples; during abatement, at least 2 area samples outside the containment per day
+  (type AB or EV); final clearance by containment size: under 1,500 SF 2, under
+  5,000 SF 3, 5,000 SF and up 4; 1 excursion sample per worker with a personal
+  sample. In apartment buildings over 4 units each unit is its own containment with
+  its own clearance. The IH chooses the count and locations; the app only flags
+  shortfalls.
 - Every visit produces a Daily Report in the firm's own template (Word .docx plus PDF),
   matching the firm's existing layout exactly: letterhead; header (client, job number,
   project name, date, on-site from/to, lunch, expenses, total hours, mileage, employee);
@@ -97,7 +100,8 @@ changes in plain language, keep steps small, and say what to test after each cha
   entries, with inspection bullets only from checklist items tapped; footer "Reviewed
   by: <initials>" and "Page x of y". The final report appends every daily report in
   date order. The daily PCM data sheet is produced the same way in the firm's Excel
-  layout. Reference: the Test job A daily logs, Nov 3-17, 2026.
+  layout. Reference: the pilot firm's blank template and the daily logs and data
+  sheets of Test jobs B and F (one-day jobs).
 - See the "job setup" and "project monitoring day" sections of the product plan:
   morning setup, timed checks every 1-2 hours, samples, end-of-day close-out.
 
@@ -148,39 +152,57 @@ changes in plain language, keep steps small, and say what to test after each cha
   - Each photo: "where on site" (typed) and the time taken from the photo file.
 
 ## Testing
-- Unit tests for every calculation and check. Required cases from the pilot firm's sample reports (Test jobs B and C):
-  - Duplicate sample ID (100326-03 used twice) is blocked.
-  - 11:10 to 12:36 is 86 minutes; at 15.0 LPM that is 1,290 L.
+- Unit tests for every calculation and check. Test data comes only from the pilot
+  firm's jobs (Test jobs B to G; real files in ~/Documents/OneField-pilot-files, never
+  copied or committed). Test files keep the real times, flows, counts and materials
+  but use invented names, firms and addresses. Test job A is retired.
+- Required cases from Test jobs B and C (monitoring + clearance, MD; mold, VA):
+  - Duplicate sample ID (100326-03 used twice on B's sheet) is blocked.
+  - 11:10 to 12:36 is 86 minutes; at 15.0 LPM that is 1,290 L. B's sheet typed 80:
+    minutes that don't match the times are flagged.
   - 11:10 to 12:35 is 85 minutes; at 15.0 LPM that is 1,275 L.
+  - 10:00 to 11:00 is 60 minutes; at 12.0 LPM that is 720 L.
   - Dew point: 75.7 F and 61.9% RH gives about 61.7 F.
   - Mold lab totals add up (Bedroom 1: 13 + 48,000 + 7,100 = 55,113 spores/m3).
-- Required cases from the Test job A inspection report (scanned, 4 pages):
-  - Extraction finds 19 materials; duct mastic 350 + 252 + 315 = 917 LF; floor mastic
-    152 + 280 + 180 + 650 + 820 + 268 = 2,350 sq ft; VFT white/beige 1,380 sq ft.
-  - A daily scope of "floor tile and mastic, Suites 410/470" is flagged: the report
-    lists floor mastic under carpet there, not floor tile.
-- Required cases from the Test job A field records (Nov 3-17, 2026). Test files keep
-  the real times, flows and counts but use invented names, firms and addresses; real
-  client records never go in the repository:
-  - 06:21 to 11:05 is 284 minutes (the sheet typed 2,844).
-  - 06:20 to 11:00 is 280 min, 1,540 L at 5.5 LPM; 11:30 to 14:30 is 180 min, 990 L.
-    A day's counts, minutes or volumes are never copied from another day.
-  - Two sheets on one day (EV on the 3rd floor, FC on the 4th) share one ID sequence:
-    reusing 111226-001 or using 111226-006 twice is blocked.
-  - Flow 4.0 to 3.0 LPM is flagged; the average is 3.5; 470 min x 3.5 = 1,645 L.
-  - A sample start (06:05) earlier than the logged calibration (06:19) is flagged.
-  - FC: 2.5 fibers / 100 fields on 1,208 L is about 0.0010 f/cc; five FC samples all
-    below 0.01 f/cc allow the clearance letter.
+- Required cases from Test job F (monitoring + clearance on one visit, MD):
+  - Background 15:05 to 15:41 is 36 min, 360 L at 10.0 LPM; area samples 15:50 to
+    17:50 is 120 min, 1,200 L and 15:52 to 17:51 is 119 min, 1,190 L; clearance
+    18:05 to 19:25 is 80 min, 1,200 L at 15.0 LPM. A day's counts, minutes or volumes
+    are never copied from another sample or day.
+  - A sample start (background, 15:05) before any logged pump calibration (the log's
+    first pump setup is at 18:00) is flagged.
+  - 8.5 fibers / 100 fields on 1,200 L is about 0.0035 f/cc.
+  - Two clearance samples on a 125 SF containment meet the minimum (under 1,500 SF: 2).
+- Required cases from Test jobs D and E (PCM final clearances, VA):
+  - D: 11:00 to 12:35 is 95 min; at 13.5 LPM that is 1,282.5 L (the sheet rounded it to
+    1,283: the app keeps the worked-out value). 2.5 fibers / 100 fields on 1,282.5 L is
+    about 0.0010 f/cc.
+  - E: 12:40 to 14:10 is 90 min, 1,215 L at 13.5 LPM. Five clearance samples on a
+    5,200 SF containment meet the minimum (5,000 SF and up: 4); with 3 it is flagged.
+    All five below 0.01 f/cc allow the clearance letter.
+  - Results below the limit print as "<0.01"; field blanks print "NFO".
   - f/cc = (fibers/fields - blank fibers/blank fields) x 385 / (0.00785 x litres x 1000).
     The firm's spreadsheet subtracts the blank wrongly; do not copy its formula.
   - A final visual is questioned when an in-scope material has no removal recorded.
   - A material removed that is not on the job's material list needs a scope change
     record (what, where, approved by, tested or assumed).
-- Required cases from the pilot firm's sampling minimums (Nov 18, 2026):
+- Required cases from Test job G (pre-demolition asbestos survey, VA, text PDF):
+  - 62 bulk samples, 16 asbestos-containing (2-4% chrysotile), 2 trace (<1%), 44 none
+    detected; no quantities. Categories come from the conclusions (joint compound,
+    yellow glue, caulking: Category II; black mastic, floor tile: Category I). Trace
+    rows are listed and flagged for the reviewer (the lab recommends TEM), never
+    dropped and never counted as asbestos-containing.
+  - A daily scope of "floor tile and mastic" in the Mezzanine storage room is flagged:
+    the survey found no asbestos floor tile or mastic there.
+  - The summary table and the sample inventory disagree on one sample (joint compound
+    vs drywall): shown to the reviewer, never silently picked.
+- Required cases from the pilot firm's sampling minimums (Nov 28, 2026):
   - A prep-work day with 1 background sample is flagged; with 2 it passes.
+  - An abatement day with 1 outside-containment area sample is flagged; with 2 it passes.
   - A final clearance with 1 sample is flagged.
-  - A day with personal samples and no excursion sample is flagged.
+  - A worker with a personal sample and no excursion sample is flagged.
   - A Virginia job with friable material and no DOLI notice date is flagged at setup.
+  - Two sheets on one day share one ID sequence (MMDDYY-NN): reusing an ID is blocked.
 - Required cases from an AI drafting example (Nov 2026):
   - 6:30 to 14:20 is 470 minutes; 6:35 to 14:24 is 469; 470 at 2.5 LPM is 1,175 L.
   - Pre-flow 4.0 and post-flow 3.0 LPM (25% drop) is flagged, not silently averaged.

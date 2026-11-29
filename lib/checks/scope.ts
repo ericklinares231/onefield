@@ -105,7 +105,7 @@ const words = (s: string): string[] =>
     .map((w) => (w.length > 3 && w.endsWith("s") ? w.slice(0, -1) : w))
     .filter(Boolean);
 
-/** Room and suite numbers ("Suites 410/470" → 410, 470). */
+/** Room and suite numbers ("Suites 210/260" → 210, 260). */
 const numbers = (s: string): string[] => s.match(/\b\d{2,}\b/g) ?? [];
 
 function sharesPlace(typedLocation: string, row: ListRow): boolean {
@@ -140,7 +140,7 @@ export function whatTheListSays(typedMaterial: string, typedLocation: string, ro
   return { atLocation, sameMaterialElsewhere };
 }
 
-/** "Floor Mastic - Black, below carpet in Suite 410 (820 SF)" */
+/** "Floor Mastic - Black, below carpet in Suite 210 (820 SF)" */
 export function describeRow(row: ListRow): string {
   const where = row.locations ? `, ${row.locations}` : "";
   const qty = row.quantity !== null && row.unit !== null ? ` (${row.quantity.toLocaleString("en-US")} ${row.unit})` : "";

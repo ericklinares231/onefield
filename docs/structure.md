@@ -16,6 +16,7 @@ added, moved or removed.
 | `docs/launch/` | What must be true before real data: data rules, sign-in rules, threat map, launch checklist, and the "what users will try" test list. |
 | `docs/` | Notes like this one; `decisions.md`: every product decision with its date and reason; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
 | `proxy.ts` | Runs before every page: keeps you signed in and sends signed-out visitors to the login page. |
+| `scripts/cleanup-orphan-documents.mjs` | Lists uploaded PDFs that no job document points to and deletes them only when you type yes for each. You run it; it asks for the Supabase secret key and never saves it. |
 | `.env.example` | The names of the settings the app needs (no real values). |
 | `.claude/skills/` | Extra know-how for Claude from Supabase (Supabase in general, and database best practices), installed with `npx skills add supabase/agent-skills`. Where they differ from `CLAUDE.md`, `CLAUDE.md` wins. |
 | `skills-lock.json` | Records the exact version of those skills, so they can be reinstalled the same way. |
@@ -52,7 +53,7 @@ added, moved or removed.
 | `lib/calc/hours.ts` | Total hours on site for the daily report (to − from − lunch). |
 | `lib/calc/volume.ts` | Average pump flow and litres of air sampled. |
 | `lib/calc/hours-by-tech.ts` | Hours per tech per week for the dashboard, from saved visit details only; visits without details are counted, never estimated. |
-| `lib/calc/material-totals.ts` | Adds up a material list per material (duct mastic 350 + 252 + 315 = 917 LF). |
+| `lib/calc/material-totals.ts` | Adds up a material list per material (floor tile 150 + 600 = 750 SF). |
 | `lib/checks/` | Every data check that raises a flag for the reviewer. |
 | `lib/checks/flow-drift.ts` | Flags a pre/post pump flow change over the firm's limit. |
 | `lib/checks/email.ts` | Cleans up a typed email address and checks it looks valid. |
@@ -75,7 +76,9 @@ added, moved or removed.
 | `lib/extract/read-pages.ts` | Reads each PDF page: uses the page's own text, or scans it (Tesseract OCR) if it's a picture. Runs on the server. |
 | `lib/extract/text.ts` | Cleans up page text: drops repeated page headers, fixes scanned floor numbers ("1*" → "1st"). |
 | `lib/extract/job-fields.ts` | Finds the address, state and job type on page 1. |
-| `lib/extract/materials.ts` | Finds each material paragraph and copies its asbestos content, category, condition and every quantity with its location. |
+| `lib/extract/materials.ts` | Reads the material list out of an uploaded report: picks the survey reader or the paragraph reader by the document's layout. |
+| `lib/extract/materials-survey.ts` | The pilot firm's survey layout (Test job G): confirmed ACMs from the summary table, area and location from the sample inventory, categories from the conclusions; no quantities; trace (<1%) samples listed and flagged; summary vs inventory disagreements shown. |
+| `lib/extract/materials-paragraphs.ts` | Reports written one paragraph per material (other firms' style): copies content, category, condition and every quantity printed. |
 | `lib/extract/us-states.ts` | State names to two-letter codes. |
 | `lib/extract/one-line.ts` | Quick job: reads one typed line into address, state, client, job type and material rows (where, work area, typed quantity). Never guesses. |
 | `lib/extract/one-line-words.ts` | The words the quick job reader knows: materials, work areas, asbestos and mold words. Add a word here to teach it. |
@@ -129,11 +132,11 @@ added, moved or removed.
 | Path | What it checks |
 |---|---|
 | `tests/calc/` | The calculations, using real numbers from past jobs. Run with `npm test`. |
-| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic, Suites 410/470" is flagged because the report lists floor mastic below carpet there. `what-users-try.test.ts`: odd input a tech will type (the list is `docs/launch/edge-case-tests.md`). |
+| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic" in Test job G's Mezzanine storage room is flagged because the survey found none there. |
 | `tests/checklists/` | Only tapped checklist items become report bullets; nothing tapped means no findings. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
 | `tests/db/jobs.sql` | Proves techs see only assigned jobs, can't confirm or fake report rows, firms stay separate, and removed techs lose access. |
-| `tests/extract/` | Reading documents. Uses the Test job A report's scanned text with names and address replaced (`tests/fixtures/test-job-a-inspection-ocr.json`) and a small invented PDF. `read-pages.local.test.ts` scans the real report only if you point `TEST_JOB_A_PDF` at a copy outside the repository. |
+| `tests/extract/` | Reading documents. `materials-survey.test.ts` uses a Test job G look-alike (`tests/fixtures/test-job-g-survey.json`: the survey's pages 1-7 with address, firm, people, lab and tenants replaced); `materials.test.ts` uses a fully invented paragraph-style report; plus a small invented PDF. `read-pages.local.test.ts` reads the real Test job G survey only if you point `TEST_JOB_G_PDF` at it (never copied into the repo). |
 | `tests/stubs/` | Stand-ins that let tests load server-only files. |
 | `tests/db/documents.sql` | Proves uploads go only into your own firm's folder, techs see only their jobs' documents, a job is created from a document all or nothing, and rows can't be confirmed without a work area. |
 | `tests/db/delete_jobs.sql` | Proves only the firm's admin can delete a job, everything attached goes with it, and reviewers, techs and other firms can't. |

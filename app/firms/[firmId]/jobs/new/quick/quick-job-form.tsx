@@ -72,7 +72,7 @@ export function QuickJobForm({ firmId, people }: { firmId: string; people: Perso
         </label>
         <textarea id="line" value={line} onChange={(e) => setLine(e.target.value)} rows={3} maxLength={MAX_LINE} placeholder={EXAMPLE} className={styles.input} />
         <p className={styles.muted}>
-          e.g. &quot;floor tile and mastic in Suite 410 on the 4th floor and caulk 720 LF at windows, 12 Sample Ct, Herndon VA 20170 for
+          e.g. &quot;floor tile and mastic in Suite 210 on the 4th floor and caulk 720 LF at windows, 12 Sample Ct, Herndon VA 20170 for
           Test Client&quot;. Quantities only if you type them with a unit.
         </p>
         <button type="button" onClick={readIt} disabled={!line.trim()} className={styles.primary}>

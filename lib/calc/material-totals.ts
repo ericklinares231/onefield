@@ -1,5 +1,5 @@
 // Adds up a material list's quantities per material and unit
-// ("Duct Wrap Mastic - White: 350 + 252 + 315 = 917 LF").
+// ("Floor tile: 150 + 600 = 750 SF").
 // Rows without a quantity are left out of the sum and counted separately, so
 // a total never hides a missing number.
 
