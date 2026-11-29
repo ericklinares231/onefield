@@ -15,6 +15,27 @@ Entry format:
 
 ---
 
+## 2026-11-29: Air samples step 3 (sampling minimums)
+- Built: "Sampling minimums" card per work area on the visit screen: the tech taps
+  today's work (Prep work / Abatement / Final clearance; "Same as last visit"),
+  each rule shows its count against what's needed, the IH can change a minimum
+  "today only" or "rest of this job" with a reason. Check-out warns with every
+  shortfall (never blocks); the daily report preview shows them and every change.
+  Admin page "Sampling minimums" (numbers, change, history); each visit uses the
+  version in place when it started. Clearance verdict uses the settings.
+- Commits / migrations: 65d6d12, 8c7ca18; migration 20261129000017_sample_minimums
+  applied live (pilot firm and Test firm start with the pilot defaults; new firms
+  start with none and are flagged until their admin saves them).
+- Review routine: 326 unit tests pass/1 skip/1 todo; lint and types OK;
+  tests/db/sample_minimums.sql passed before and after applying (rolled back);
+  Security Advisor: only the 2 known warnings; new queries checked on the live API.
+  /security-review clean. /code-review 9 findings fixed. NOT run: screenshots and
+  slow-4G (Test firm has no jobs).
+- Live?: merged to main and pushed.
+- Left / next: step 4 personal samples with encrypted worker identity (plan
+  first; then the excursion-per-worker check); dashboard flags for shortfalls.
+- Questions: none
+
 ## 2026-11-29: Air samples step 2 (fiber counts)
 - Built: Enter count / Count again on each stopped PCM sample (fibers in halves,
   fields 100 unless changed); the sample's tech (also after check-out) or the
