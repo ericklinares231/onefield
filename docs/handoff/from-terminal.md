@@ -15,6 +15,18 @@ Entry format:
 
 ---
 
+## 2026-11-28: Asbestos type N/A
+- Built: an N/A button beside "Asbestos type and %" on the job page, document review
+  and on-site scope forms. Only fills an empty box; text saved exactly as typed; a
+  bare "NA" stays as typed (lab "not analyzed"); card shows "Asbestos type: N/A".
+  Category unchanged (owner).
+- Commits / migrations: merge of asbestos-type-na; no migrations.
+- Review routine: 253 tests pass/1 skip; lint, types, build OK; browser check (job
+  page, nothing saved). /code-review 6 findings fixed. /security-review not required.
+- Live?: merged to main and pushed.
+- Left / next: air samples (plan + layout first).
+- Questions: none
+
 ## 2026-11-28: Test set from the pilot firm's jobs (Test job A retired)
 - Built: tests from Test jobs B, D, E, F, G only; Test job A's scan, tests, suite
   numbers and address removed. New survey reader for the pilot firm's layout (real G
