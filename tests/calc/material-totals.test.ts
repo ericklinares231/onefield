@@ -3,15 +3,17 @@ import { totalsByMaterial } from "@/lib/calc/material-totals";
 
 describe("totalsByMaterial", () => {
   it("adds quantities per material and unit", () => {
+    // Square footage from the pilot firm's jobs: floor tile 150 SF (B) and 600 SF (D);
+    // drywall and joint compound 5,200 SF (E) and 125 SF (F).
     const totals = totalsByMaterial([
-      { material: "Duct mastic", quantity: 350, unit: "LF" },
-      { material: "Duct mastic", quantity: 252, unit: "LF" },
-      { material: "Duct mastic", quantity: 315, unit: "LF" },
-      { material: "Stucco", quantity: 60, unit: "SF" },
+      { material: "Floor tile", quantity: 150, unit: "SF" },
+      { material: "Floor tile", quantity: 600, unit: "SF" },
+      { material: "Drywall and joint compound", quantity: 5200, unit: "SF" },
+      { material: "Drywall and joint compound", quantity: 125, unit: "SF" },
     ]);
     expect(totals).toEqual([
-      { material: "Duct mastic", unit: "LF", total: 917, rowCount: 3 },
-      { material: "Stucco", unit: "SF", total: 60, rowCount: 1 },
+      { material: "Floor tile", unit: "SF", total: 750, rowCount: 2 },
+      { material: "Drywall and joint compound", unit: "SF", total: 5325, rowCount: 2 },
     ]);
   });
 

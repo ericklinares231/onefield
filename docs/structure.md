@@ -52,7 +52,7 @@ added, moved or removed.
 | `lib/calc/hours.ts` | Total hours on site for the daily report (to − from − lunch). |
 | `lib/calc/volume.ts` | Average pump flow and litres of air sampled. |
 | `lib/calc/hours-by-tech.ts` | Hours per tech per week for the dashboard, from saved visit details only; visits without details are counted, never estimated. |
-| `lib/calc/material-totals.ts` | Adds up a material list per material (duct mastic 350 + 252 + 315 = 917 LF). |
+| `lib/calc/material-totals.ts` | Adds up a material list per material (floor tile 150 + 600 = 750 SF). |
 | `lib/checks/` | Every data check that raises a flag for the reviewer. |
 | `lib/checks/flow-drift.ts` | Flags a pre/post pump flow change over the firm's limit. |
 | `lib/checks/email.ts` | Cleans up a typed email address and checks it looks valid. |
@@ -129,7 +129,7 @@ added, moved or removed.
 | Path | What it checks |
 |---|---|
 | `tests/calc/` | The calculations, using real numbers from past jobs. Run with `npm test`. |
-| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic, Suites 410/470" is flagged because the report lists floor mastic below carpet there. `what-users-try.test.ts`: odd input a tech will type (the list is `docs/launch/edge-case-tests.md`). |
+| `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic" in Test job G's Mezzanine storage room is flagged because the survey found none there. |
 | `tests/checklists/` | Only tapped checklist items become report bullets; nothing tapped means no findings. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
 | `tests/db/jobs.sql` | Proves techs see only assigned jobs, can't confirm or fake report rows, firms stay separate, and removed techs lose access. |

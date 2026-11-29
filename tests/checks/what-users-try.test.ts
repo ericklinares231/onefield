@@ -63,11 +63,11 @@ describe("pump flows and volumes: zero, negative, huge, not a number", () => {
     expect(() => sampleVolumeLitres(280.5, 5.5)).toThrow();
   });
 
-  it("calculates a typo-sized time as typed, so the times check can flag it", () => {
-    // 2,844 minutes is what the sheet typed for 06:21 to 11:05 (really 284).
+  it("calculates wrong typed minutes as typed, so the times check can flag it", () => {
+    // Test job B's sheet typed 80 minutes for 11:10 to 12:36 (really 86).
     // The volume function doesn't guess; the minutes-vs-times check catches it.
-    expect(sampleVolumeLitres(2844, 5.5)).toBe(15642);
-    expect(minutesBetween("06:21", "11:05")).toBe(284);
+    expect(sampleVolumeLitres(80, 15)).toBe(1200);
+    expect(minutesBetween("11:10", "12:36")).toBe(86);
   });
 
   it("refuses a flow change limit that isn't a fraction", () => {
