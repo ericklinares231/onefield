@@ -7,13 +7,13 @@ import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { sampleRun } from "@/lib/calc/sample-run";
-import { sampleFlags } from "@/lib/checks/samples";
+import { isRunning, sampleFlags } from "@/lib/checks/samples";
 import type { AirSample } from "@/lib/db/samples";
-import { StopSampleForm } from "./stop-sample-form";
+import { StopSampleForm } from "@/components/stop-sample-form";
 
 function Status({ s }: { s: AirSample }) {
   if (s.purpose === "blank") return <span className={styles.muted}>Field blank (no pump)</span>;
-  if (!s.stoppedAt || s.startedAt === null || s.flowPreLpm === null || s.flowPostLpm === null) {
+  if (isRunning(s) || s.stoppedAt === null || s.startedAt === null || s.flowPreLpm === null || s.flowPostLpm === null) {
     return (
       <span>
         ● Running since <LocalTime iso={s.startedAt ?? ""} /> at {s.flowPreLpm?.toFixed(1)} LPM
@@ -26,11 +26,7 @@ function Status({ s }: { s: AirSample }) {
   return (
     <>
       <span>✓ {run.working}</span>
-      {run.drift.flagged && (
-        <Flag kind="review">
-          Flow changed {Math.round(run.drift.change * 100)}% ({s.flowPreLpm.toFixed(1)} → {s.flowPostLpm.toFixed(1)} LPM), over the 5% limit.
-        </Flag>
-      )}
+      {run.driftNote && <Flag kind="review">{run.driftNote}</Flag>}
     </>
   );
 }
@@ -43,10 +39,20 @@ function workedOut(startedAt: string, stoppedAt: string, utcOffsetMinutes: numbe
   }
 }
 
-/** `open`: the tech's own visit, still open (Start a sample and Stop pump shown); otherwise read-only. */
-export function SamplesSection(props: { firmId: string; visitId: string; newHref: string | null; samples: AirSample[]; open: boolean }) {
+/**
+ * stop: "live" on the tech's own open visit (Stop pump taps the time); "later"
+ * on their own checked-out visit (a pump left running: the stop time is entered
+ * later with a reason); null for anyone else (read-only). newHref: Start a sample.
+ */
+export function SamplesSection(props: {
+  firmId: string;
+  visitId: string;
+  newHref: string | null;
+  samples: AirSample[];
+  stop: "live" | "later" | null;
+}) {
   const { samples } = props;
-  const running = samples.filter((s) => s.purpose !== "blank" && !s.stoppedAt).length;
+  const running = samples.filter(isRunning).length;
 
   return (
     <section className={`${styles.card} ${styles.stack}`}>
@@ -72,11 +78,13 @@ export function SamplesSection(props: { firmId: string; visitId: string; newHref
                 {flag.text}
               </Flag>
             ))}
-            {props.open && s.purpose !== "blank" && !s.stoppedAt && <StopSampleForm firmId={props.firmId} visitId={props.visitId} sampleId={s.id} code={s.code} />}
+            {props.stop && isRunning(s) && (
+              <StopSampleForm firmId={props.firmId} visitId={props.visitId} sampleId={s.id} code={s.code} afterCheckout={props.stop === "later"} />
+            )}
           </li>
         ))}
       </ul>
-      {props.open && props.newHref && (
+      {props.newHref && (
         <Link href={props.newHref} className={`${styles.secondary} ${f.buttonLink}`}>
           Start a sample
         </Link>

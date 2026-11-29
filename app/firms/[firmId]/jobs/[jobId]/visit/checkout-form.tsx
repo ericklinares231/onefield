@@ -6,8 +6,8 @@ import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { clearAllDrafts } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "./entered-later-fields";
-import { SaveStatus } from "./save-status";
+import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "@/components/entered-later-fields";
+import { SaveStatus } from "@/components/save-status";
 
 /** Check out now, or "I left earlier" with the time and a reason. */
 /** `running`: samples still running; check-out warns (pumps can't be stopped from the phone after it). */

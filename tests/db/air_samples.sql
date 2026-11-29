@@ -53,7 +53,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 insert into public.visits (id, firm_id, job_id, user_id, checked_in_at) values
   ('00000000-0000-0000-0000-00000000a151', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1',
-   '00000000-0000-0000-0000-0000000000a2', now() - interval '3 hours');
+   '00000000-0000-0000-0000-0000000000a2', '2026-10-03 13:00:00+00');
 
 -- 1. Tech One starts a background sample (purpose sent wrong on purpose) and a field blank.
 insert into public.air_samples (id, firm_id, job_id, visit_id, work_area, sample_code, sample_type, purpose, method, location,
@@ -122,6 +122,23 @@ begin
     raise exception 'FAIL 4b: the database did not give the next sample ID (got %)',
       (select sample_code from public.air_samples where id = '00000000-0000-0000-0000-0000000005a8');
   end if;
+end $$;
+
+-- 4c. A start before check-in is refused; a stop reason without a stop is refused.
+do $$
+begin
+  begin
+    insert into public.air_samples (id, firm_id, job_id, visit_id, work_area, sample_type, purpose, method, location, utc_offset_minutes, flow_pre_lpm, started_at)
+    values ('00000000-0000-0000-0000-0000000005a9', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1',
+            '00000000-0000-0000-0000-00000000a151', 'Basement bedroom', 'EV', 'area', 'PCM', 'Decon', -240, 12.0, '2026-10-03 12:00:00+00');
+    raise exception 'FAIL 4c: a start before check-in was accepted';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.air_samples set stop_entered_later = true, stop_reason = 'made up' where id = '00000000-0000-0000-0000-0000000005a8';
+    raise exception 'FAIL 4d: a stop reason without a stop was accepted';
+  exception when check_violation then null;
+  end;
 end $$;
 
 -- 5. Tech One stops the running sample, once; can't change anything else; can't delete.

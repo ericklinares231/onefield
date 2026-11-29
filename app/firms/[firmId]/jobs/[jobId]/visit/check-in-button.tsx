@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import styles from "@/components/ui.module.css";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { SaveStatus } from "./save-status";
+import { SaveStatus } from "@/components/save-status";
 
 /** The big Check in button. The time is the moment it's tapped. */
 export function CheckInButton({ firmId, jobId }: { firmId: string; jobId: string }) {

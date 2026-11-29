@@ -8,15 +8,18 @@ import styles from "@/components/ui.module.css";
 import { readFlow } from "@/lib/checks/samples";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
-import { SaveStatus } from "../save-status";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { SaveStatus } from "@/components/save-status";
 
-type Draft = { open: boolean; flow: string; later: LaterState };
+/** tappedAt: the first Stop pump tap; every retry sends this same time. */
+type Draft = { open: boolean; flow: string; later: LaterState; tappedAt: string | null };
 
-export function StopSampleForm({ firmId, visitId, sampleId, code }: { firmId: string; visitId: string; sampleId: string; code: string }) {
+/** afterCheckout: the visit is closed, so the stop time is always entered later with a reason. */
+export function StopSampleForm(props: { firmId: string; visitId: string; sampleId: string; code: string; afterCheckout?: boolean }) {
+  const { firmId, visitId, sampleId, code, afterCheckout = false } = props;
   const router = useRouter();
   const save = useFieldSave(firmId);
-  const draft = useDraft<Draft>(`${sampleId}:stop`, () => ({ open: false, flow: "", later: NOT_LATER }));
+  const draft = useDraft<Draft>(`${sampleId}:stop`, () => ({ open: false, flow: "", later: afterCheckout ? { ...NOT_LATER, earlier: true } : NOT_LATER, tappedAt: null }));
   const { open, flow, later } = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((d) => ({ ...d, ...p }));
   const [problem, setProblem] = useState<string | null>(null);
@@ -27,7 +30,10 @@ export function StopSampleForm({ firmId, visitId, sampleId, code }: { firmId: st
     if (!f.ok) return setProblem(f.problem);
     const enteredLater = enteredLaterFrom(later, "Enter the time the pump stopped.", "Say why the stop time is entered later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
-    const ok = await save.run({ type: "stop-sample", sampleId, visitId, flowPost: flow, tappedAt: new Date().toISOString(), enteredLater });
+    // The tap is the stop time: kept, so a retry after a failed save doesn't move it.
+    const tappedAt = draft.value.tappedAt ?? new Date().toISOString();
+    if (!draft.value.tappedAt) set({ tappedAt });
+    const ok = await save.run({ type: "stop-sample", sampleId, visitId, flowPost: flow, tappedAt, enteredLater });
     if (ok) {
       draft.clear();
       router.refresh();
@@ -47,6 +53,7 @@ export function StopSampleForm({ firmId, visitId, sampleId, code }: { firmId: st
   return (
     <div className={styles.stack}>
       {draft.restored && <Flag kind="info">Your unsaved stop is back, as you left it.</Flag>}
+      {afterCheckout && <Flag kind="info">You&apos;ve checked out, so enter the time the pump stopped and why it&apos;s added now.</Flag>}
       <label htmlFor={`post-${sampleId}`} className={styles.label}>
         Pump flow now (LPM, post-sample check)
       </label>
@@ -62,7 +69,7 @@ export function StopSampleForm({ firmId, visitId, sampleId, code }: { firmId: st
       <EnteredLaterFields
         id={`stop-${sampleId}`}
         value={later}
-        onChange={(v) => set({ later: v })}
+        onChange={(v) => set({ later: afterCheckout ? { ...v, earlier: true } : v })}
         disabled={busy || failed}
         checkboxLabel="The pump stopped earlier"
         timeLabel="Time the pump stopped"

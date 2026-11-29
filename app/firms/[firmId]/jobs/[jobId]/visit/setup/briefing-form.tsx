@@ -24,8 +24,8 @@ import {
 } from "@/lib/checks/briefing";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
-import { SaveStatus } from "../save-status";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { SaveStatus } from "@/components/save-status";
 import { blankDraft, type Draft, draftFrom, draftToAnswers, GroupEditor, groupProblem } from "./briefing-editors";
 
 export type PreviousBriefing = { id: string; at: string; answers: BriefingAnswers };

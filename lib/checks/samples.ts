@@ -31,6 +31,11 @@ export function readSquareFeet(typed: string): { ok: true; squareFeet: number } 
   return { ok: true, squareFeet };
 }
 
+/** A pumped sample with no stop yet (a field blank never runs). */
+export function isRunning(s: { purpose: Purpose; stoppedAt: string | null }): boolean {
+  return s.purpose !== "blank" && s.stoppedAt === null;
+}
+
 export type SampleFlag = { level: "review"; text: string };
 
 export type SampleForFlags = {

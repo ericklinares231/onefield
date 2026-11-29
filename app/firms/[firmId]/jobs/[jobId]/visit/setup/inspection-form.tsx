@@ -15,8 +15,8 @@ import { checkPressure, formatReading, readTypedManometer } from "@/lib/checks/p
 import { ITEM_LABEL, type ItemResult, itemsFor, type PreWorkItem } from "@/lib/checklists/pre-work";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
-import { SaveStatus } from "../save-status";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { SaveStatus } from "@/components/save-status";
 import { ManometerScreen } from "./manometer-screen";
 
 type ItemState = { result: ItemResult | null; note: string };

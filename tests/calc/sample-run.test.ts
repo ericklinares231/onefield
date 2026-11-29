@@ -31,6 +31,7 @@ describe("a sample's run, worked out from the taps", () => {
     // AI drafting example: 4.0 → 3.0 LPM, 25% drop.
     const r = run("2026-11-25T11:30:00Z", "2026-11-25T19:20:00Z", 4, 3, -300);
     expect(r.drift.flagged).toBe(true);
+    expect(r.driftNote).toBe("Flow changed 25% (4.0 → 3.0 LPM), over the 5% limit.");
     expect(r.averageLpm).toBe(3.5);
     expect(r.working).toBe("06:30 → 14:20 = 470 min × 3.5 LPM (average of 4.0 and 3.0) = 1,645 L");
   });

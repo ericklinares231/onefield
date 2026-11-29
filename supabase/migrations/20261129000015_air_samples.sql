@@ -128,7 +128,11 @@ create table public.air_samples (
   check ((stopped_at is null) = (flow_post_lpm is null)),
   check ((stopped_at is null) = (stop_saved_at is null)),
   check (not start_entered_later or start_reason is not null),
-  check (not stop_entered_later or stop_reason is not null)
+  check (not stop_entered_later or stop_reason is not null),
+  -- A reason only with an entered-later time; stop details only with a stop.
+  check (start_entered_later or start_reason is null),
+  check (stop_entered_later or stop_reason is null),
+  check (stopped_at is not null or not stop_entered_later)
 );
 
 create index air_samples_visit_idx on public.air_samples (visit_id);
@@ -151,13 +155,14 @@ create policy "tech starts samples on their own open visit"
   with check (
     created_by = (select auth.uid())
     and stopped_at is null
+    and (select private.is_member(firm_id))
     and (select private.is_my_open_visit(visit_id))
   );
 
 -- The only change: the tech who started a running sample stops it, once.
 create policy "tech stops their own running sample"
   on public.air_samples for update to authenticated
-  using (created_by = (select auth.uid()) and stopped_at is null and purpose <> 'blank')
+  using (created_by = (select auth.uid()) and stopped_at is null and purpose <> 'blank' and (select private.is_member(firm_id)))
   with check (created_by = (select auth.uid()));
 
 revoke update, delete on public.air_samples from authenticated;
@@ -181,8 +186,14 @@ begin
     if new.purpose is null then
       raise exception 'Sample type % is not on this firm''s list', new.sample_type using errcode = '23503';
     end if;
+    if new.started_at is not null and new.started_at < (select v.checked_in_at from public.visits v where v.id = new.visit_id) then
+      raise exception 'A sample can''t start before check-in' using errcode = '23514';
+    end if;
   elsif new.stopped_at is not null and old.stopped_at is null then
     new.stop_saved_at := now();
+    if new.stopped_at > now() + interval '5 minutes' then
+      raise exception 'A sample can''t stop in the future' using errcode = '23514';
+    end if;
   end if;
   return new;
 end;
@@ -212,7 +223,7 @@ begin
     return new;
   end if;
   perform pg_advisory_xact_lock(hashtextextended(new.job_id::text, 0));
-  prefix := to_char(coalesce(new.started_at, now()) + make_interval(mins => new.utc_offset_minutes) at time zone 'UTC', 'MMDDYY');
+  prefix := to_char((coalesce(new.started_at, now()) + make_interval(mins => new.utc_offset_minutes)) at time zone 'UTC', 'MMDDYY');
   select coalesce(max(split_part(sample_code, '-', 2)::integer), 0) into highest
     from public.air_samples
     where job_id = new.job_id and split_part(sample_code, '-', 1) = prefix;

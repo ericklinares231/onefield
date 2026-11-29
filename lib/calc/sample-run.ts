@@ -25,6 +25,8 @@ export type SampleRun = {
   averageLpm: number;
   litres: number;
   drift: FlowDriftResult;
+  /** "Flow changed 25% (4.0 → 3.0 LPM), over the 5% limit." when flagged. */
+  driftNote: string | null;
   /** How it was worked out, for the tech and the reviewer. */
   working: string;
 };
@@ -39,13 +41,18 @@ export function sampleRun(s: SampleRunInput): SampleRun {
   const averageLpm = averageFlow(s.flowPreLpm, s.flowPostLpm);
   const litres = sampleVolumeLitres(minutes, averageLpm);
   const flow = s.flowPreLpm === s.flowPostLpm ? `${lpm(averageLpm)} LPM` : `${lpm(averageLpm)} LPM (average of ${lpm(s.flowPreLpm)} and ${lpm(s.flowPostLpm)})`;
+  const drift = checkFlowDrift(s.flowPreLpm, s.flowPostLpm, FLOW_DRIFT_LIMIT);
+  const pct = (n: number) => `${Math.round(n * 100)}%`;
   return {
     startClock,
     stopClock,
     minutes,
     averageLpm,
     litres,
-    drift: checkFlowDrift(s.flowPreLpm, s.flowPostLpm, FLOW_DRIFT_LIMIT),
+    drift,
+    driftNote: drift.flagged
+      ? `Flow changed ${pct(drift.change)} (${lpm(s.flowPreLpm)} → ${lpm(s.flowPostLpm)} LPM), over the ${pct(FLOW_DRIFT_LIMIT)} limit.`
+      : null,
     working: `${startClock} → ${stopClock} = ${minutes} min × ${flow} = ${litresText(litres)}`,
   };
 }

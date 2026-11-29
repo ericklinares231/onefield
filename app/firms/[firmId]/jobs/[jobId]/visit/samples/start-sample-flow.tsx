@@ -15,8 +15,8 @@ import { checkShortText } from "@/lib/checks/short-text";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import type { SampleType } from "@/lib/db/samples";
-import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
-import { SaveStatus } from "../save-status";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { SaveStatus } from "@/components/save-status";
 
 type Screen = "type" | "where" | "size" | "pump" | "start";
 type Draft = {
@@ -31,6 +31,8 @@ type Draft = {
   flow: string;
   calibratedAt: string | null;
   later: LaterState;
+  /** The first Start pump tap; every retry sends this same time. */
+  tappedAt: string | null;
 };
 
 type Props = {
@@ -58,6 +60,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
     flow: "",
     calibratedAt: null,
     later: NOT_LATER,
+    tappedAt: null,
   }));
   const d = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
@@ -67,7 +70,11 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   const blank = type?.purpose === "blank";
   const needsSize = type?.purpose === "clearance" && d.workArea.trim() !== "" && sizes[d.workArea.trim()] === undefined;
   const screens: Screen[] = ["type", "where", ...(needsSize ? (["size"] as const) : []), ...(blank ? [] : (["pump"] as const)), "start"];
-  const at = Math.max(0, screens.indexOf(d.screen));
+  // A restored draft can point at a step that no longer applies (the size was
+  // recorded meanwhile, or the type is now a blank): use the next step that does.
+  const ORDER: Screen[] = ["type", "where", "size", "pump", "start"];
+  const current = screens.includes(d.screen) ? d.screen : (screens.find((x) => ORDER.indexOf(x) > ORDER.indexOf(d.screen)) ?? "start");
+  const at = screens.indexOf(current);
   const go = (s: Screen) => {
     setProblem(null);
     set({ screen: s });
@@ -75,21 +82,21 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
 
   function next() {
     setProblem(null);
-    if (d.screen === "type") {
+    if (current === "type") {
       if (!type) return setProblem("Tap the type of sample.");
       if (!d.method) return setProblem("Tap PCM or TEM.");
     }
-    if (d.screen === "where") {
+    if (current === "where") {
       const area = checkShortText(d.workArea, "the work area");
       if (!area.ok) return setProblem(area.problem);
       const where = checkShortText(d.location, "where the sample is");
       if (!where.ok) return setProblem(where.problem);
     }
-    if (d.screen === "size") {
+    if (current === "size") {
       const size = readSquareFeet(d.squareFeet);
       if (!size.ok) return setProblem(size.problem);
     }
-    if (d.screen === "pump") {
+    if (current === "pump") {
       const flow = readFlow(d.flow);
       if (!flow.ok) return setProblem(flow.problem);
     }
@@ -100,6 +107,9 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
     setProblem(null);
     const enteredLater = enteredLaterFrom(d.later, "Enter the time the pump started.", "Say why the start time is entered later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
+    // The tap is the start time: kept, so a retry after a failed save doesn't move it.
+    const tappedAt = d.tappedAt ?? new Date().toISOString();
+    if (!d.tappedAt) set({ tappedAt });
     if (needsSize) {
       const ok = await save.run({ type: "set-clearance-area", areaId: d.areaId, visitId, workArea: d.workArea, squareFeet: d.squareFeet });
       if (!ok) return;
@@ -114,7 +124,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
       location: d.location,
       flowPre: blank ? null : d.flow,
       calibratedAt: blank ? null : d.calibratedAt,
-      tappedAt: new Date().toISOString(),
+      tappedAt,
       enteredLater: blank ? null : enteredLater,
       utcOffsetMinutes: -new Date().getTimezoneOffset(),
     });
@@ -132,10 +142,10 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   const labels: Record<Screen, string> = { type: "Type", where: "Where", size: "Containment size", pump: "Pump", start: blank ? "Save" : "Start pump" };
 
   return (
-    <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample" step={{ n: at + 1, of: screens.length, label: labels[d.screen] }}>
+    <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample" step={{ n: at + 1, of: screens.length, label: labels[current] }}>
       {draft.restored && <Flag kind="info">Your unsaved sample is back, as you left it.</Flag>}
 
-      {d.screen === "type" && (
+      {current === "type" && (
         <section className={`${styles.card} ${styles.stack}`}>
           <span className={styles.label}>Type of sample</span>
           <div className={styles.stack} role="group" aria-label="Type of sample">
@@ -156,7 +166,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
         </section>
       )}
 
-      {d.screen === "where" && (
+      {current === "where" && (
         <section className={`${styles.card} ${styles.stack}`}>
           <span className={styles.label}>Work area</span>
           {workAreas.length > 0 && (
@@ -178,7 +188,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
         </section>
       )}
 
-      {d.screen === "size" && (
+      {current === "size" && (
         <section className={`${styles.card} ${styles.stack}`}>
           <label htmlFor="sf" className={styles.label}>
             Containment size of {d.workArea} (square feet)
@@ -188,7 +198,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
         </section>
       )}
 
-      {d.screen === "pump" && (
+      {current === "pump" && (
         <section className={`${styles.card} ${styles.stack}`}>
           <label htmlFor="flow" className={styles.label}>
             Pump flow (LPM)
@@ -206,7 +216,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
         </section>
       )}
 
-      {d.screen === "start" && (
+      {current === "start" && (
         <section className={`${styles.card} ${styles.stack}`}>
           <p style={{ margin: 0 }}>
             <strong>{type?.code}</strong> · {type?.label} · {d.method}
@@ -240,7 +250,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
       <BottomBar>
         {failed ? (
           <SaveStatus message={save.state.status === "failed" ? save.state.message : ""} onRetry={() => void start()} onEdit={save.reset} />
-        ) : d.screen === "start" ? (
+        ) : current === "start" ? (
           <button type="button" onClick={() => void start()} disabled={busy} className={styles.primary}>
             {busy ? "Saving…" : blank ? "Save field blank" : d.later.earlier ? "Save start time" : "Start pump now"}
           </button>

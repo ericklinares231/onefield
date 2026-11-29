@@ -17,7 +17,7 @@ import { requireUser } from "@/lib/db/session";
 import { getVisitDetails } from "@/lib/db/visit-details";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getVisit, listVisitLog } from "@/lib/db/visits";
-import { SamplesSection } from "../../visit/samples/samples-section";
+import { SamplesSection } from "@/components/samples-section";
 import { DayHeader } from "./day-header";
 
 const MESSAGES: Record<string, string> = {
@@ -168,7 +168,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           </tbody>
         </table>
       </section>
-      {samples.length > 0 && <SamplesSection firmId={firmId} visitId={visitId} newHref={null} samples={samples} open={false} />}
+      {samples.length > 0 && <SamplesSection firmId={firmId} visitId={visitId} newHref={null} samples={samples} stop={visit.userId === user.id && visit.checkedOutAt !== null ? "later" : null} />}
     </FieldPage>
   );
 }
