@@ -219,6 +219,13 @@ deleting it when a decision changes.
   drafted as project monitoring** (quick job and uploaded documents); the office can
   change it before creating the job. Both words → the office picks. Why: owner's
   choice; monitoring is the common case. (Raised by /code-review.)
+- **2026-11-29: Air samples, owner's answers.** Fields counted default to 100 and the
+  tech can change them. Containment size (SF) is typed once per work area when its
+  first clearance sample starts. f/cc follows the CLAUDE.md formula (blank subtracted);
+  the owner will send more worked examples. Personal samples get the full protected
+  worker identity (encrypted name and SSN last-4, reviewer/admin only), built as its
+  own careful step, not a "Worker 1" shortcut. Order: 1 samples and pumps, 2 analysis,
+  3 minimums, 4 personal samples. Why: owner, "build all of it slowly and with safeties".
 - **2026-11-28: Asbestos type can be "N/A" (not applicable).** An N/A button sits beside
   "Asbestos type and %" on the office, document-review and on-site forms. N/A is an
   answer; blank still means "not stated yet". Text is always saved exactly as typed; N/A only fills an empty
