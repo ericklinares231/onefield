@@ -13,7 +13,7 @@ import styles from "@/components/ui.module.css";
 import { checkDetails, describeHours, type DetailsInput } from "@/lib/checks/visit-details";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { SaveStatus } from "../../../visit/save-status";
+import { SaveStatus } from "@/components/save-status";
 
 type Saved = { detailsId: string; input: DetailsInput; lunchOther: boolean };
 

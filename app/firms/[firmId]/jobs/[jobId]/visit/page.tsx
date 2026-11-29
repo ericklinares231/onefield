@@ -11,11 +11,14 @@ import { getJob } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
+import { isRunning } from "@/lib/checks/samples";
+import { listVisitSamples } from "@/lib/db/samples";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInButton } from "./check-in-button";
 import { CheckOutForm } from "./checkout-form";
 import { NoteForm } from "./note-form";
+import { SamplesSection } from "@/components/samples-section";
 
 /** The tech's screen for today's visit: what's done and what's left, the log, check out. */
 export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/jobs/[jobId]/visit">) {
@@ -28,9 +31,14 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
-  const [lines, setups, scopes] = hereVisit
-    ? await Promise.all([listVisitLog(firmId, hereVisit.id), listVisitMorningSetup(firmId, hereVisit.id), listVisitScopes(firmId, hereVisit.id)])
-    : [[], [], []];
+  const [lines, setups, scopes, samples] = hereVisit
+    ? await Promise.all([
+        listVisitLog(firmId, hereVisit.id),
+        listVisitMorningSetup(firmId, hereVisit.id),
+        listVisitScopes(firmId, hereVisit.id),
+        listVisitSamples(firmId, hereVisit.id),
+      ])
+    : [[], [], [], []];
 
   const setupHref = `/firms/${firmId}/jobs/${jobId}/visit/setup`;
   const areas = setups.map((s) => {
@@ -98,6 +106,8 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             )}
           </section>
 
+          <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" />
+
           {lines.length > 0 && (
             <section className={`${styles.card} ${styles.stack}`}>
               <h2 className={styles.h2}>Today&apos;s log</h2>
@@ -117,7 +127,12 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             </section>
           )}
           <NoteForm firmId={firmId} visitId={hereVisit.id} quiet={areas.length === 0 || !!unfinished} />
-          <CheckOutForm firmId={firmId} jobId={jobId} visitId={hereVisit.id} />
+          <CheckOutForm
+            firmId={firmId}
+            jobId={jobId}
+            visitId={hereVisit.id}
+            running={samples.filter(isRunning).length}
+          />
 
           {(areas.length === 0 || unfinished) && (
             <BottomBar>

@@ -76,7 +76,48 @@ export type FieldSaveRequest =
       quantity: string | null;
       unit: MaterialUnit | null;
     }
-  | DetailsRequest;
+  | DetailsRequest
+  | SampleRequest;
+
+/** Air samples (step 1: samples and pumps). */
+export type SampleRequest =
+  | {
+      type: "start-sample";
+      /** Made on the phone; a retry with the same id doesn't save twice. The sample ID (MMDDYY-NN) is given by the database. */
+      sampleId: string;
+      visitId: string;
+      workArea: string;
+      /** A code from the firm's list (FB, BG, EV, ...). */
+      sampleType: string;
+      method: "PCM" | "TEM";
+      location: string;
+      /** As typed, LPM; null for a field blank (no pump). */
+      flowPre: string | null;
+      /** When the tech tapped "Calibrated now" (null if they didn't). */
+      calibratedAt: string | null;
+      /** The Start pump tap (or the time the blank was set out). */
+      tappedAt: string;
+      enteredLater: EnteredLater | null;
+      /** The phone's time zone, minutes east of UTC. */
+      utcOffsetMinutes: number;
+    }
+  | {
+      type: "stop-sample";
+      sampleId: string;
+      visitId: string;
+      /** As typed, LPM. */
+      flowPost: string;
+      tappedAt: string;
+      enteredLater: EnteredLater | null;
+    }
+  | {
+      type: "set-clearance-area";
+      areaId: string;
+      visitId: string;
+      workArea: string;
+      /** As typed: whole square feet. */
+      squareFeet: string;
+    };
 
 /** Visit details as the screen sends them (checked again on the server). */
 export type DetailsRequest = {

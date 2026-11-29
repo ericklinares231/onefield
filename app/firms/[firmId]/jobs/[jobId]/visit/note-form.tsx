@@ -6,8 +6,8 @@ import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "./entered-later-fields";
-import { SavedNote, SaveStatus } from "./save-status";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { SavedNote, SaveStatus } from "@/components/save-status";
 
 type NoteDraft = { lineId: string; body: string; later: LaterState };
 

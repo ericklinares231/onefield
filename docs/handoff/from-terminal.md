@@ -15,6 +15,26 @@ Entry format:
 
 ---
 
+## 2026-11-29: Air samples step 1 (samples and pumps)
+- Built: firm sample-type list (FB/BG/EV/AB/IWA/BZ/EX/FC seeded); Start a sample
+  (type + PCM/TEM → where → containment SF for the first FC of a work area → flow +
+  Calibrated now → Start pump; field blank has no pump); Stop pump with post flow;
+  minutes/litres with the working; IDs MMDDYY-NN given by the database per job and
+  day, a reused ID refused; flags (no/late calibration, drift >5%, entered later);
+  check-out warns on running pumps; stop after check-out (entered later); samples on
+  the daily report preview.
+- Commits / migrations: 4160bb7, 56f2d1d; migration 20261129000015_air_samples
+  applied to the live database.
+- Review routine: 270 unit tests pass/1 skip; lint and types OK; database test
+  tests/db/air_samples.sql passed on the live database (rolled back, nothing left);
+  Security Advisor: only the 2 known warnings, nothing new. /security-review clean.
+  /code-review 8 findings fixed. NOT run: screenshots and slow-4G check (Test firm
+  has no jobs; doing it means permanent add-only visit/sample records).
+- Live?: merged to main and pushed.
+- Left / next: step 2 analysis screen (f/cc calc already on branch air-samples-2),
+  step 3 minimums, step 4 personal samples with encrypted worker identity.
+- Questions: more f/cc worked examples from the pilot firm's IH.
+
 ## 2026-11-28: Asbestos type N/A
 - Built: an N/A button beside "Asbestos type and %" on the job page, document review
   and on-site scope forms. Only fills an empty box; text saved exactly as typed; a

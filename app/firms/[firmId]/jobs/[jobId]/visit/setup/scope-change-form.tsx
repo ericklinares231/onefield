@@ -19,8 +19,8 @@ import type { MaterialUnit } from "@/lib/db/materials";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import type { ScopeChangeRecord, ScopeItemRecord } from "@/lib/db/visit-scope";
-import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "../entered-later-fields";
-import { SaveStatus } from "../save-status";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { SaveStatus } from "@/components/save-status";
 import { ListRecordsBox } from "./list-records-box";
 
 type Saved = {
