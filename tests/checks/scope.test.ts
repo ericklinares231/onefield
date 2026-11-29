@@ -1,5 +1,5 @@
-// Today's scope against the material list. Uses Test job G's asbestos
-// materials (the pilot firm's pre-demolition survey; tenant names replaced).
+// Today's scope against the material list. Uses Test job G's survey (the pilot
+// firm's pre-demolition survey; names replaced), read by the app.
 import { describe, expect, it } from "vitest";
 import {
   carriedMaterialIds,
@@ -11,15 +11,19 @@ import {
   splitByArea,
   whatTheListSays,
 } from "@/lib/checks/scope";
-import { TEST_JOB_G_ROWS } from "../fixtures/test-job-g-materials";
+import { findMaterials } from "@/lib/extract/materials";
+import type { PageText } from "@/lib/extract/text";
+import survey from "../fixtures/test-job-g-survey.json";
 
-const reportRows: ListRow[] = TEST_JOB_G_ROWS.map((r) => ({
-  id: r.sample,
+const pages: PageText[] = (survey as string[]).map((text, i) => ({ page: i + 1, text, method: "text" }));
+const reportRows: ListRow[] = findMaterials(pages).map((r) => ({
+  // "Sample 110326-39" → "110326-39"
+  id: r.notes[0].replace(/^Sample /, ""),
   workArea: r.workArea,
   material: r.material,
   locations: r.locations,
-  quantity: null,
-  unit: null,
+  quantity: r.quantity,
+  unit: r.unit,
   source: "inspection_report",
   sourceDetail: null,
   confirmed: false,

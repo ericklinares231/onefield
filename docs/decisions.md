@@ -219,6 +219,18 @@ deleting it when a decision changes.
   drafted as project monitoring** (quick job and uploaded documents); the office can
   change it before creating the job. Both words → the office picks. Why: owner's
   choice; monitoring is the common case. (Raised by /code-review.)
+- **2026-11-28: Test data comes only from the pilot firm's jobs; Test job A is retired.**
+  Tests use look-alikes of Test jobs B to G (invented names, firms and addresses; real
+  times, flows, counts and materials). The real files stay in the owner's Documents
+  folder and are never copied or committed. Test firm is kept for trying things out.
+  Why: the owner wants every test to reflect the pilot firm's own jobs and paperwork.
+- **2026-11-28: Two material-list readers, picked by layout.** The pilot firm's surveys
+  (summary table + sample inventory, no quantities) are read by a survey reader;
+  reports written one paragraph per material keep the paragraph reader, tested on a
+  fully invented report. Trace (<1%) samples are listed and flagged (lab recommends
+  TEM), never counted as asbestos-containing; summary vs inventory disagreements are
+  shown, never resolved by the app. Why: the paragraph reader found only junk rows on
+  the pilot firm's survey; the owner wants other firms' reports still readable later.
 - **2026-11-28: Virginia DOLI doesn't apply to residential jobs** (pilot firm's IH). A
   job marked "Not needed: Residential" shows no DOLI warning; any other reason keeps
   the DOLI check for Virginia friable material, with its date box still in use.
