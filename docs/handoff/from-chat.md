@@ -7,6 +7,43 @@ the rest of the repo: roles and test-job labels only.
 
 ---
 
+## 2026-11-28 (Sat, evening): catch-up
+1. The pilot firm's IH answered everything. Air samples are unblocked and go next
+   after the test-set swap (ahead of photos).
+2. Air samples: min 2 background in prep; 2 outside-containment area samples/day in
+   abatement (type AB or EV); 1 excursion per worker with a personal sample;
+   clearance minimum by containment size (firm setting): under 1,500 SF 2, under
+   5,000 SF 3, 5,000 SF and up 4. Fibers/Field = fibers counted per 100 fields;
+   results "<0.01", blanks "NFO". Sample IDs MMDDYY-NN, auto-numbered. Sample types
+   are a firm-editable list (FB, BG, EV or AB, IWA, BZ, EX, FC). Each sample records
+   PCM or TEM.
+3. Pre-work checklist: add "crew licensed + number of workers"; setup check boxes
+   (decon units, negative air machines, exhaust, signage, sealing of
+   windows/vents/ducts/light fixtures/sprinkler heads). Usual setup varies per job:
+   the tech enters it, no pre-fill table.
+4. Manometer: a failing reading stops the job. No work authorization until a
+   passing reading; the tech records the cause and the fix. Replaces the Nov 22
+   flag-only rule for the manometer only.
+5. Clearance jobs (later): no hourly logs; detailed final visual (material removed
+   + where), passed or not, recleaning needed or not.
+6. Dashboard: work week starts Monday (check it does). The reviewer signs on the
+   phone (drawn signature) and must also be able to do field visits. Lunch, hours,
+   mileage and expenses stay in the app, not on the printed log.
+7. Real files (blank template, past jobs, inspection report):
+   ~/Documents/OneField-pilot-files (folders 00, B–G + README). Never copy or commit
+   them; build look-alikes with invented names.
+8. Owner's decision: the pilot firm's jobs only. Retire Test job A everywhere. New
+   set: B one-day monitoring + clearance, C mold, D and E VA clearances, F MD
+   monitoring + clearance, G inspection report (62 bulk samples, no quantities,
+   categories in the conclusions, trace rows, text PDF).
+9. The pilot firm's jobs last one day: keep the multi-day features already built,
+   test them on invented days, no new multi-day work.
+
+**Next:** test set from the pilot firm's jobs only. Step 1: inventory everything from
+Test job A (code, tests, docs, mockups, walkthrough, Test firm rows/files), show the
+owner, wait for yes. Then swap tests, review routine, merge. After that: air samples
+(plan + layout first, wait for yes).
+
 ## 2026-11-28 (Sat, 2:55 pm)
 - Read the terminal's note on the final clearance job types (VA, MD); planning docs
   updated. Owner chose two separate types over one type that follows the State box.
