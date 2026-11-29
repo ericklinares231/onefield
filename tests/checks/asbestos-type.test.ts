@@ -1,29 +1,28 @@
 import { describe, expect, it } from "vitest";
-import { asbestosTypeText, isNotApplicable, normalizeAsbestosType } from "@/lib/checks/asbestos-type";
+import { asbestosTypeText, isNotApplicable } from "@/lib/checks/asbestos-type";
 
 describe("asbestos type: N/A (not applicable) vs blank (not stated)", () => {
-  it("recognises N/A however it's typed", () => {
-    for (const v of ["N/A", "n/a", "NA", "na", " n / a ", "N/A.", "Not applicable", "not  applicable"]) {
+  it("recognises N/A written with a slash, or spelled out", () => {
+    for (const v of ["N/A", "n/a", " n / a ", "N/A.", "Not applicable", "not  applicable"]) {
       expect(isNotApplicable(v), v).toBe(true);
     }
   });
 
+  it('a bare "NA" is not N/A: on lab reports it usually means "not analyzed"', () => {
+    for (const v of ["NA", "na", "n a", "NAD"]) {
+      expect(isNotApplicable(v), v).toBe(false);
+    }
+  });
+
   it("doesn't mistake a real type for N/A", () => {
-    for (const v of ["2% chrysotile", "Assumed", "Non-asbestos", "NAD", "", null]) {
+    for (const v of ["2% chrysotile", "Assumed", "Non-asbestos", "", null]) {
       expect(isNotApplicable(v), String(v)).toBe(false);
     }
   });
 
-  it("saves every way of writing N/A as N/A; a blank stays blank (not stated)", () => {
-    expect(normalizeAsbestosType("n/a")).toBe("N/A");
-    expect(normalizeAsbestosType("not applicable")).toBe("N/A");
-    expect(normalizeAsbestosType("  2–8% chrysotile ")).toBe("2–8% chrysotile");
-    expect(normalizeAsbestosType("   ")).toBeNull();
-    expect(normalizeAsbestosType(null)).toBeNull();
-  });
-
-  it("the material card shows N/A as an answer", () => {
+  it("the material card shows N/A as an answer; anything else as typed", () => {
     expect(asbestosTypeText("N/A")).toBe("Asbestos type: N/A");
+    expect(asbestosTypeText("NA")).toBe("NA");
     expect(asbestosTypeText("2% chrysotile")).toBe("2% chrysotile");
     expect(asbestosTypeText(null)).toBeNull();
   });

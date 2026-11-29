@@ -61,7 +61,7 @@ export function SiteMaterialForm(props: {
         {more && (
           <>
             <label htmlFor="a" className={styles.label}>Asbestos type and %</label>
-            <AsbestosTypeInput id="a" value={adding.asbestos} onChange={(v) => set({ asbestos: v })} />
+            <AsbestosTypeInput id="a" value={adding.asbestos} onChange={(v) => set({ asbestos: v })} maxLength={200} />
             <div className={styles.stack} role="group" aria-label="Category">
               {(Object.keys(CATEGORY_LABEL) as MaterialCategory[]).map((c) => (
                 <button key={c} type="button" aria-pressed={adding.category === c} onClick={() => set({ category: adding.category === c ? null : c })} className={styles.choice} style={{ textAlign: "left" }}>

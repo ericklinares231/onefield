@@ -8,7 +8,6 @@ import { addMaterial, confirmMaterial, deleteMaterial, isCategory, setMaterialWo
 import { requireFirmRole } from "@/lib/db/memberships";
 import { RESIDENTIAL, readNoticesChoice } from "@/lib/checks/notices";
 import { requireUser } from "@/lib/db/session";
-import { normalizeAsbestosType } from "@/lib/checks/asbestos-type";
 
 // Every action checks the signed-in person's role in this firm first; the
 // database's security rules check again.
@@ -98,7 +97,7 @@ export async function addMaterialAction(firmId: string, jobId: string, formData:
   await addMaterial(firmId, jobId, {
     workArea,
     material,
-    asbestosContent: normalizeAsbestosType(text(formData, "asbestosContent")),
+    asbestosContent: text(formData, "asbestosContent") || null,
     category: parsedCategory,
     locations: text(formData, "locations") || null,
     quantity: qty.quantity,

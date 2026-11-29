@@ -71,7 +71,7 @@ added, moved or removed.
 | `lib/checks/briefing.ts` | The supervisor briefing: what a complete set of answers is, the "full containment with no machines" flag, and what changed since the briefing it was carried over from. |
 | `lib/checklists/pre-work.ts` | The 9 pre-work inspection items and the report bullet for each tapped item (numbers come from the briefing; untapped items say nothing). |
 | `lib/checks/new-job.ts` | The rules for a new job's details (type, client, address, two-letter state), shared by both ways of creating a job. |
-| `lib/checks/asbestos-type.ts` | Asbestos type: "N/A" (not applicable, however it's typed) vs blank (not stated yet). |
+| `lib/checks/asbestos-type.ts` | Asbestos type: how "N/A" (not applicable) is recognised and shown; blank means not stated yet. Text is saved as typed. |
 | `lib/checks/notices.ts` | Reads the job page's "Needed / Not needed" choice for notifications and permits; "not needed" always needs a reason. |
 | `lib/extract/` | Reading a job out of a document, with code only (no AI). Copies what is printed; never guesses. |
 | `lib/extract/read-pages.ts` | Reads each PDF page: uses the page's own text, or scans it (Tesseract OCR) if it's a picture. Runs on the server. |
