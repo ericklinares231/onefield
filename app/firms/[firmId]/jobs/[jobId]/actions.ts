@@ -6,6 +6,7 @@ import { deleteJob, getJob, setJobStatus, updateJobNotices, type JobStatus } fro
 import { readQuantity } from "@/lib/checks/quantity";
 import { addMaterial, confirmMaterial, deleteMaterial, isCategory, setMaterialWorkArea } from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
+import { readNoticesChoice } from "@/lib/checks/notices";
 import { requireUser } from "@/lib/db/session";
 
 // Every action checks the signed-in person's role in this firm first; the
@@ -33,10 +34,18 @@ export async function saveNotices(firmId: string, jobId: string, formData: FormD
   const doli = text(formData, "doliNoticeDate");
   const permits = text(formData, "permitNumbers");
   if ((neshap && !DATE.test(neshap)) || (doli && !DATE.test(doli))) back(firmId, jobId, "bad-date");
+  const choice = readNoticesChoice({
+    needed: text(formData, "noticesNeeded"),
+    reason: text(formData, "notNeededReason"),
+    other: text(formData, "notNeededOther"),
+  });
+  if ("problem" in choice) back(firmId, jobId, `notices-${choice.problem}`);
+  // Dates and permit numbers already saved are kept as entered, whichever is picked.
   await updateJobNotices(firmId, jobId, {
     neshapNoticeDate: neshap || null,
     doliNoticeDate: doli || null,
     permitNumbers: permits || null,
+    noticesNotNeeded: choice.notNeeded,
   });
   back(firmId, jobId, "notices-saved");
 }

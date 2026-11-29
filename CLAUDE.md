@@ -74,7 +74,9 @@ changes in plain language, keep steps small, and say what to test after each cha
   as one read from a report.
 - Each job records its notification dates (NESHAP/DEQ, and DOLI when friable material
   is removed) and permit numbers. They print on the report; a missing one is flagged
-  before the job goes live.
+  before the job goes live, unless the office marks the job's notifications and
+  permits "not needed" with a reason (e.g. residential). Then the reviewer sees the
+  reason instead of the flags, and the report prints "not required (reason)".
 - The contractor's work plan is usually not provided. Day 1 starts with a full
   supervisor briefing (scope, methods, containment, negative air machines,
   respirators). Later days start from the previous day's answers; the IH confirms or

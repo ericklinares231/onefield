@@ -6,6 +6,7 @@ const base: JobSetupInput = {
   state: "VA",
   neshapNoticeDate: "2026-10-20",
   doliNoticeDate: null,
+  noticesNotNeeded: null,
   assignedTechs: 1,
   materials: [{ category: "category_1", confirmed: true }],
 };

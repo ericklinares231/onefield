@@ -39,6 +39,8 @@ export type JobSetupInput = {
   state: string;
   neshapNoticeDate: string | null;
   doliNoticeDate: string | null;
+  /** Why the job needs no notifications or permits (e.g. "Residential"); null = needed. */
+  noticesNotNeeded: string | null;
   assignedTechs: number;
   materials: { category: MaterialCategory | null; confirmed: boolean }[];
 };
@@ -49,6 +51,7 @@ export type SetupFlag = {
     | "type-state-mismatch"
     | "neshap-missing"
     | "doli-missing"
+    | "notices-not-needed"
     | "unconfirmed-materials"
     | "no-materials";
   level: "warning" | "info";
@@ -71,8 +74,17 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
     });
   }
 
+  if (isAsbestosJob(job.jobType) && job.noticesNotNeeded) {
+    // Marked not needed by the office, with a reason: the reviewer sees why.
+    flags.push({
+      code: "notices-not-needed",
+      level: "info",
+      message: `Notifications and permits not needed: ${job.noticesNotNeeded}.`,
+    });
+  }
+
   if (isAsbestosJob(job.jobType)) {
-    if (!job.neshapNoticeDate) {
+    if (!job.noticesNotNeeded && !job.neshapNoticeDate) {
       flags.push({
         code: "neshap-missing",
         level: "warning",
@@ -82,7 +94,7 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
 
     // Virginia requires a DOLI notice before friable asbestos is removed.
     const hasFriable = job.materials.some((m) => m.category === "friable");
-    if (job.state === "VA" && hasFriable && !job.doliNoticeDate) {
+    if (!job.noticesNotNeeded && job.state === "VA" && hasFriable && !job.doliNoticeDate) {
       flags.push({
         code: "doli-missing",
         level: "warning",
