@@ -62,3 +62,15 @@ export function sampleFlags(s: SampleForFlags): SampleFlag[] {
   if (s.stopEnteredLater) flags.push({ level: "review", text: `Stop time entered later: ${s.stopReason ?? ""}`.trim() });
   return flags;
 }
+
+/**
+ * Final clearance samples needed for a containment of this size. The pilot
+ * firm's IH's defaults (Nov 28, 2026): under 1,500 SF 2; under 5,000 SF 3;
+ * 5,000 SF and up 4. (Step 3 makes the minimums a firm setting.)
+ */
+export function clearanceMinimum(squareFeet: number): number {
+  if (!Number.isInteger(squareFeet) || squareFeet <= 0) throw new Error(`Containment size must be whole square feet above 0 (got ${squareFeet})`);
+  if (squareFeet < 1500) return 2;
+  if (squareFeet < 5000) return 3;
+  return 4;
+}

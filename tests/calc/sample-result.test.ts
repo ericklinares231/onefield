@@ -85,23 +85,75 @@ describe("visit results", () => {
 });
 
 describe("clearance by work area", () => {
-  // Test job E: 12:40 → 14:10 at 13.5 LPM = 1,215 L.
-  const e = (id: string) => sample(id, { startedAt: "2026-10-03T16:40:00Z", stoppedAt: "2026-10-03T18:10:00Z", flowPreLpm: 13.5, flowPostLpm: 13.5 });
-  const five = ["1", "2", "3", "4", "5"].map(e);
+  // Test job E: 12:40 → 14:10 at 13.5 LPM = 1,215 L; 5,200 SF containment.
+  const e = (id: string, over: Partial<SampleForResult> = {}) =>
+    sample(id, { startedAt: "2026-10-03T16:40:00Z", stoppedAt: "2026-10-03T18:10:00Z", flowPreLpm: 13.5, flowPostLpm: 13.5, ...over });
+  const five = ["1", "2", "3", "4", "5"].map((id) => e(id));
+  const eCounts = () => new Map<string, Count>([["1", c(4.5)], ["2", c(7.5)], ["3", c(3.5)], ["4", c(5.5)], ["5", c(2.5)], ["9", c(0)]]);
 
-  it("Test job E: five clearance samples all below 0.01 pass", () => {
-    const counts = new Map<string, Count>([["1", c(4.5)], ["2", c(7.5)], ["3", c(3.5)], ["4", c(5.5)], ["5", c(2.5)], ["9", c(0)]]);
-    const results = visitResults([...five, blank("9")], counts);
-    expect(clearanceVerdict(five, results)).toEqual({ kind: "passes", samples: 5 });
+  it("Test job E: five clearance samples on 5,200 SF (4 needed), all below 0.01, pass", () => {
+    const results = visitResults([...five, blank("9")], eCounts());
+    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "passes", samples: 5, minimum: 4 });
+  });
+
+  it("Test job E with only 3 samples on 5,200 SF is flagged, even with every result below 0.01", () => {
+    const three = five.slice(0, 3);
+    const results = visitResults([...three, blank("9")], eCounts());
+    expect(clearanceVerdict(three, results, 5200)).toEqual({ kind: "flag", text: "3 clearance samples taken; 5,200 SF needs 4." });
+  });
+
+  it("Test job F: two clearance samples on 125 SF meet the minimum; one is flagged", () => {
+    const two = [sample("1"), sample("2")];
+    const results = visitResults([...two, blank("9")], new Map([["1", c(8.5)], ["2", c(8.5)], ["9", c(0)]]));
+    expect(clearanceVerdict(two, results, 125).kind).toBe("passes");
+    expect(clearanceVerdict(two.slice(0, 1), results, 125)).toEqual({ kind: "flag", text: "1 clearance sample taken; 125 SF needs 2." });
+  });
+
+  it("no containment size recorded: flagged, never assumed", () => {
+    const results = visitResults([...five, blank("9")], eCounts());
+    expect(clearanceVerdict(five, results, null).kind).toBe("flag");
   });
 
   it("one sample over the limit fails it, even before the others are counted", () => {
     const results = visitResults([...five, blank("9")], new Map([["1", c(40)], ["9", c(0)]]));
-    expect(clearanceVerdict(five, results)).toEqual({ kind: "fails", over: ["100326-01"] });
+    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "fails", over: ["100326-01"] });
   });
 
   it("not all counted: waiting, with how many have a result", () => {
     const results = visitResults([...five, blank("9")], new Map([["1", c(4.5)], ["9", c(0)]]));
-    expect(clearanceVerdict(five, results)).toEqual({ kind: "waiting", text: "1 of 5 clearance samples have a result." });
+    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "waiting", text: "1 of 5 PCM clearance samples counted (5,200 SF needs 4)." });
+  });
+
+  it("all counted but the field blank isn't: a flag naming why, not 'waiting'", () => {
+    const counts = eCounts();
+    counts.delete("9");
+    const results = visitResults([...five, blank("9")], counts);
+    expect(clearanceVerdict(five, results, 5200)).toEqual({ kind: "flag", text: "5 of 5 clearance samples have no result: see the flag on each." });
+  });
+
+  it("a TEM clearance sample: PCM results shown as below, the TEM result awaited from the lab", () => {
+    const withTem = [...five, e("6", { method: "TEM" })];
+    const results = visitResults([...withTem, blank("9")], eCounts());
+    expect(clearanceVerdict(withTem, results, 5200)).toEqual({ kind: "waiting", text: "PCM results below 0.01 f/cc; 1 TEM sample's result comes from the lab." });
+  });
+});
+
+describe("results that need care", () => {
+  it("fewer fibers than the blank: '<0.01', no negative number in the working, flagged", () => {
+    const r = visitResults([sample("1"), blank("2")], new Map([["1", c(2)], ["2", c(5)]])).get("1");
+    expect(r?.kind).toBe("result");
+    if (r?.kind !== "result") return;
+    expect(r.text).toBe("<0.01");
+    expect(r.belowBlank).toBe(true);
+    expect(r.working).not.toMatch(/-/);
+    expect(r.working).toMatch(/below the field blank/);
+  });
+
+  it("personal and excursion samples aren't flagged against the 0.01 re-occupancy level", () => {
+    const samples = [sample("1", { purpose: "personal" }), sample("2", { purpose: "excursion" }), sample("3", { purpose: "area" }), blank("9")];
+    const r = visitResults(samples, new Map([["1", c(30)], ["2", c(30)], ["3", c(30)], ["9", c(0)]]));
+    expect(r.get("1")?.kind === "result" && r.get("1")).toMatchObject({ overLimit: false });
+    expect(r.get("2")?.kind === "result" && r.get("2")).toMatchObject({ overLimit: false });
+    expect(r.get("3")?.kind === "result" && r.get("3")).toMatchObject({ overLimit: true });
   });
 });

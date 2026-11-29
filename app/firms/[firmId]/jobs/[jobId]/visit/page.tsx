@@ -12,7 +12,7 @@ import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
 import { isRunning } from "@/lib/checks/samples";
-import { listVisitCounts, listVisitSamples } from "@/lib/db/samples";
+import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInButton } from "./check-in-button";
@@ -31,15 +31,16 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
-  const [lines, setups, scopes, samples, counts] = hereVisit
+  const [lines, setups, scopes, samples, counts, sizes] = hereVisit
     ? await Promise.all([
         listVisitLog(firmId, hereVisit.id),
         listVisitMorningSetup(firmId, hereVisit.id),
         listVisitScopes(firmId, hereVisit.id),
         listVisitSamples(firmId, hereVisit.id),
         listVisitCounts(firmId, hereVisit.id),
+        listClearanceAreas(firmId, hereVisit.id),
       ])
-    : [[], [], [], [], new Map()];
+    : [[], [], [], [], new Map(), new Map<string, number>()];
 
   const setupHref = `/firms/${firmId}/jobs/${jobId}/visit/setup`;
   const areas = setups.map((s) => {
@@ -107,7 +108,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             )}
           </section>
 
-          <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" counts={counts} canCount />
+          <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" counts={counts} sizes={sizes} canCount />
 
           {lines.length > 0 && (
             <section className={`${styles.card} ${styles.stack}`}>

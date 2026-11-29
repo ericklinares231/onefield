@@ -15,10 +15,17 @@ type Req = Extract<SampleRequest, { type: "count-sample" }>;
 
 export async function countSample(supabase: Supabase, firmId: string, r: Req): Promise<Outcome> {
   if (!isUuid(r.countId) || !isUuid(r.sampleId) || !isUuid(r.visitId)) return fail("Something went wrong. Reload the page.", "bad id");
-  // A retry after a lost reply: already saved.
-  const { data: existing, error: existingError } = await supabase.from("sample_counts").select("id").eq("id", r.countId).maybeSingle();
+  // A retry after a lost reply: already saved, but only if it's the same count.
+  const { data: existing, error: existingError } = await supabase
+    .from("sample_counts")
+    .select("sample_id, fibers, fields")
+    .eq("id", r.countId)
+    .maybeSingle();
   if (existingError) return fail(NOT_SAVED_RETRY, existingError.message);
-  if (existing) return { ok: true };
+  if (existing) {
+    const same = existing.sample_id === r.sampleId && Number(existing.fibers) === Number(r.fibers.trim()) && existing.fields === Number(r.fields.trim());
+    return same ? { ok: true } : fail("This count was already saved with other numbers. Reload the page to count it again.", "count id reused");
+  }
 
   // Only samples this person may count are visible here (row-level security).
   const { data: sample, error: sampleError } = await supabase
@@ -45,6 +52,9 @@ export async function countSample(supabase: Supabase, firmId: string, r: Req): P
   if (earlierError) return fail(NOT_SAVED_RETRY, earlierError.message);
   let reason: string | null = null;
   if ((earlier ?? 0) > 0) {
+    if (r.recountReason === null) {
+      return fail("This sample already has a count (someone may have just saved one). Say why it's counted again.", "recount without reason");
+    }
     const why = checkShortText(r.recountReason, "why it's counted again", 500);
     if (!why.ok) return fail(why.problem, "recount reason");
     reason = why.value;

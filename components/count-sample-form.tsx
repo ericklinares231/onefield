@@ -3,7 +3,7 @@
 // counted (100 unless changed). A recount is a new count with a reason; the
 // first count is kept. Kept on the phone until the server confirms.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Flag } from "@/components/flag";
 import { SaveStatus } from "@/components/save-status";
 import styles from "@/components/ui.module.css";
@@ -14,15 +14,23 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 
 type Draft = { open: boolean; countId: string; fibers: string; fields: string; reason: string };
 
-/** recount: the sample already has a count, so a reason is asked for. */
-export function CountSampleForm(props: { firmId: string; visitId: string; sampleId: string; code: string; recount: boolean }) {
-  const { firmId, visitId, sampleId, code, recount } = props;
+/** countIds: the sample's saved counts. With one already, it's a recount and a reason is asked for. */
+export function CountSampleForm(props: { firmId: string; visitId: string; sampleId: string; code: string; countIds: string[] }) {
+  const { firmId, visitId, sampleId, code, countIds } = props;
+  const recount = countIds.length > 0;
   const router = useRouter();
   const save = useFieldSave(firmId);
   const draft = useDraft<Draft>(`${sampleId}:count`, () => ({ open: false, countId: crypto.randomUUID(), fibers: "", fields: DEFAULT_FIELDS, reason: "" }));
   const d = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
   const [problem, setProblem] = useState<string | null>(null);
+  // A draft whose count is already saved (the reply was lost before the page
+  // reloaded) isn't unsaved: start a fresh form.
+  const alreadySaved = countIds.includes(d.countId);
+  const { clear } = draft;
+  useEffect(() => {
+    if (alreadySaved) clear();
+  }, [alreadySaved, clear]);
 
   async function submit() {
     setProblem(null);
@@ -43,10 +51,10 @@ export function CountSampleForm(props: { firmId: string; visitId: string; sample
       fields: d.fields,
       recountReason: recount ? d.reason : null,
     });
-    if (ok) {
-      draft.clear();
-      router.refresh();
-    }
+    if (ok) draft.clear();
+    // On failure too: someone else may have counted it meanwhile, so the form
+    // must now ask for a recount reason.
+    router.refresh();
   }
 
   if (!d.open) {

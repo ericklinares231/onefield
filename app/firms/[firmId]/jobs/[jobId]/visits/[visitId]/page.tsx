@@ -10,7 +10,7 @@ import styles from "@/components/ui.module.css";
 import type { ListRow } from "@/lib/checks/scope";
 import { getJob } from "@/lib/db/jobs";
 import { listMaterials } from "@/lib/db/materials";
-import { listVisitCounts, listVisitSamples } from "@/lib/db/samples";
+import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
@@ -36,7 +36,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
   const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
   if (!job || !visit) notFound();
-  const [lines, setups, scopes, materials, versions, samples, counts] = await Promise.all([
+  const [lines, setups, scopes, materials, versions, samples, counts, sizes] = await Promise.all([
     listVisitLog(firmId, visitId),
     listVisitMorningSetup(firmId, visitId),
     listVisitScopes(firmId, visitId),
@@ -44,6 +44,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     getVisitDetails(firmId, visitId),
     listVisitSamples(firmId, visitId),
     listVisitCounts(firmId, visitId),
+    listClearanceAreas(firmId, visitId),
   ]);
   const own = visit.userId === user.id && visit.checkedOutAt !== null;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
@@ -177,6 +178,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           samples={samples}
           stop={own ? "later" : null}
           counts={counts}
+          sizes={sizes}
           // The tech who took the samples, or the firm's reviewer or admin, enters fiber counts.
           canCount={visit.userId === user.id || me.role === "admin" || me.role === "reviewer"}
         />
