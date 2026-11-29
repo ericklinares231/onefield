@@ -15,6 +15,25 @@ Entry format:
 
 ---
 
+## 2026-11-29: Air samples step 2 (fiber counts)
+- Built: Enter count / Count again on each stopped PCM sample (fibers in halves,
+  fields 100 unless changed); the sample's tech (also after check-out) or the
+  reviewer/admin counts; a recount is a new entry with a reason (first kept, newest
+  used, reviewer sees all). Each sample shows f/cc with the working, "<0.01",
+  blanks "NFO"; no counted field blank → no number, a flag. Final clearance per
+  work area: passes only with enough samples for the containment size (pilot 2/3/4)
+  and all PCM results below 0.01; TEM waits for the lab.
+- Commits / migrations: 5a02db6, 6c14942, e79d6a1; migration
+  20261129000016_sample_counts applied to the live database.
+- Review routine: 307 unit tests pass/1 skip; lint and types OK; database test
+  tests/db/sample_counts.sql passed before and after applying (rolled back);
+  Security Advisor: only the 2 known warnings. /security-review clean. /code-review
+  8 findings fixed. NOT run: screenshots and slow-4G (Test firm has no jobs).
+- Live?: merged to main and pushed.
+- Left / next: step 3 minimums as firm settings (today's clearance minimum uses
+  the pilot defaults in code), step 4 personal samples with encrypted worker identity.
+- Questions: more f/cc worked examples from the pilot firm's IH.
+
 ## 2026-11-29: Air samples step 1 (samples and pumps)
 - Built: firm sample-type list (FB/BG/EV/AB/IWA/BZ/EX/FC seeded); Start a sample
   (type + PCM/TEM → where → containment SF for the first FC of a work area → flow +
