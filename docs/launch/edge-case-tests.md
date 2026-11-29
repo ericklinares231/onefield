@@ -9,6 +9,10 @@ need the Playwright suite (not built yet: tests need a way to sign in).
 | Manometer typed with spaces, comma decimal, units, double minus, pasted "−", emoji, huge value | Read as typed, or a plain-words problem; never guessed | Unit tests |
 | Manometer 0 | A reading that fails, not "no manometer" | Unit tests |
 | Flows zero, negative, not a number; minutes zero, negative, part minutes | Refused | Unit tests |
+| Air sample flow typed "12,0", "12 LPM", emoji, 9999; containment size "1.5k", "approx 200" | Plain-words problem, nothing guessed | Unit tests |
+| Pump stopped after midnight, or in the same minute it started | Minutes not worked out; shown for the reviewer, never 0 L | Unit tests |
+| Start pump tapped twice / phone reloaded mid-flow | Same sample id kept with the draft; saved once | Field save (id made on the phone) |
+| Sample ID: two techs start samples on one job at once | The database numbers them one at a time | Database test |
 | Wrong typed minutes (Test job B's sheet: 80 for 11:10–12:36, which is 86) | Calculated as typed; the minutes-vs-times check flags it | Unit tests |
 | Times without leading zero, am/pm, 24:00; visit across midnight; check-out before check-in; negative lunch | Refused | Unit tests |
 | Phone clock a day ahead; garbled time; "happened earlier" before check-in | Refused with a plain-words problem | Unit tests |

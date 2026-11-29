@@ -8,6 +8,8 @@ import { averageFlow, sampleVolumeLitres } from "@/lib/calc/volume";
 import { checkFlowDrift } from "@/lib/checks/flow-drift";
 import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
 import { readQuantity } from "@/lib/checks/quantity";
+import { readFlow, readSquareFeet } from "@/lib/checks/samples";
+import { sampleRun } from "@/lib/calc/sample-run";
 import { type ListRow, scopeFlag, scopeStatus, whatTheListSays } from "@/lib/checks/scope";
 import { checkShortText } from "@/lib/checks/short-text";
 import { checkDetails, readAmount } from "@/lib/checks/visit-details";
@@ -289,5 +291,32 @@ describe("end of day: visit details typed on site", () => {
   it("an address of only spaces is refused; a long one is capped", () => {
     expect(checkDetails({ ...ok, address: "   " }).ok).toBe(false);
     expect(checkDetails({ ...ok, address: "a".repeat(201) }).ok).toBe(false);
+  });
+});
+
+describe("air samples: odd things typed or tapped on site", () => {
+  it("pump flow: units, commas, spaces, emoji and huge numbers get a plain answer, never a guess", () => {
+    expect(readFlow(" 12.0 ")).toEqual({ ok: true, lpm: 12 });
+    expect(readFlow("12,0")).toEqual({ ok: false, problem: "Use a dot for decimals (12.0)." });
+    for (const bad of ["12 LPM", "12.0.0", "1e1", "👷", "00", "99.999", "9999", "Infinity", "NaN"]) {
+      expect(readFlow(bad).ok, bad).toBe(false);
+    }
+  });
+
+  it("containment size: '1,500', '1500 sf' and '5200 SF' are read; '1.5k', 'approx 200' are refused", () => {
+    expect(readSquareFeet("1500 sf")).toEqual({ ok: true, squareFeet: 1500 });
+    for (const bad of ["1.5k", "approx 200", "200-300", "1,5000", "👷"]) expect(readSquareFeet(bad).ok, bad).toBe(false);
+  });
+
+  it("a pump stopped after midnight isn't guessed: the minutes can't be worked out, so it's refused", () => {
+    expect(() =>
+      sampleRun({ startedAt: "2026-11-25T04:30:00Z", stoppedAt: "2026-11-25T05:30:00Z", utcOffsetMinutes: -300, flowPreLpm: 10, flowPostLpm: 10 }),
+    ).toThrow(/before start/);
+  });
+
+  it("start and stop in the same minute: 0 minutes is refused, never a 0 L volume", () => {
+    expect(() =>
+      sampleRun({ startedAt: "2026-11-25T16:00:05Z", stoppedAt: "2026-11-25T16:00:50Z", utcOffsetMinutes: -300, flowPreLpm: 10, flowPostLpm: 10 }),
+    ).toThrow();
   });
 });

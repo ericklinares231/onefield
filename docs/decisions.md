@@ -219,6 +219,14 @@ deleting it when a decision changes.
   drafted as project monitoring** (quick job and uploaded documents); the office can
   change it before creating the job. Both words → the office picks. Why: owner's
   choice; monitoring is the common case. (Raised by /code-review.)
+- **2026-11-29: How air samples are recorded (step 1).** Sample IDs (MMDDYY-NN) are
+  given by the database, one at a time per job, for the phone's local date: a tech
+  can't see other techs' samples, so the phone can't know the next number. Minutes
+  come from the phone's local clock times, like the paper sheet (11:10 → 12:36 = 86).
+  A sample is add-only: its tech stops it once (post flow + Stop pump); nothing else
+  changes. Check-out warns about pumps still running. The flow-drift limit is the
+  pilot firm's 5% until the minimums step makes it a firm setting. Why: legal record,
+  same rules as the visit log; matches how the sheets are filled in.
 - **2026-11-29: Air samples, owner's answers.** Fields counted default to 100 and the
   tech can change them. Containment size (SF) is typed once per work area when its
   first clearance sample starts. f/cc follows the CLAUDE.md formula (blank subtracted);

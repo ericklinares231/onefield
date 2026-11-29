@@ -43,7 +43,8 @@ function workedOut(startedAt: string, stoppedAt: string, utcOffsetMinutes: numbe
   }
 }
 
-export function SamplesSection(props: { firmId: string; visitId: string; newHref: string; samples: AirSample[]; open: boolean }) {
+/** `open`: the tech's own visit, still open (Start a sample and Stop pump shown); otherwise read-only. */
+export function SamplesSection(props: { firmId: string; visitId: string; newHref: string | null; samples: AirSample[]; open: boolean }) {
   const { samples } = props;
   const running = samples.filter((s) => s.purpose !== "blank" && !s.stoppedAt).length;
 
@@ -71,11 +72,11 @@ export function SamplesSection(props: { firmId: string; visitId: string; newHref
                 {flag.text}
               </Flag>
             ))}
-            {s.purpose !== "blank" && !s.stoppedAt && <StopSampleForm firmId={props.firmId} visitId={props.visitId} sampleId={s.id} code={s.code} />}
+            {props.open && s.purpose !== "blank" && !s.stoppedAt && <StopSampleForm firmId={props.firmId} visitId={props.visitId} sampleId={s.id} code={s.code} />}
           </li>
         ))}
       </ul>
-      {props.open && (
+      {props.open && props.newHref && (
         <Link href={props.newHref} className={`${styles.secondary} ${f.buttonLink}`}>
           Start a sample
         </Link>
