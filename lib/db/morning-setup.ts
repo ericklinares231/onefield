@@ -6,6 +6,7 @@ import type { BriefingAnswers, Containment, Decon, Exhaust, Respirator } from "@
 import type { ManometerAnswer } from "@/lib/checks/pressure";
 import type { ItemResult, PreWorkItem, TappedItem } from "@/lib/checklists/pre-work";
 import { isUuid } from "@/lib/checks/uuid";
+import { type RecheckRecord, type WorkStatus, workStatus } from "@/lib/checks/work-status";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { listMaterials } from "./materials";
 
@@ -35,6 +36,8 @@ export type InspectionRecord = {
   /** Null on inspections saved before the crew was asked (2026-11-29). */
   crew: { licensed: boolean; workers: number } | null;
   items: TappedItem[];
+  /** "Fix and check again" after work was stopped or not authorized yet, oldest first. */
+  rechecks: RecheckRecord[];
 };
 
 /** One work area's morning setup on a visit. */
@@ -43,6 +46,8 @@ export type MorningSetup = {
   /** The briefing it was carried over from, to show what changed (null on day 1). */
   previous: BriefingRecord | null;
   inspection: InspectionRecord | null;
+  /** Where work stands (null before the inspection). */
+  work: WorkStatus | null;
 };
 
 const BRIEFING_COLUMNS =
@@ -145,7 +150,7 @@ export async function listVisitMorningSetup(firmId: string, visitId: string): Pr
   if (briefings.length === 0) return [];
 
   const previousIds = briefings.flatMap((b) => (b.carriedFrom ? [b.carriedFrom] : []));
-  const [previous, inspections] = await Promise.all([
+  const [previous, inspections, rechecks] = await Promise.all([
     previousIds.length === 0
       ? Promise.resolve([] as BriefingRecord[])
       : supabase
@@ -168,15 +173,22 @@ export async function listVisitMorningSetup(firmId: string, visitId: string): Pr
         if (e) throw new Error(`Could not load the inspections: ${e.message}`);
         return data;
       }),
+    supabase
+      .from("work_rechecks")
+      .select("id, inspection_id, at, cause, fix, manometer_reading, work_authorized")
+      .eq("firm_id", firmId)
+      .eq("visit_id", visitId)
+      .order("at")
+      .then(({ data, error: e }) => {
+        if (e) throw new Error(`Could not load the re-checks: ${e.message}`);
+        return data;
+      }),
   ]);
 
   return briefings.map((briefing) => {
     const i = inspections.find((x) => x.briefing_id === briefing.id);
     const items = (i?.pre_work_inspection_items ?? []) as { item: PreWorkItem; result: ItemResult; note: string | null }[];
-    return {
-      briefing,
-      previous: previous.find((p) => p.id === briefing.carriedFrom) ?? null,
-      inspection: i
+    const inspection: InspectionRecord | null = i
         ? {
             id: i.id,
             briefingId: i.briefing_id,
@@ -189,8 +201,23 @@ export async function listVisitMorningSetup(firmId: string, visitId: string): Pr
             notAuthorizedReason: i.not_authorized_reason,
             crew: i.crew_licensed === null || i.worker_count === null ? null : { licensed: i.crew_licensed, workers: i.worker_count },
             items: items.map((t) => ({ item: t.item, result: t.result, note: t.note })),
+            rechecks: rechecks
+              .filter((r) => r.inspection_id === i.id)
+              .map((r) => ({
+                id: r.id,
+                at: r.at,
+                cause: r.cause,
+                fix: r.fix,
+                reading: r.manometer_reading === null ? null : Number(r.manometer_reading),
+                workAuthorized: r.work_authorized,
+              })),
           }
-        : null,
+        : null;
+    return {
+      briefing,
+      previous: previous.find((p) => p.id === briefing.carriedFrom) ?? null,
+      inspection,
+      work: inspection ? workStatus(inspection, inspection.rechecks, briefing.answers.containment) : null,
     };
   });
 }

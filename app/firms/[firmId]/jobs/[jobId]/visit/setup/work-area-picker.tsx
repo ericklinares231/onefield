@@ -3,6 +3,7 @@
 // open where you left off), and a new one to start: picked from the job's
 // material list or earlier briefings, or typed.
 
+import type { WorkStatus } from "@/lib/checks/work-status";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { type AreaProgress, progressText } from "@/lib/checks/setup-steps";
 
-type Area = { workArea: string; progress: AreaProgress; authorized: boolean | null };
+type Area = { workArea: string; progress: AreaProgress; work: WorkStatus | null };
 
 export function WorkAreaPicker({ choices, areas }: { choices: string[]; areas: Area[] }) {
   const router = useRouter();
@@ -32,7 +33,7 @@ export function WorkAreaPicker({ choices, areas }: { choices: string[]; areas: A
             <Link key={a.workArea} href={`?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>
               <span className={f.toggleText}>
                 <strong>{a.workArea}</strong>
-                <span className={f.toggleHint}>{progressText(a.progress, a.authorized)}</span>
+                <span className={f.toggleHint}>{progressText(a.progress, a.work)}</span>
               </span>
               <span aria-hidden="true">›</span>
             </Link>

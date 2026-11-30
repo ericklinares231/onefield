@@ -11,6 +11,7 @@ import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import { briefingFlags } from "@/lib/checks/briefing";
 import { checkPressure } from "@/lib/checks/pressure";
+import { stoppedText } from "@/lib/checks/work-status";
 import { type ListRow, scopeFlag, scopeStatus } from "@/lib/checks/scope";
 import type { MorningSetup } from "@/lib/db/morning-setup";
 import type { ScopeRecord } from "@/lib/db/visit-scope";
@@ -22,8 +23,9 @@ function countFlags(setup: MorningSetup, scope: ScopeRecord | null, rows: ListRo
   let n = briefingFlags(briefing.answers).length + (briefing.enteredLater ? 1 : 0);
   if (inspection) {
     n += inspection.items.filter((i) => i.result === "problem").length;
-    if (checkPressure(inspection.manometer).status === "fail") n += 1;
+    if (briefing.answers.containment !== "none" && checkPressure(inspection.manometer).status !== "pass") n += 1;
     if (!inspection.workAuthorized) n += 1;
+    n += inspection.rechecks.filter((r) => !r.workAuthorized).length;
     if (inspection.enteredLater) n += 1;
   }
   for (const item of scope?.items ?? []) {
@@ -43,18 +45,25 @@ function countFlags(setup: MorningSetup, scope: ScopeRecord | null, rows: ListRo
 
 export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null; rows: ListRow[]; areaHref: string; visitHref: string }) {
   const { setup, scope, rows, areaHref } = props;
-  const { briefing, inspection, previous } = setup;
+  const { briefing, inspection, previous, work } = setup;
   const flags = countFlags(setup, scope, rows);
   return (
     <>
-      {inspection?.workAuthorized ? (
+      {work?.authorized ? (
         <Flag kind="ok">
-          <strong>{briefing.workArea} is set up.</strong> Work authorized at <LocalTime iso={inspection.at} />.
+          <strong>{briefing.workArea} is set up.</strong> Work authorized at <LocalTime iso={work.at} />.
         </Flag>
       ) : (
-        <Flag kind="review">
-          <strong>{briefing.workArea}: work not authorized yet.</strong> {inspection?.notAuthorizedReason}
-        </Flag>
+        work && (
+          <Flag kind="review" role="alert">
+            <strong>{stoppedText(briefing.workArea, work)}</strong> No work until it&apos;s fixed and checked again.
+          </Flag>
+        )
+      )}
+      {work && !work.authorized && (
+        <Link href={`${areaHref}&step=recheck`} className={`${styles.primary} ${f.buttonLink}`}>
+          Fix and check again
+        </Link>
       )}
       {flags > 0 ? (
         <Flag kind="review">

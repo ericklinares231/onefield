@@ -3,6 +3,8 @@
 //   Step 1 of 3 Supervisor briefing → 2 of 3 Today's scope → 3 of 3 Pre-work inspection.
 // Scope is not required: the tech can skip it and come back later.
 
+import type { WorkStatus } from "./work-status";
+
 export const SETUP_STEPS = ["briefing", "scope", "inspection"] as const;
 export type SetupStep = (typeof SETUP_STEPS)[number] | "done";
 
@@ -30,9 +32,9 @@ export function stepNumber(step: (typeof SETUP_STEPS)[number]): number {
 }
 
 /** The words on the visit screen for one work area. */
-export function progressText(p: AreaProgress, workAuthorized: boolean | null): string {
+export function progressText(p: AreaProgress, work: WorkStatus | null): string {
   if (p.inspection) {
-    const auth = workAuthorized ? "work authorized" : "work not authorized yet";
+    const auth = work?.authorized ? "work authorized" : work && work.stop !== "other" ? "work stopped (pressure)" : "work not authorized yet";
     return p.scope ? `Done · ${auth}` : `Done · ${auth} · scope not entered`;
   }
   if (p.scope) return "Briefing ✓ · scope ✓ · inspection left";

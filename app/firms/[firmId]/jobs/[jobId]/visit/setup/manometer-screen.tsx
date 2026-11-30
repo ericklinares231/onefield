@@ -11,7 +11,9 @@ import { checkPressure, formatReading, readTypedManometer } from "@/lib/checks/p
 
 type Answer = { typed: string; noManometer: boolean; positiveOk: boolean };
 
-export function ManometerScreen(props: Answer & { id: string; onChange: (p: Partial<Answer>) => void; disabled: boolean }) {
+export function ManometerScreen(
+  props: Answer & { id: string; onChange: (p: Partial<Answer>) => void; disabled: boolean; /** Offer "No manometer on site" (not on a re-check). */ allowNone?: boolean },
+) {
   const { typed, noManometer, positiveOk, onChange, disabled } = props;
   const reading = noManometer ? null : readTypedManometer(typed);
   const pressure = reading && reading.ok ? checkPressure({ reading: reading.reading }) : null;
@@ -45,7 +47,7 @@ export function ManometerScreen(props: Answer & { id: string; onChange: (p: Part
       )}
       {pressure?.status === "pass" && <Flag kind="ok">{formatReading(pressure.reading)} is -0.020 or more negative: passes.</Flag>}
       {pressure?.status === "fail" && (
-        <Flag kind="review">{formatReading(pressure.reading)} is less negative than -0.020: fails. Flagged for the reviewer.</Flag>
+        <Flag kind="review">{formatReading(pressure.reading)} is less negative than -0.020: fails. Work can&apos;t be authorized.</Flag>
       )}
       {!noManometer && reading?.ok && reading.looksPositive && (
         <>
@@ -55,10 +57,12 @@ export function ManometerScreen(props: Answer & { id: string; onChange: (p: Part
           </Toggle>
         </>
       )}
-      <Toggle checked={noManometer} onChange={(v) => onChange({ noManometer: v })} disabled={disabled}>
-        No manometer on site
-      </Toggle>
-      {noManometer && <Flag kind="info">Recorded as &quot;No manometer on site&quot;.</Flag>}
+      {props.allowNone !== false && (
+        <Toggle checked={noManometer} onChange={(v) => onChange({ noManometer: v })} disabled={disabled}>
+          No manometer on site
+        </Toggle>
+      )}
+      {noManometer && <Flag kind="review">Recorded as &quot;No manometer on site&quot;: work can&apos;t be authorized.</Flag>}
     </section>
   );
 }

@@ -6,7 +6,8 @@ import "server-only";
 // phone, so a retry after a lost reply doesn't save it twice.
 //
 // The handlers live next door: field-save-visit (check in, log, check out),
-// field-save-briefing, field-save-inspection and field-save-scope (morning setup),
+// field-save-briefing, field-save-inspection, field-save-recheck and
+// field-save-scope (morning setup),
 // field-save-details (end of day), field-save-samples (air samples),
 // field-save-counts (fiber counts), field-save-minimums (today's work, minimums).
 
@@ -16,6 +17,7 @@ import { saveBriefing } from "./field-save-briefing";
 import { countSample } from "./field-save-counts";
 import { changeMinimum, setActivities } from "./field-save-minimums";
 import { saveInspection } from "./field-save-inspection";
+import { saveRecheck } from "./field-save-recheck";
 import { saveVisitDetails } from "./field-save-details";
 import { setClearanceArea, startSample, stopSample } from "./field-save-samples";
 import { saveScope, saveScopeChange } from "./field-save-scope";
@@ -45,6 +47,8 @@ function handle(supabase: Supabase, firmId: string, userId: string, request: Fie
       return saveBriefing(supabase, firmId, userId, request);
     case "save-inspection":
       return saveInspection(supabase, firmId, userId, request);
+    case "save-recheck":
+      return saveRecheck(supabase, firmId, userId, request);
     case "save-scope":
       return saveScope(supabase, firmId, userId, request);
     case "save-scope-change":

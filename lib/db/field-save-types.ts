@@ -156,6 +156,19 @@ export type MinimumsRequest =
       clearance: boolean;
     }
   | {
+      /** "Fix and check again" after work was stopped or not authorized yet. */
+      type: "save-recheck";
+      recheckId: string;
+      inspectionId: string;
+      visitId: string;
+      tappedAt: string;
+      cause: string;
+      fix: string;
+      /** The new reading as typed; null when the work area has no containment. */
+      typed: string | null;
+      workAuthorized: boolean;
+    }
+  | {
       type: "change-minimum";
       changeId: string;
       visitId: string;

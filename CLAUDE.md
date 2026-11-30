@@ -59,7 +59,10 @@ changes in plain language, keep steps small, and say what to test after each cha
   stop times come from "Start pump" / "Stop pump" taps; times typed later are marked
   "entered later" with a reason.
 - Containment pressure passes at -0.020 inches of water column or more negative;
-  anything less negative is flagged. No manometer on site is recorded as such.
+  anything less negative stops work: no work authorization until a passing re-check
+  (the tech records the cause and the fix). No manometer on site is recorded as such
+  and also stops work. Without containment no reading is asked (pilot firm's IH,
+  2026-11-28; owner 2026-11-29).
 - Each job has a material list extracted from the inspection report (often a scanned
   PDF): material, asbestos type and %, category, condition, locations, quantity, unit,
   source page. A reviewer confirms every row before the job goes live. Daily scope is

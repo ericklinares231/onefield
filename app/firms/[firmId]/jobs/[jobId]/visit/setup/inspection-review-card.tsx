@@ -15,6 +15,9 @@ export function InspectionReviewCard(props: {
   anyProblem: boolean;
   pressure: PressureResult | null;
   noManometer: boolean;
+  noContainment: boolean;
+  /** Why work can't be authorized (a failing reading or no manometer), or null. */
+  stop: "fail" | "no-manometer" | null;
 }) {
   const { pressure } = props;
   const count = readWorkerCount(props.workers);
@@ -31,8 +34,17 @@ export function InspectionReviewCard(props: {
         <Flag kind={pressure.status === "pass" ? "ok" : "review"}>
           Manometer {formatReading(pressure.reading)}: {pressure.status === "pass" ? "passes" : "fails, flagged for the reviewer"}
         </Flag>
+      ) : props.noContainment ? (
+        <span>No containment: no manometer reading needed.</span>
       ) : (
-        props.noManometer && <Flag kind="info">No manometer on site.</Flag>
+        props.noManometer && <Flag kind="review">No manometer on site.</Flag>
+      )}
+      {props.stop && (
+        <Flag kind="review" role="alert">
+          <strong>Work can&apos;t be authorized.</strong>{" "}
+          {props.stop === "fail" ? "The containment pressure fails." : "There's no manometer to check containment pressure."} Save it
+          as work stopped. After the fix, use Fix and check again.
+        </Flag>
       )}
     </section>
   );

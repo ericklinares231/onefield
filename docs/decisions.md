@@ -118,9 +118,21 @@ deleting it when a decision changes.
   one or the other. Pass/fail (-0.020 in. w.c. or more negative) is calculated and
   never stored. A positive reading is never given a minus sign by the app: the tech is
   asked "did you mean negative?" and must tick that it really is positive.
+- **2026-11-29: A failing manometer stops work (IH field changes step 2).** With
+  containment, work is authorized only on a passing reading (-0.020 in. w.c. or more
+  negative). A failing reading or "no manometer on site" saves as "work stopped"
+  (the reason is worked out from the reading); the visit screen shows it until a
+  "Fix and check again" passes: the tech records what caused it, what was fixed and a
+  new reading; a passing one can authorize work, every attempt is kept for the
+  reviewer. The same screen authorizes work after any other "not yet". Without
+  containment no reading is asked. Enforced by the database (migration
+  20261129000021). A problem checklist item still only flags. Replaces the line below
+  for the manometer only. Why: the pilot firm's IH, 2026-11-28; owner's answers
+  2026-11-29 ("no manometer" also blocks).
 - **2026-11-22: The tech authorizes work to start, or records "not yet" with a reason.**
   A failing reading or a problem item doesn't block authorization; it's flagged for
-  the reviewer. Why: the IH makes the call on site.
+  the reviewer. Why: the IH makes the call on site. (Replaced 2026-11-29 for the
+  manometer: see above.)
 - **2026-11-22: Scope for the day** (picking materials from the list, shown on the
   Briefing mockup) is the next step, separate from the briefing. Replaced by the
   2026-11-26 entries below.

@@ -13,6 +13,7 @@ import { getMyOpenVisit } from "@/lib/db/visits";
 import { AreaDone } from "./area-done";
 import { BriefingForm } from "./briefing-form";
 import { InspectionForm } from "./inspection-form";
+import { RecheckForm } from "./recheck-form";
 import { ScopeChangeForm } from "./scope-change-form";
 import { ScopeEntryForm } from "./scope-entry-form";
 import { ScopeForm } from "./scope-form";
@@ -56,7 +57,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
     const choices = await workAreaChoices(firmId, jobId, jobBriefings);
     const done = setups.map((s) => {
       const scope = scopes.find((x) => x.briefingId === s.briefing.id);
-      return { workArea: s.briefing.workArea, progress: { briefing: true, scope: !!scope, inspection: !!s.inspection }, authorized: s.inspection?.workAuthorized ?? null };
+      return { workArea: s.briefing.workArea, progress: { briefing: true, scope: !!scope, inspection: !!s.inspection }, work: s.work };
     });
     return (
       <FieldPage back={back} eyebrow={job.address} title="Morning setup">
@@ -142,6 +143,23 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
     return (
       <FieldPage back={back} eyebrow={job.address} title={title} step={frame("scope")}>
         {jobHasList(rows) ? <ScopeForm {...common} /> : <ScopeEntryForm {...common} />}
+      </FieldPage>
+    );
+  }
+
+  // "Fix and check again" after work was stopped or not authorized yet.
+  if (setup.inspection && setup.work && !setup.work.authorized && one(query.step) === "recheck") {
+    return (
+      <FieldPage back={{ href: areaHref, label: title }} eyebrow="Fix and check again" title={title}>
+        <RecheckForm
+          firmId={firmId}
+          visitId={open.id}
+          inspectionId={setup.inspection.id}
+          workArea={setup.briefing.workArea}
+          hasContainment={setup.briefing.answers.containment !== "none"}
+          reason={setup.inspection.rechecks.at(-1)?.cause ?? setup.inspection.notAuthorizedReason}
+          doneHref={areaHref}
+        />
       </FieldPage>
     );
   }

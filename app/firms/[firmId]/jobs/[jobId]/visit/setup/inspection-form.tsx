@@ -79,13 +79,17 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   const items = itemsFor(props.briefing);
   const chunks: PreWorkItem[][] = [];
   for (let i = 0; i < items.length; i += PER_SCREEN) chunks.push(items.slice(i, i + PER_SCREEN));
-  // Screens: crew (0), checklist parts (1..n), manometer, authorize.
+  // Screens: crew (0), checklist parts (1..n), manometer (only with containment), authorize.
   const first = 1;
-  const screens = chunks.length + 3;
+  const hasManometer = props.briefing.containment !== "none";
+  const manometerScreen = hasManometer ? first + chunks.length : -1;
+  const screens = first + chunks.length + (hasManometer ? 1 : 0) + 1;
   const screen = Math.min(d.screen, screens - 1);
   const tappedCount = items.filter((i) => d.items[i]?.result).length;
-  const reading = d.noManometer ? null : readTypedManometer(d.typed);
+  const reading = !hasManometer || d.noManometer ? null : readTypedManometer(d.typed);
   const pressure = reading && reading.ok ? checkPressure({ reading: reading.reading }) : null;
+  // A failing reading or no manometer stops work (with containment).
+  const stop = !hasManometer ? null : d.noManometer ? "no-manometer" : pressure && pressure.status === "fail" ? "fail" : null;
   const setItem = (item: PreWorkItem, p: Partial<ItemState>) =>
     stored.setValue((s) => ({ ...upgrade(s), items: { ...s.items, [item]: { result: s.items[item]?.result ?? null, note: s.items[item]?.note ?? "", ...p } } }));
 
@@ -99,7 +103,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       }
       return null;
     }
-    if (n === first + chunks.length && !d.noManometer) {
+    if (n === manometerScreen && !d.noManometer) {
       if (!reading || !reading.ok) return reading && !reading.ok ? reading.problem : "Enter the manometer reading, or tap \"No manometer on site\".";
       if (reading.looksPositive && !d.positiveOk) return "The reading is positive. If that's what the manometer shows, tap \"The reading really is positive\".";
     }
@@ -127,7 +131,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       patch({ screen: 0 });
       return setProblem("Answer whether the crew is licensed.");
     }
-    if (!workAuthorized && !d.notYetReason.trim()) return setProblem("Say why work isn't authorized to start yet.");
+    if (!workAuthorized && !stop && !d.notYetReason.trim()) return setProblem("Say why work isn't authorized to start yet.");
     const enteredLater = enteredLaterFrom(d.later, "Enter the time of the inspection.", "Say why it's entered later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
 
@@ -138,7 +142,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       visitId,
       tappedAt: new Date().toISOString(),
       enteredLater,
-      manometer: d.noManometer ? { none: true } : { typed: d.typed },
+      manometer: !hasManometer || d.noManometer ? { none: true } : { typed: d.typed },
       crew: { licensed: crewLicensed, workers: d.workers },
       items: items.flatMap((item) => {
         const s = d.items[item];
@@ -201,7 +205,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   }
 
   // --- Manometer --------------------------------------------------------------
-  if (screen === first + chunks.length) {
+  if (screen === manometerScreen) {
     return (
       <>
         {position}
@@ -236,7 +240,9 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
         shown={items.length}
         anyProblem={items.some((i) => d.items[i]?.result === "problem")}
         pressure={pressure}
-        noManometer={d.noManometer}
+        noManometer={hasManometer && d.noManometer}
+        noContainment={!hasManometer}
+        stop={stop}
       />
       <EnteredLaterFields
         id={`insp-${briefingId}`}
@@ -247,10 +253,10 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
         timeLabel="Time of the inspection"
         reasonPlaceholder="e.g. No signal in the basement"
       />
-      {d.notYet && (
+      {(d.notYet || stop) && (
         <div className={styles.field}>
           <label htmlFor={`notyet-${briefingId}`} className={styles.label}>
-            Why work isn&apos;t authorized yet
+            {stop ? "Anything to add? (optional)" : "Why work isn't authorized yet"}
           </label>
           <input
             id={`notyet-${briefingId}`}
@@ -266,14 +272,16 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       <BottomBar>
         {failed && save.state.status === "failed" ? (
           <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
-        ) : d.notYet ? (
+        ) : stop || d.notYet ? (
           <>
             <button type="button" onClick={() => submit(false)} disabled={busy} className={styles.primary}>
-              {busy ? "Saving…" : "Save: work not authorized yet"}
+              {busy ? "Saving…" : stop ? "Save: work stopped" : "Save: work not authorized yet"}
             </button>
-            <button type="button" onClick={() => patch({ notYet: false })} disabled={busy} className={styles.secondary}>
-              Cancel
-            </button>
+            {stop ? back : (
+              <button type="button" onClick={() => patch({ notYet: false })} disabled={busy} className={styles.secondary}>
+                Cancel
+              </button>
+            )}
           </>
         ) : (
           <>
