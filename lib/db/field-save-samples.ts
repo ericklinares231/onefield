@@ -10,6 +10,7 @@ import { checkTapTime, TIME_PROBLEM_TEXT } from "@/lib/checks/tap-time";
 import { isUuid } from "@/lib/checks/uuid";
 import { entryTime, fail, loadMyOpenVisit, loadMyVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
 import type { SampleRequest } from "./field-save-types";
+import { saveWorkerPick } from "./field-save-workers";
 
 type Req<T extends SampleRequest["type"]> = Extract<SampleRequest, { type: T }>;
 
@@ -41,6 +42,10 @@ export async function startSample(supabase: Supabase, firmId: string, userId: st
   if (typeError) return fail(NOT_SAVED_RETRY, typeError.message);
   if (!type) return fail("That sample type isn't on your firm's list. Reload the page.", "unknown type");
   const blank = type.purpose === "blank";
+  const needsWorker = type.purpose === "personal" || type.purpose === "excursion";
+  // An older app sends no worker at all: the same as none.
+  const pick = r.worker ?? null;
+  if (!needsWorker && pick !== null) return fail("Only personal and excursion samples name a worker. Reload the page.", "worker on other sample");
 
   let flowPre: number | null = null;
   let startedAt: string | null = null;
@@ -61,8 +66,16 @@ export async function startSample(supabase: Supabase, firmId: string, userId: st
     }
   }
 
+  let workerId: string | null = null;
+  if (needsWorker) {
+    const worker = await saveWorkerPick(supabase, visit, pick);
+    if ("ok" in worker) return worker;
+    workerId = worker.workerId;
+  }
+
   const { error } = await supabase.from("air_samples").insert({
     id: r.sampleId,
+    worker_id: workerId,
     firm_id: firmId,
     job_id: visit.job_id,
     visit_id: visit.id,

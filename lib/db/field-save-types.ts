@@ -80,7 +80,13 @@ export type FieldSaveRequest =
   | SampleRequest
   | MinimumsRequest;
 
-/** Air samples (step 1: samples and pumps; step 2: fiber counts). */
+/**
+ * The worker on a personal or excursion sample: one already on the job, or a
+ * new one typed on site (encrypted on the server; never logged).
+ */
+export type WorkerPick = { kind: "existing"; workerId: string } | { kind: "new"; workerId: string; name: string; last4: string };
+
+/** Air samples (step 1: samples and pumps; step 2: fiber counts; step 4: workers). */
 export type SampleRequest =
   | {
       type: "start-sample";
@@ -101,6 +107,8 @@ export type SampleRequest =
       enteredLater: EnteredLater | null;
       /** The phone's time zone, minutes east of UTC. */
       utcOffsetMinutes: number;
+      /** Personal (BZ) and excursion (EX) samples only: the worker, picked or typed. */
+      worker: WorkerPick | null;
     }
   | {
       type: "stop-sample";

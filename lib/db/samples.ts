@@ -41,10 +41,12 @@ export type AirSample = {
   flowPostLpm: number | null;
   stopEnteredLater: boolean;
   stopReason: string | null;
+  /** Personal and excursion samples: the worker on the job (never their identity). */
+  workerId: string | null;
 };
 
 const COLUMNS =
-  "id, sample_code, work_area, sample_type, purpose, method, location, utc_offset_minutes, flow_pre_lpm, calibrated_at, started_at, start_entered_later, start_reason, stopped_at, flow_post_lpm, stop_entered_later, stop_reason";
+  "id, sample_code, work_area, sample_type, purpose, method, location, utc_offset_minutes, flow_pre_lpm, calibrated_at, started_at, start_entered_later, start_reason, stopped_at, flow_post_lpm, stop_entered_later, stop_reason, worker_id";
 
 type Row = {
   id: string;
@@ -64,6 +66,7 @@ type Row = {
   flow_post_lpm: string | number | null;
   stop_entered_later: boolean;
   stop_reason: string | null;
+  worker_id: string | null;
 };
 
 const num = (v: string | number | null) => (v === null ? null : Number(v));
@@ -92,6 +95,7 @@ export async function listVisitSamples(firmId: string, visitId: string): Promise
     flowPostLpm: num(r.flow_post_lpm),
     stopEnteredLater: r.stop_entered_later,
     stopReason: r.stop_reason,
+    workerId: r.worker_id,
   }));
 }
 

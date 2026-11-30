@@ -19,6 +19,10 @@ need the Playwright suite (not built yet: tests need a way to sign in).
 | Today's work: nothing tapped; changed mid-day; two tabs saving different answers | Refused with plain words; each answer saved as new, newest used | Unit tests + database test |
 | Minimum typed "2.5", "-1", "21", blank; a clearance changed to 0; no reason | Refused with plain words | Unit tests + database test |
 | Visit started before the firm had minimums / no containment size | Flagged, never a guessed default | Unit tests |
+| Worker SSN: a full SSN pasted, dashes, 3 or 5 digits, letters, non-Latin digits; a name with digits or one word | Refused with plain words that never repeat the digits; nothing sent | Unit tests |
+| Same worker typed on another day (different spacing, case, accents) | Same worker found again | Unit tests + database test |
+| Worker draft left on the phone over a day; sign-out; check-out | Name and last 4 dropped; drafts cleared | Start-sample flow + sign-out |
+| Server secret key missing or wrong | Nothing saved unencrypted; "setup isn't finished, tell your office" | Unit tests |
 | Wrong typed minutes (Test job B's sheet: 80 for 11:10–12:36, which is 86) | Calculated as typed; the minutes-vs-times check flags it | Unit tests |
 | Times without leading zero, am/pm, 24:00; visit across midnight; check-out before check-in; negative lunch | Refused | Unit tests |
 | Phone clock a day ahead; garbled time; "happened earlier" before check-in | Refused with a plain-words problem | Unit tests |

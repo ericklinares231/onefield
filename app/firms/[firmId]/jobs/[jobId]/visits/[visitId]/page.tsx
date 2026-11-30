@@ -12,6 +12,7 @@ import { getJob } from "@/lib/db/jobs";
 import { listMaterials } from "@/lib/db/materials";
 import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
 import { listJobActivities, listJobMinimumChanges, listMinimumVersions } from "@/lib/db/minimums";
+import { listJobWorkers } from "@/lib/db/workers";
 import { visitMinimums } from "@/lib/checks/visit-minimums";
 import { WorkAreaMinimums } from "@/components/work-area-minimums";
 import { requireFirmRole } from "@/lib/db/memberships";
@@ -22,6 +23,7 @@ import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getVisit, listVisitLog } from "@/lib/db/visits";
 import { SamplesSection } from "@/components/samples-section";
 import { DayHeader } from "./day-header";
+import { RevealWorkers } from "./reveal-workers";
 
 const MESSAGES: Record<string, string> = {
   "day-closed": "Day closed. This is the daily report preview: check it over.",
@@ -39,7 +41,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
   const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
   if (!job || !visit) notFound();
-  const [lines, setups, scopes, materials, versions, samples, counts, sizes, minimumVersions, activities, changes] = await Promise.all([
+  const [lines, setups, scopes, materials, versions, samples, counts, sizes, minimumVersions, activities, changes, workers] = await Promise.all([
     listVisitLog(firmId, visitId),
     listVisitMorningSetup(firmId, visitId),
     listVisitScopes(firmId, visitId),
@@ -51,6 +53,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     listMinimumVersions(firmId),
     listJobActivities(firmId, jobId),
     listJobMinimumChanges(firmId, jobId),
+    listJobWorkers(firmId, jobId),
   ]);
   const minimums = visitMinimums({
     visit,
@@ -60,6 +63,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     versions: minimumVersions,
     sizes,
     changes,
+    workers,
   });
   const own = visit.userId === user.id && visit.checkedOutAt !== null;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
@@ -185,7 +189,10 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           </tbody>
         </table>
       </section>
-      <WorkAreaMinimums areas={minimums.areas} noMinimums={minimums.noMinimums} firmId={firmId} visitId={visitId} editable={false} />
+      {(me.role === "admin" || me.role === "reviewer") && samples.some((s) => s.workerId) && (
+        <RevealWorkers firmId={firmId} jobId={jobId} visitId={visitId} />
+      )}
+      <WorkAreaMinimums areas={minimums.areas} workerLines={minimums.workerLines} noMinimums={minimums.noMinimums} firmId={firmId} visitId={visitId} editable={false} />
       {samples.length > 0 && (
         <SamplesSection
           firmId={firmId}
@@ -194,6 +201,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           samples={samples}
           stop={own ? "later" : null}
           counts={counts}
+          workers={workers}
           needs={new Map(minimums.areas.map((a) => [a.workArea, a.clearanceNeed]))}
           // The tech who took the samples, or the firm's reviewer or admin, enters fiber counts.
           canCount={visit.userId === user.id || me.role === "admin" || me.role === "reviewer"}

@@ -15,6 +15,33 @@ Entry format:
 
 ---
 
+## 2026-11-29: Air samples step 4 (personal samples and worker identity)
+- Built: BZ/EX samples name their worker ("Which worker?": pick by initials or
+  New worker with full name and SSN last 4; a full SSN is refused). Name and last
+  4 encrypted on the server (AES-256-GCM, WORKER_DATA_KEY) in their own table:
+  techs add, can't read; reviewers/admins read via "Show worker names" on the daily
+  report preview, every view logged. Same worker matched per job by keyed hash
+  (WORKER_MATCH_KEY). Excursion-per-worker check. Admin "Worker data" page:
+  deletion schedule (none set = nothing deleted) and view log; daily pg_cron job
+  deletes due identities and keeps the samples. Field screens show initials
+  (owner's choice; CLAUDE.md line updated).
+- Commits / migrations: 688d335, 76b17b7, c967572; migration
+  20261129000018_worker_identity applied live; pg_cron enabled, job
+  delete-due-worker-identities daily 07:17 UTC.
+- Review routine: 347 unit tests pass/1 skip; lint and types OK;
+  tests/db/worker_identity.sql passed in rolled-back trials before and after
+  applying; Security Advisor: only the 2 known warnings; new tables refuse signed-out
+  requests on the live API. /security-review clean (noted: an assigned tech could
+  confirm a name + last-4 guess through matching; brute force, later: limit new
+  workers per visit). /code-review 9 findings fixed. NOT run: screenshots and slow-4G.
+- Live?: merged to main and pushed. The two keys were made into .env.local
+  (never shown); at merge time they were NOT yet in Vercel, so the live app
+  refuses new workers ("setup isn't finished") until the owner adds them.
+- Left / next: owner adds WORKER_DATA_KEY + WORKER_MATCH_KEY to Vercel (Production
+  + Preview) and a password manager; dashboard shortfall flags; limit new workers
+  per visit; then the IH field changes, photos, daily report.
+- Questions: none
+
 ## 2026-11-29: Air samples step 3 (sampling minimums)
 - Built: "Sampling minimums" card per work area on the visit screen: the tech taps
   today's work (Prep work / Abatement / Final clearance; "Same as last visit"),

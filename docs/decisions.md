@@ -227,6 +227,22 @@ deleting it when a decision changes.
   changes. Check-out warns about pumps still running. The flow-drift limit is the
   pilot firm's 5% until the minimums step makes it a firm setting. Why: legal record,
   same rules as the visit log; matches how the sheets are filled in.
+- **2026-11-29: Personal samples and worker identity (air samples step 4).** A
+  personal (BZ) or excursion (EX) sample names its worker. A new worker's full name
+  and SSN last 4 are encrypted on the server (AES-256-GCM, server secret key; the
+  database holds only encrypted text) and stored in their own table: techs add them
+  but can't read them back; reviewers and admins can, and every view is logged
+  (admins see the log). A full SSN is refused. The same name and last 4 typed again
+  on the job finds the same worker (keyed hash, per job). Field screens show
+  initials and the worker's number ("J.C. (worker 2)"): owner's choice, a small
+  exception to "hidden after entry". Unsaved entries stay on the phone like other
+  fields (owner's choice), cleared on save, check-out and sign-out, and a typed
+  worker is dropped after 24 hours. The firm sets the deletion schedule (months
+  after a job is completed; none set = nothing deleted); a daily job deletes due
+  identities and keeps the samples. Each worker with a personal sample needs the
+  firm's excursion minimum. Samples saved before this change keep no worker (still
+  valid; new BZ/EX must name one). Why: owner's answers, 2026-11-29; CLAUDE.md
+  Security; /code-review.
 - **2026-11-29: Sampling minimums (air samples step 3).** The tech taps each work
   area's work today (Prep work / Abatement / Final clearance, one or more; "Same as
   last visit" the next day); the phone's date can't tell these apart. Minimums count
