@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialsOf, normalizeWorkerName, readDeleteAfter, readLast4, readWorkerName, workerLabel } from "@/lib/checks/worker";
+import { initialsOf, NEW_WORKER_LIMIT, newWorkerLimitProblem, normalizeWorkerName, readDeleteAfter, readLast4, readWorkerName, workerLabel } from "@/lib/checks/worker";
 
 describe("SSN last 4", () => {
   it("exactly 4 digits", () => {
@@ -53,5 +53,18 @@ describe("the firm's deletion schedule", () => {
     expect(readDeleteAfter("months", "24")).toEqual({ ok: true, months: 24 });
     for (const bad of ["0", "121", "1.5", "", "two"]) expect(readDeleteAfter("months", bad).ok, bad).toBe(false);
     expect(readDeleteAfter(null, "24").ok).toBe(false);
+  });
+});
+
+describe("new worker limit", () => {
+  it("explains the limit in plain words when the database refuses a new worker", () => {
+    expect(NEW_WORKER_LIMIT).toBe(10);
+    expect(newWorkerLimitProblem("OF001")).toBe(
+      "You've added 10 new workers on this job today, the most allowed. Pick the worker from the list, or ask your office.",
+    );
+  });
+  it("leaves every other database error to the usual retry message", () => {
+    expect(newWorkerLimitProblem("23505")).toBeNull();
+    expect(newWorkerLimitProblem(undefined)).toBeNull();
   });
 });

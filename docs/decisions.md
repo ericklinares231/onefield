@@ -243,6 +243,13 @@ deleting it when a decision changes.
   firm's excursion minimum. Samples saved before this change keep no worker (still
   valid; new BZ/EX must name one). Why: owner's answers, 2026-11-29; CLAUDE.md
   Security; /code-review.
+- **2026-11-29: At most 10 new workers per tech per job in any 24 hours.** Picking
+  or re-finding a worker already on the job never counts and is never blocked; each
+  tech has their own count; the 11th is refused in plain words and logged as a
+  failed save. Enforced by the database (migration 20261129000019). Fixed for every
+  firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
+  last 4 by trying values; the cap makes that take years and leaves every wrong
+  guess visible as a worker (step 4 /security-review; owner's yes).
 - **2026-11-29: Sampling minimums (air samples step 3).** The tech taps each work
   area's work today (Prep work / Abatement / Final clearance, one or more; "Same as
   last visit" the next day); the phone's date can't tell these apart. Minimums count

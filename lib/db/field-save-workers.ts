@@ -6,7 +6,7 @@ import "server-only";
 // last 4 on the job again finds the same worker. Values never go into a
 // message or the save log.
 
-import { initialsOf, readLast4, readWorkerName } from "@/lib/checks/worker";
+import { initialsOf, newWorkerLimitProblem, readLast4, readWorkerName } from "@/lib/checks/worker";
 import { isUuid } from "@/lib/checks/uuid";
 import { encryptField, KEY_ID, WorkerKeyMissing, workerMatchHash } from "@/lib/security/worker-identity";
 import { fail, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
@@ -55,6 +55,8 @@ export async function saveWorkerPick(
     p_key_id: KEY_ID,
   });
   // The database's message is about rules, never the values (they're encrypted).
+  const limit = newWorkerLimitProblem(error?.code);
+  if (limit) return fail(limit, "new worker limit");
   if (error) return fail(NOT_SAVED_RETRY, `add worker: ${error.code ?? ""} ${error.message}`.slice(0, 300));
   if (typeof data !== "string" || !isUuid(data)) return fail(NOT_SAVED_RETRY, "add worker: no id");
   return { workerId: data };
