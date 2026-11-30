@@ -11,7 +11,6 @@ type Answer = { crewLicensed: boolean | null; workers: string };
 
 export function CrewScreen(props: Answer & { id: string; onChange: (p: Partial<Answer>) => void; disabled: boolean }) {
   const { crewLicensed, workers, onChange, disabled } = props;
-  const count = workers.trim() ? readWorkerCount(workers) : null;
   return (
     <section className={`${styles.card} ${styles.stack}`}>
       <span className={styles.label}>Is the crew licensed?</span>
@@ -40,14 +39,13 @@ export function CrewScreen(props: Answer & { id: string; onChange: (p: Partial<A
         className={styles.input}
         style={{ width: 140 }}
       />
-      {count && !count.ok && <Flag kind="fix">{count.problem}</Flag>}
     </section>
   );
 }
 
 /** What must be fixed before moving on, or null. */
 export function crewProblem(a: Answer): string | null {
-  if (a.crewLicensed === null) return "Answer whether the crew is licensed.";
+  if (typeof a.crewLicensed !== "boolean") return "Answer whether the crew is licensed.";
   const count = readWorkerCount(a.workers);
   return count.ok ? null : count.problem;
 }

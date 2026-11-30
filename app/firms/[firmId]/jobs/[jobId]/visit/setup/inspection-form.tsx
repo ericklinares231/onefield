@@ -7,22 +7,21 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ChoiceButtons } from "@/components/choice-buttons";
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import type { BriefingAnswers } from "@/lib/checks/briefing";
 import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
-import { ITEM_LABEL, type ItemResult, itemsFor, type PreWorkItem } from "@/lib/checklists/pre-work";
+import { ITEM_LABEL, itemsFor, type PreWorkItem } from "@/lib/checklists/pre-work";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { type ItemState, ChecklistItems } from "./checklist-items";
 import { CrewScreen, crewProblem } from "./crew-screen";
 import { InspectionReviewCard } from "./inspection-review-card";
 import { ManometerScreen } from "./manometer-screen";
 
-type ItemState = { result: ItemResult | null; note: string };
 type Saved = {
   inspectionId: string;
   crewLicensed: boolean | null;
@@ -38,6 +37,15 @@ type Saved = {
 };
 
 const PER_SCREEN = 5;
+
+/**
+ * A draft left on the phone before the crew question (2026-11-29) has no crew
+ * answers and its screen numbers no longer match: keep its answers and start
+ * again at the crew screen.
+ */
+function upgrade(s: Saved): Saved {
+  return typeof (s as Partial<Saved>).workers === "string" ? s : { ...s, crewLicensed: null, workers: "", screen: 0 };
+}
 
 export function InspectionForm(props: { firmId: string; visitId: string; briefingId: string; workArea: string; briefing: BriefingAnswers }) {
   const { firmId, visitId, briefingId, workArea } = props;
@@ -56,8 +64,8 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
     later: NOT_LATER,
     screen: 0,
   }));
-  const d = stored.value;
-  const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
+  const d = upgrade(stored.value);
+  const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...upgrade(s), ...p }));
   const [problem, setProblem] = useState<string | null>(null);
 
   const busy = save.state.status === "saving";
@@ -79,7 +87,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   const reading = d.noManometer ? null : readTypedManometer(d.typed);
   const pressure = reading && reading.ok ? checkPressure({ reading: reading.reading }) : null;
   const setItem = (item: PreWorkItem, p: Partial<ItemState>) =>
-    stored.setValue((s) => ({ ...s, items: { ...s.items, [item]: { result: s.items[item]?.result ?? null, note: s.items[item]?.note ?? "", ...p } } }));
+    stored.setValue((s) => ({ ...upgrade(s), items: { ...s.items, [item]: { result: s.items[item]?.result ?? null, note: s.items[item]?.note ?? "", ...p } } }));
 
   /** What must be fixed on this screen before moving on, or null. */
   function screenProblem(n: number): string | null {
@@ -114,6 +122,11 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
         return setProblem(missing);
       }
     }
+    const crewLicensed = d.crewLicensed;
+    if (typeof crewLicensed !== "boolean") {
+      patch({ screen: 0 });
+      return setProblem("Answer whether the crew is licensed.");
+    }
     if (!workAuthorized && !d.notYetReason.trim()) return setProblem("Say why work isn't authorized to start yet.");
     const enteredLater = enteredLaterFrom(d.later, "Enter the time of the inspection.", "Say why it's entered later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
@@ -126,7 +139,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       tappedAt: new Date().toISOString(),
       enteredLater,
       manometer: d.noManometer ? { none: true } : { typed: d.typed },
-      crew: { licensed: d.crewLicensed === true, workers: d.workers },
+      crew: { licensed: crewLicensed, workers: d.workers },
       items: items.flatMap((item) => {
         const s = d.items[item];
         return s?.result ? [{ item, result: s.result, note: s.note.trim() || null }] : [];
@@ -175,36 +188,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
         <p style={{ margin: 0 }}>
           Tap what you checked. Only tapped items go in the report ({tappedCount} of {items.length} tapped so far).
         </p>
-        {chunks[screen - first].map((item) => {
-          const s = d.items[item];
-          return (
-            <section key={item} className={`${styles.card} ${styles.stack}`}>
-              <span>{ITEM_LABEL[item]}</span>
-              <ChoiceButtons
-                  fill
-                  label={ITEM_LABEL[item]}
-                  options={[
-                    { value: "ok" as ItemResult, text: "OK" },
-                    { value: "problem" as ItemResult, text: "Problem", warn: true },
-                  ]}
-                  value={s?.result ?? null}
-                  onChange={(result) => setItem(item, { result: s?.result === result ? null : result })}
-                  disabled={locked}
-                />
-              {s?.result && (
-                <input
-                  aria-label={`Note for ${ITEM_LABEL[item]}`}
-                  value={s.note}
-                  onChange={(e) => setItem(item, { note: e.target.value })}
-                  disabled={locked}
-                  placeholder={s.result === "problem" ? "What's the problem? (required)" : "Add a note in your words (optional)"}
-                  className={styles.input}
-                />
-              )}
-              {s?.result === "problem" && <Flag kind="review">Problem: flagged for the reviewer.</Flag>}
-            </section>
-          );
-        })}
+        <ChecklistItems items={chunks[screen - first]} state={d.items} onChange={setItem} disabled={locked} />
         {problem && <Flag kind="fix">{problem}</Flag>}
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
