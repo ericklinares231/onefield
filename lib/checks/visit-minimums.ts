@@ -1,6 +1,8 @@
 // Everything a visit's screens show about sampling minimums, per work area:
 // today's work, the last visit's answer, each rule's count against what it
-// needs, and the clearance need for the clearance verdict.
+// needs, and the clearance need for the clearance verdict; and per worker with
+// a personal sample, their excursion samples against the firm's minimum.
+import { workerLabel } from "./worker";
 import {
   type ActivityRecord,
   activitiesFor,
@@ -26,16 +28,20 @@ export type AreaMinimums = {
   changesToday: MinimumChange[];
 };
 
+export type WorkerLine = { workerId: string; label: string; have: number; need: number | null; met: boolean; text: string };
+
 export function visitMinimums(ctx: {
   visit: VisitTimes;
   /** Work areas from morning setup; areas that only have samples or answers are added. */
   workAreas: string[];
   activities: ActivityRecord[];
-  samples: { workArea: string; purpose: SamplePurpose }[];
+  samples: { workArea: string; purpose: SamplePurpose; workerId?: string | null }[];
   versions: MinimumsVersion[];
   sizes: Map<string, number>;
   changes: MinimumChange[];
-}): { areas: AreaMinimums[]; noMinimums: boolean } {
+  /** The job's workers (initials and number), for the excursion check. */
+  workers?: { id: string; number: number; initials: string }[];
+}): { areas: AreaMinimums[]; noMinimums: boolean; workerLines: WorkerLine[] } {
   const minimums = minimumsInEffect(ctx.versions, ctx.visit.checkedInAt);
   const names = [
     ...new Set([
@@ -56,13 +62,33 @@ export function visitMinimums(ctx: {
       changesToday: ctx.changes.filter((c) => c.visitId === ctx.visit.id && c.workArea === workArea),
     };
   });
-  return { areas, noMinimums: minimums === null };
+  return { areas, noMinimums: minimums === null, workerLines: excursionLines(ctx.samples, ctx.workers ?? [], minimums?.excursionPerPersonal ?? null) };
 }
 
-/** The plain-words shortfalls for check-out and the reviewer: unmet rules and unanswered work. */
-export function shortfalls(areas: AreaMinimums[]): string[] {
-  return areas.flatMap((a) => [
-    ...(a.today ? [] : [`${a.workArea}: today's work not answered, so its minimums can't be checked.`]),
-    ...a.lines.filter((l) => !l.met).map((l) => `${a.workArea}: ${l.text}`),
-  ]);
+/** Each worker with a personal sample on the visit needs this many excursion samples on it. */
+export function excursionLines(
+  samples: { purpose: SamplePurpose; workerId?: string | null }[],
+  workers: { id: string; number: number; initials: string }[],
+  need: number | null,
+): WorkerLine[] {
+  const withPersonal = [...new Set(samples.filter((s) => s.purpose === "personal" && s.workerId).map((s) => s.workerId as string))];
+  return withPersonal.map((workerId) => {
+    const w = workers.find((x) => x.id === workerId);
+    const label = w ? workerLabel(w) : "A worker";
+    const have = samples.filter((s) => s.purpose === "excursion" && s.workerId === workerId).length;
+    if (need === null) return { workerId, label, have, need, met: false, text: `${label}: excursion samples ${have}. No firm minimums were in place when this visit started.` };
+    const met = have >= need;
+    return { workerId, label, have, need, met, text: `${label}: excursion samples ${have} of ${need} (firm minimum)` };
+  });
+}
+
+/** The plain-words shortfalls for check-out and the reviewer: unmet rules, unanswered work, workers short of excursion samples. */
+export function shortfalls(areas: AreaMinimums[], workerLines: WorkerLine[] = []): string[] {
+  return [
+    ...areas.flatMap((a) => [
+      ...(a.today ? [] : [`${a.workArea}: today's work not answered, so its minimums can't be checked.`]),
+      ...a.lines.filter((l) => !l.met).map((l) => `${a.workArea}: ${l.text}`),
+    ]),
+    ...workerLines.filter((l) => !l.met).map((l) => l.text),
+  ];
 }

@@ -5,6 +5,7 @@ import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { listClearanceAreas, listSampleTypes } from "@/lib/db/samples";
 import { requireUser } from "@/lib/db/session";
 import { getMyOpenVisit } from "@/lib/db/visits";
+import { listJobWorkers } from "@/lib/db/workers";
 import { StartSampleFlow } from "../start-sample-flow";
 
 /** Start a sample on today's visit (the tech checked in on this job). */
@@ -19,10 +20,11 @@ export default async function NewSamplePage({ params }: PageProps<"/firms/[firmI
   const open = await getMyOpenVisit(user.id);
   if (!open || open.jobId !== jobId || open.firmId !== firmId) redirect(visitHref);
 
-  const [types, setups, sizes] = await Promise.all([
+  const [types, setups, sizes, workers] = await Promise.all([
     listSampleTypes(firmId),
     listVisitMorningSetup(firmId, open.id),
     listClearanceAreas(firmId, open.id),
+    listJobWorkers(firmId, jobId),
   ]);
   const workAreas = [...new Set(setups.map((s) => s.briefing.workArea))];
 
@@ -34,6 +36,7 @@ export default async function NewSamplePage({ params }: PageProps<"/firms/[firmI
       types={types}
       workAreas={workAreas}
       sizes={Object.fromEntries(sizes)}
+      workers={workers}
     />
   );
 }

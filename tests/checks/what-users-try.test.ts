@@ -11,6 +11,7 @@ import { readQuantity } from "@/lib/checks/quantity";
 import { readFlow, readSquareFeet } from "@/lib/checks/samples";
 import { readFibers, readFields } from "@/lib/checks/counts";
 import { readMinimum, readMinimums } from "@/lib/checks/minimums";
+import { readLast4, readWorkerName } from "@/lib/checks/worker";
 import { sampleRun } from "@/lib/calc/sample-run";
 import { type ListRow, scopeFlag, scopeStatus, whatTheListSays } from "@/lib/checks/scope";
 import { checkShortText } from "@/lib/checks/short-text";
@@ -348,5 +349,16 @@ describe("sampling minimums: odd things typed", () => {
     const typed = { prepBackground: "2", abatementArea: "2", clearanceUnder1500: "2", clearanceUnder5000: "3", clearance5000Up: "4", excursionPerPersonal: "1" };
     expect(readMinimums({ ...typed, abatementArea: " " }).ok).toBe(false);
     expect(readMinimums({ ...typed, clearance5000Up: "0" }).ok).toBe(false);
+  });
+});
+
+describe("personal-sample workers: odd things typed", () => {
+  it("SSN last 4: a full SSN pasted, dashes, spaces, letters, emoji, 3 or 5 digits", () => {
+    for (const bad of ["123-45-6789", "123456789", "12345", "042", "04 27", "O427", "👷", "١٢٣٤"]) expect(readLast4(bad).ok, bad).toBe(false);
+    expect(readLast4("0427").ok).toBe(true);
+  });
+
+  it("name: only a first name, numbers, emoji, 101 characters", () => {
+    for (const bad of ["Jordan", "J0rdan Example", "Jordan 👷", `${"A".repeat(60)} ${"B".repeat(41)}`]) expect(readWorkerName(bad).ok, bad).toBe(false);
   });
 });

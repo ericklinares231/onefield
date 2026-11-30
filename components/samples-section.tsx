@@ -12,6 +12,8 @@ import { isRunning, sampleFlags } from "@/lib/checks/samples";
 import { visitResults } from "@/lib/calc/sample-result";
 import type { Need } from "@/lib/checks/minimums";
 import type { AirSample, SampleCount } from "@/lib/db/samples";
+import { workerLabel } from "@/lib/checks/worker";
+import type { JobWorker } from "@/lib/db/workers";
 import { ClearanceVerdicts } from "@/components/clearance-verdicts";
 import { CountHistory } from "@/components/count-history";
 import { ResultLine } from "@/components/result-line";
@@ -38,6 +40,17 @@ function Status({ s }: { s: AirSample }) {
   );
 }
 
+function WorkerOf({ workerId, workers }: { workerId: string; workers: JobWorker[] }) {
+  const w = workers.find((x) => x.id === workerId);
+  if (!w) return <span>Worker: not found</span>;
+  return (
+    <span>
+      Worker: {workerLabel(w)}
+      {w.identityDeletedAt ? " (identity deleted)" : ""}
+    </span>
+  );
+}
+
 function workedOut(startedAt: string, stoppedAt: string, utcOffsetMinutes: number, flowPreLpm: number, flowPostLpm: number) {
   try {
     return sampleRun({ startedAt, stoppedAt, utcOffsetMinutes, flowPreLpm, flowPostLpm });
@@ -61,6 +74,8 @@ export function SamplesSection(props: {
   stop: "live" | "later" | null;
   counts: Map<string, SampleCount[]>;
   needs: Map<string, Need>;
+  /** The job's workers (initials and number only), for personal and excursion samples. */
+  workers: JobWorker[];
   canCount: boolean;
 }) {
   const { samples, counts } = props;
@@ -87,6 +102,7 @@ export function SamplesSection(props: {
             <span className={styles.muted}>
               {s.workArea} · {s.location}
             </span>
+            {s.workerId && <WorkerOf workerId={s.workerId} workers={props.workers} />}
             <Status s={s} />
             {sampleFlags(s).map((flag) => (
               <Flag key={flag.text} kind="review">

@@ -132,7 +132,7 @@ changes in plain language, keep steps small, and say what to test after each cha
 - Rate-limit login and the AI drafting endpoint.
 - Personal-sample worker data (full name, last 4 of SSN) lives encrypted in its own
   table, readable only by the firm's reviewer and admin, hidden on field screens after
-  entry, never sent to the AI, and deleted only on a schedule the firm sets (no
+  entry (initials only, owner's choice 2026-11-29), never sent to the AI, and deleted only on a schedule the firm sets (no
   default). Never store a full Social Security number.
 - Records are never deleted on a timer; a firm that leaves gets a full export. Data and
   sign-in rules: `docs/launch/data-rules.md` and `docs/launch/sign-in-rules.md`.

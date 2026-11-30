@@ -7,10 +7,17 @@ import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { activitiesText, RULE_LABEL } from "@/lib/checks/minimums";
-import type { AreaMinimums } from "@/lib/checks/visit-minimums";
+import type { AreaMinimums, WorkerLine } from "@/lib/checks/visit-minimums";
 
-export function WorkAreaMinimums(props: { areas: AreaMinimums[]; noMinimums: boolean; firmId: string; visitId: string; editable: boolean }) {
-  if (props.areas.length === 0) return null;
+export function WorkAreaMinimums(props: {
+  areas: AreaMinimums[];
+  workerLines: WorkerLine[];
+  noMinimums: boolean;
+  firmId: string;
+  visitId: string;
+  editable: boolean;
+}) {
+  if (props.areas.length === 0 && props.workerLines.length === 0) return null;
   return (
     <section className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Sampling minimums</h2>
@@ -44,6 +51,20 @@ export function WorkAreaMinimums(props: { areas: AreaMinimums[]; noMinimums: boo
           {props.editable && a.today && <ChangeMinimumForm firmId={props.firmId} visitId={props.visitId} workArea={a.workArea} rules={a.lines.map((l) => l.rule)} />}
         </div>
       ))}
+      {props.workerLines.length > 0 && (
+        <div className={`${styles.itemCard} ${styles.stack}`}>
+          <strong>Workers with personal samples</strong>
+          {props.workerLines.map((l) =>
+            l.met ? (
+              <span key={l.workerId}>✓ {l.text}</span>
+            ) : (
+              <Flag key={l.workerId} kind="review">
+                {l.text}
+              </Flag>
+            ),
+          )}
+        </div>
+      )}
     </section>
   );
 }

@@ -14,7 +14,7 @@ import {
   readMinimums,
   type SamplePurpose,
 } from "@/lib/checks/minimums";
-import { shortfalls, visitMinimums } from "@/lib/checks/visit-minimums";
+import { excursionLines, shortfalls, visitMinimums } from "@/lib/checks/visit-minimums";
 
 const PILOT: Minimums = { prepBackground: 2, abatementArea: 2, clearanceUnder1500: 2, clearanceUnder5000: 3, clearance5000Up: 4, excursionPerPersonal: 1 };
 const VISIT = { id: "v2", checkedInAt: "2026-12-02T13:00:00Z", checkedOutAt: null };
@@ -141,8 +141,37 @@ describe("the IH's changes on site", () => {
   });
 });
 
-// Needs worker identity (step 4): which worker each personal and excursion sample belongs to.
-it.todo("a worker with a personal sample and no excursion sample is flagged (step 4)");
+describe("excursion samples per worker with a personal sample", () => {
+  const workers = [
+    { id: "w1", number: 1, initials: "JE" },
+    { id: "w2", number: 2, initials: "AO" },
+  ];
+  it("a worker with a personal sample and no excursion sample is flagged; with one it passes", () => {
+    const lines = excursionLines(
+      [
+        { purpose: "personal", workerId: "w1" },
+        { purpose: "personal", workerId: "w2" },
+        { purpose: "excursion", workerId: "w2" },
+        { purpose: "area", workerId: null },
+      ],
+      workers,
+      PILOT.excursionPerPersonal,
+    );
+    expect(lines).toEqual([
+      { workerId: "w1", label: "J.E. (worker 1)", have: 0, need: 1, met: false, text: "J.E. (worker 1): excursion samples 0 of 1 (firm minimum)" },
+      { workerId: "w2", label: "A.O. (worker 2)", have: 1, need: 1, met: true, text: "A.O. (worker 2): excursion samples 1 of 1 (firm minimum)" },
+    ]);
+    expect(shortfalls([], lines)).toEqual(["J.E. (worker 1): excursion samples 0 of 1 (firm minimum)"]);
+  });
+
+  it("an excursion sample on a worker without a personal sample adds no line", () => {
+    expect(excursionLines([{ purpose: "excursion", workerId: "w1" }], workers, 1)).toEqual([]);
+  });
+
+  it("no firm minimums in place: flagged, never assumed", () => {
+    expect(excursionLines([{ purpose: "personal", workerId: "w1" }], workers, null)[0].met).toBe(false);
+  });
+});
 
 describe("a visit's minimums and shortfalls", () => {
   it("a work area without today's work answered is listed for check-out; met rules aren't", () => {
