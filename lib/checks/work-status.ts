@@ -25,6 +25,9 @@ export function pressureStopReason(manometer: ManometerAnswer): string {
 export type RecheckRecord = {
   id: string;
   at: string;
+  savedAt: string;
+  enteredLater: boolean;
+  laterReason: string | null;
   cause: string;
   fix: string;
   /** Null when the work area has no containment. */

@@ -22,7 +22,12 @@ export async function saveRecheck(
   if (!isUuid(r.recheckId) || !isUuid(r.inspectionId)) return fail("Something went wrong. Reload the page.", "bad id");
 
   // A retry of a re-check that already reached the server.
-  const { data: existing, error: existsError } = await supabase.from("work_rechecks").select("id").eq("id", r.recheckId).maybeSingle();
+  const { data: existing, error: existsError } = await supabase
+    .from("work_rechecks")
+    .select("id")
+    .eq("firm_id", firmId)
+    .eq("id", r.recheckId)
+    .maybeSingle();
   if (existsError) return fail(NOT_SAVED_RETRY, existsError.message);
   if (existing) return { ok: true };
 
@@ -32,7 +37,7 @@ export async function saveRecheck(
   if (!setup?.inspection) return fail("Save the pre-work inspection for this work area first.", "inspection not found");
   if (setup.work?.authorized) return fail(`Work is already authorized in "${setup.briefing.workArea}".`, "already authorized");
 
-  const time = entryTime(r.tappedAt, null, Date.parse(visit.checked_in_at));
+  const time = entryTime(r.tappedAt, r.enteredLater, Date.parse(visit.checked_in_at));
   if ("ok" in time) return time;
   const cause = checkShortText(r.cause, "what caused it", 500);
   if (!cause.ok) return fail(cause.problem, "cause");
@@ -61,6 +66,8 @@ export async function saveRecheck(
     visit_id: visit.id,
     inspection_id: r.inspectionId,
     at: time.at.toISOString(),
+    entered_later: r.enteredLater !== null,
+    later_reason: time.laterReason,
     cause: cause.value,
     fix: fix.value,
     manometer_reading: reading === null ? null : reading.toFixed(3),

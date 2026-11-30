@@ -5,6 +5,9 @@ const at = "2026-10-03T13:30:00Z";
 const recheck = (p: Partial<RecheckRecord>): RecheckRecord => ({
   id: "r1",
   at: "2026-10-03T14:10:00Z",
+  savedAt: "2026-10-03T14:10:05Z",
+  enteredLater: false,
+  laterReason: null,
   cause: "Exhaust hose came off",
   fix: "Hose reattached",
   reading: -0.025,

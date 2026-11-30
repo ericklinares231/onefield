@@ -35,7 +35,10 @@ describe("morning setup steps", () => {
       "Done · work not authorized yet · scope not entered",
     );
     expect(progressText({ briefing: true, scope: true, inspection: true }, { authorized: false, stop: "fail" })).toBe(
-      "Done · work stopped (pressure)",
+      "Done · work stopped (pressure failing)",
+    );
+    expect(progressText({ briefing: true, scope: true, inspection: true }, { authorized: false, stop: "no-manometer" })).toBe(
+      "Done · work stopped (no manometer)",
     );
   });
 });

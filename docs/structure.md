@@ -114,7 +114,7 @@ added, moved or removed.
 | `lib/db/field-save.ts` | **The one function every field save goes through**: checks times, saves, logs the attempt (and earlier failed ones). Safe to retry. |
 | `lib/db/field-save-visit.ts`, `field-save-briefing.ts`, `field-save-inspection.ts`, `field-save-recheck.ts`, `field-save-scope.ts`, `field-save-details.ts` | The pieces field-save.ts hands each kind of save to: check in / log / check out, the supervisor briefing, the pre-work inspection, Fix and check again, today's scope and scope changes, and visit details (a new version each time; refused if someone saved a newer one first). `field-save-shared.ts` holds what they share (finding your open visit, the time of an entry). |
 | `lib/db/field-save-action.ts` | The server action field screens call to save (checks who is asking, then calls field-save.ts). |
-| `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out, briefing, pre-work inspection) and what it gets back. |
+| `lib/db/field-save-types.ts` | What a field screen can ask to save (check in, log entry, check out, briefing, pre-work inspection, Fix and check again) and what it gets back. |
 | `lib/db/use-field-save.ts` | Phone side of saving: keeps a failed save on screen for Retry and remembers failures (times only) to report with the next save. |
 | `lib/db/use-draft.ts` | Keeps a field form's unsaved answers on the phone, so an interrupted tech comes back to them; deleted on save, check-out and sign-out. |
 | `lib/db/visit-details.ts` | Reading a visit's details: every version (oldest first) for one visit, or the latest for many visits (none = no details yet). |

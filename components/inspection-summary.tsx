@@ -9,7 +9,19 @@ import { LocalTime } from "./local-time";
 import { Flag } from "./flag";
 import styles from "./ui.module.css";
 
-export function InspectionSummary({ inspection, briefing }: { inspection: InspectionRecord; briefing: BriefingRecord }) {
+/**
+ * `rechecks: "inline"` (field screens) lists the re-checks here; "apart" (the
+ * daily report) leaves them out, so each shows at its own time.
+ */
+export function InspectionSummary({
+  inspection,
+  briefing,
+  rechecks = "inline",
+}: {
+  inspection: InspectionRecord;
+  briefing: BriefingRecord;
+  rechecks?: "inline" | "apart";
+}) {
   const bullets = inspectionBullets(inspection.items, briefing.answers, briefing.workArea);
   const pressure = checkPressure(inspection.manometer);
   const shown = itemsFor(briefing.answers).length;
@@ -52,10 +64,8 @@ export function InspectionSummary({ inspection, briefing }: { inspection: Inspec
       ) : (
         <Flag kind="review">At the inspection: {inspection.notAuthorizedReason}</Flag>
       )}
-      {inspection.rechecks.map((r) => (
-        <RecheckLine key={r.id} recheck={r} />
-      ))}
-      {work.authorized && work.byRecheck && (
+      {rechecks === "inline" && inspection.rechecks.map((r) => <RecheckSummary key={r.id} recheck={r} />)}
+      {rechecks === "inline" && work.authorized && work.byRecheck && (
         <Flag kind="ok">
           Work authorized at <LocalTime iso={work.at} /> after a re-check.
         </Flag>
@@ -70,16 +80,22 @@ export function InspectionSummary({ inspection, briefing }: { inspection: Inspec
 }
 
 /** One "Fix and check again": the cause, the fix and the new reading, worked out. */
-function RecheckLine({ recheck: r }: { recheck: RecheckRecord }) {
+export function RecheckSummary({ recheck: r, workArea }: { recheck: RecheckRecord; workArea?: string }) {
   const pressure = r.reading === null ? null : checkPressure({ reading: r.reading });
   const words = (
     <>
-      Re-check at <LocalTime iso={r.at} />: cause: {r.cause}. Fixed: {r.fix}.
+      {workArea ? `Re-check · ${workArea} at ` : "Re-check at "}
+      <LocalTime iso={r.at} />: cause: {r.cause}. Fixed: {r.fix}.
       {pressure && pressure.status !== "no-manometer" && (
         <> Manometer {formatReading(pressure.reading)}: {pressure.status === "pass" ? "passes" : "still fails"}.</>
       )}
       {r.workAuthorized ? " Work authorized." : " Work still stopped."}
+      {r.enteredLater && (
+        <>
+          {" "}Entered later (saved <LocalTime iso={r.savedAt} />): {r.laterReason}
+        </>
+      )}
     </>
   );
-  return pressure?.status === "fail" || !r.workAuthorized ? <Flag kind="review">{words}</Flag> : <span>{words}</span>;
+  return pressure?.status === "fail" || !r.workAuthorized || r.enteredLater ? <Flag kind="review">{words}</Flag> : <span>{words}</span>;
 }

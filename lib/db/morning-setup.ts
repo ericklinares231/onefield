@@ -175,7 +175,7 @@ export async function listVisitMorningSetup(firmId: string, visitId: string): Pr
       }),
     supabase
       .from("work_rechecks")
-      .select("id, inspection_id, at, cause, fix, manometer_reading, work_authorized")
+      .select("id, inspection_id, at, saved_at, entered_later, later_reason, cause, fix, manometer_reading, work_authorized")
       .eq("firm_id", firmId)
       .eq("visit_id", visitId)
       .order("at")
@@ -206,6 +206,9 @@ export async function listVisitMorningSetup(firmId: string, visitId: string): Pr
               .map((r) => ({
                 id: r.id,
                 at: r.at,
+                savedAt: r.saved_at,
+                enteredLater: r.entered_later,
+                laterReason: r.later_reason,
                 cause: r.cause,
                 fix: r.fix,
                 reading: r.manometer_reading === null ? null : Number(r.manometer_reading),

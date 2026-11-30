@@ -162,6 +162,7 @@ export type MinimumsRequest =
       inspectionId: string;
       visitId: string;
       tappedAt: string;
+      enteredLater: EnteredLater | null;
       cause: string;
       fix: string;
       /** The new reading as typed; null when the work area has no containment. */

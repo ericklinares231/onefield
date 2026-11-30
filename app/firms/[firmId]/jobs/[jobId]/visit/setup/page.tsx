@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { FieldPage } from "@/components/field-page";
 import { Flag } from "@/components/flag";
+import { checkPressure, formatReading } from "@/lib/checks/pressure";
 import { jobHasList, type ListRow } from "@/lib/checks/scope";
 import { currentStep, STEP_LABEL, stepNumber } from "@/lib/checks/setup-steps";
 import { getJob } from "@/lib/db/jobs";
@@ -18,6 +19,15 @@ import { ScopeChangeForm } from "./scope-change-form";
 import { ScopeEntryForm } from "./scope-entry-form";
 import { ScopeForm } from "./scope-form";
 import { WorkAreaPicker } from "./work-area-picker";
+
+/** What the tech is reminded of on "Fix and check again": the inspection's reason, then the last attempt worked out. */
+function lastAttempt(inspection: { notAuthorizedReason: string | null; rechecks: { reading: number | null; workAuthorized: boolean }[] }): string | null {
+  const last = inspection.rechecks.at(-1);
+  if (!last) return inspection.notAuthorizedReason;
+  const reading = last.reading === null ? null : checkPressure({ reading: last.reading });
+  const words = reading && reading.status === "fail" ? `Last re-check: ${formatReading(reading.reading)} still fails.` : "Last re-check: work still stopped.";
+  return inspection.notAuthorizedReason ? `${inspection.notAuthorizedReason} ${words}` : words;
+}
 
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
 
@@ -157,7 +167,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
           inspectionId={setup.inspection.id}
           workArea={setup.briefing.workArea}
           hasContainment={setup.briefing.answers.containment !== "none"}
-          reason={setup.inspection.rechecks.at(-1)?.cause ?? setup.inspection.notAuthorizedReason}
+          reason={lastAttempt(setup.inspection)}
           doneHref={areaHref}
         />
       </FieldPage>

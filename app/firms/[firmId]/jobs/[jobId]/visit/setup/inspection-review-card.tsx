@@ -32,7 +32,7 @@ export function InspectionReviewCard(props: {
       </span>
       {pressure && pressure.status !== "no-manometer" ? (
         <Flag kind={pressure.status === "pass" ? "ok" : "review"}>
-          Manometer {formatReading(pressure.reading)}: {pressure.status === "pass" ? "passes" : "fails, flagged for the reviewer"}
+          Manometer {formatReading(pressure.reading)}: {pressure.status === "pass" ? "passes" : "fails, work stopped"}
         </Flag>
       ) : props.noContainment ? (
         <span>No containment: no manometer reading needed.</span>

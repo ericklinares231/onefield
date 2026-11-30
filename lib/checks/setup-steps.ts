@@ -34,7 +34,13 @@ export function stepNumber(step: (typeof SETUP_STEPS)[number]): number {
 /** The words on the visit screen for one work area. */
 export function progressText(p: AreaProgress, work: WorkStatus | null): string {
   if (p.inspection) {
-    const auth = work?.authorized ? "work authorized" : work && work.stop !== "other" ? "work stopped (pressure)" : "work not authorized yet";
+    const auth = work?.authorized
+      ? "work authorized"
+      : work?.stop === "fail"
+        ? "work stopped (pressure failing)"
+        : work?.stop === "no-manometer"
+          ? "work stopped (no manometer)"
+          : "work not authorized yet";
     return p.scope ? `Done · ${auth}` : `Done · ${auth} · scope not entered`;
   }
   if (p.scope) return "Briefing ✓ · scope ✓ · inspection left";

@@ -56,7 +56,9 @@ export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null
       ) : (
         work && (
           <Flag kind="review" role="alert">
-            <strong>{stoppedText(briefing.workArea, work)}</strong> No work until it&apos;s fixed and checked again.
+            <strong>{stoppedText(briefing.workArea, work)}</strong>{" "}
+            {work.stop === "other" && (inspection?.rechecks.at(-1)?.cause ?? inspection?.notAuthorizedReason)}{" "}
+            No work until it&apos;s fixed and checked again.
           </Flag>
         )
       )}

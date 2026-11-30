@@ -64,9 +64,11 @@ create table public.work_rechecks (
   job_id uuid not null,
   visit_id uuid not null,
   inspection_id uuid not null,
-  -- The tap time on the phone; saved_at is the server's.
+  -- The tap time on the phone, or the time typed when entered later; saved_at is the server's.
   at timestamptz not null,
   saved_at timestamptz not null default now(),
+  entered_later boolean not null default false,
+  later_reason text check (later_reason is null or length(later_reason) <= 500),
   cause text not null check (length(trim(cause)) between 1 and 500),
   fix text not null check (length(trim(fix)) between 1 and 500),
   -- In. w.c. as entered; required with containment, empty without.
@@ -75,7 +77,8 @@ create table public.work_rechecks (
   created_by uuid not null default auth.uid() references public.profiles (id),
   foreign key (inspection_id, firm_id) references public.pre_work_inspections (id, firm_id) on delete restrict,
   foreign key (inspection_id, visit_id) references public.pre_work_inspections (id, visit_id) on delete restrict,
-  foreign key (visit_id, job_id) references public.visits (id, job_id) on delete restrict
+  foreign key (visit_id, job_id) references public.visits (id, job_id) on delete restrict,
+  check (not entered_later or length(trim(coalesce(later_reason, ''))) > 0)
 );
 
 create index work_rechecks_inspection_idx on public.work_rechecks (inspection_id, at);
@@ -125,7 +128,12 @@ begin
     raise exception 'Re-checks are added only to your own open visit' using errcode = '42501';
   end if;
   perform pg_advisory_xact_lock(hashtextextended(new.inspection_id::text, 3));
-  select i.work_authorized, i.briefing_id into insp from public.pre_work_inspections i where i.id = new.inspection_id;
+  -- Only an inspection on this same visit and firm (never answers about another).
+  select i.work_authorized, i.briefing_id into insp from public.pre_work_inspections i
+  where i.id = new.inspection_id and i.visit_id = new.visit_id and i.firm_id = new.firm_id;
+  if insp.briefing_id is null then
+    raise exception 'Inspection not found on this visit' using errcode = '23503';
+  end if;
   select b.containment into containment from public.visit_briefings b where b.id = insp.briefing_id;
   if insp.work_authorized or exists (
     select 1 from public.work_rechecks r where r.inspection_id = new.inspection_id and r.work_authorized

@@ -64,10 +64,27 @@ begin
   -- 3. Work stopped is saved, with the reason.
   perform public.save_pre_work_inspection(insp || '{"manometer_reading":"-0.012","no_manometer":false,"work_authorized":false,
     "not_authorized_reason":"Work stopped: manometer -0.012 in. w.c. does not meet -0.020 in. w.c."}'::jsonb, '[]'::jsonb);
-  -- 4. Without containment, work is authorized with no reading.
+  -- 4. Without containment no reading is needed (here saved "not yet", to re-check below).
   perform public.save_pre_work_inspection(insp || '{"id":"00000000-0000-0000-0000-00000000c002","briefing_id":"00000000-0000-0000-0000-0000000b0002",
     "manometer_reading":null,"no_manometer":true,"work_authorized":false,"not_authorized_reason":"Waiting on the roof hatch key"}'::jsonb, '[]'::jsonb);
   if (select count(*) from public.pre_work_inspections) <> 2 then raise exception 'FAIL 3/4: the inspections were not saved'; end if;
+end $$;
+
+-- 4b. Without containment, work is authorized with no reading.
+insert into public.visit_briefings (id, firm_id, job_id, visit_id, work_area, at, supervisor_name, containment,
+  respirator, full_body_suits, personal_samples_requested) values
+  ('00000000-0000-0000-0000-0000000b0003', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1',
+   '00000000-0000-0000-0000-00000000a151', 'Garage', now() - interval '150 minutes', 'Supervisor One', 'none', 'half_mask_hepa', true, false);
+do $$
+begin
+  perform public.save_pre_work_inspection('{"id":"00000000-0000-0000-0000-00000000c003","firm_id":"00000000-0000-0000-0000-00000000f00a",
+    "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
+    "briefing_id":"00000000-0000-0000-0000-0000000b0003","at":"2026-10-03T13:40:00Z","entered_later":false,"later_reason":null,
+    "crew_licensed":true,"worker_count":4,"manometer_reading":null,"no_manometer":true,"work_authorized":true,
+    "not_authorized_reason":null}'::jsonb, '[]'::jsonb);
+  if not (select work_authorized from public.pre_work_inspections where id = '00000000-0000-0000-0000-00000000c003') then
+    raise exception 'FAIL 4b: work was not authorized without containment';
+  end if;
 end $$;
 
 -- 5. Re-checks on the failing work area.
@@ -95,6 +112,14 @@ begin
       ('00000000-0000-0000-0000-0000000e0001', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
        '00000000-0000-0000-0000-00000000c001', now(), ' ', 'Reattached', -0.025, true);
     raise exception 'FAIL 5c: a re-check was saved without a cause';
+  exception when check_violation then null;
+  end;
+  -- Entered later needs a reason.
+  begin
+    insert into public.work_rechecks (id, firm_id, job_id, visit_id, inspection_id, at, cause, fix, manometer_reading, work_authorized, entered_later) values
+      ('00000000-0000-0000-0000-0000000e0008', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
+       '00000000-0000-0000-0000-00000000c002', now(), 'x', 'y', null, false, true);
+    raise exception 'FAIL 5e: a re-check entered later was saved without a reason';
   exception when check_violation then null;
   end;
   -- A failing re-check is kept (work still stopped)...
@@ -145,6 +170,17 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 do $$
 begin
   if (select count(*) from public.work_rechecks) <> 0 then raise exception 'FAIL 8a: another tech saw the re-checks'; end if;
+  -- Tech Two, on their own open visit, can't ask about Tech One's inspection.
+  insert into public.visits (id, firm_id, job_id, user_id, checked_in_at) values
+    ('00000000-0000-0000-0000-00000000a152', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1',
+     '00000000-0000-0000-0000-0000000000a3', now() - interval '1 hour');
+  begin
+    insert into public.work_rechecks (id, firm_id, job_id, visit_id, inspection_id, at, cause, fix, manometer_reading, work_authorized) values
+      ('00000000-0000-0000-0000-0000000e0007', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a152',
+       '00000000-0000-0000-0000-00000000c001', now(), 'x', 'y', -0.030, false);
+    raise exception 'FAIL 8c: a re-check reached another tech''s inspection';
+  exception when foreign_key_violation then null;
+  end;
   begin
     insert into public.work_rechecks (id, firm_id, job_id, visit_id, inspection_id, at, cause, fix, manometer_reading, work_authorized) values
       ('00000000-0000-0000-0000-0000000e0005', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',

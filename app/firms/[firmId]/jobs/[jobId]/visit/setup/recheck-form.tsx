@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import styles from "@/components/ui.module.css";
 import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
@@ -16,7 +17,7 @@ import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { ManometerScreen } from "./manometer-screen";
 
-type Saved = { recheckId: string; cause: string; fix: string; typed: string; positiveOk: boolean; screen: number };
+type Saved = { recheckId: string; cause: string; fix: string; typed: string; positiveOk: boolean; later: LaterState; screen: number };
 
 export function RecheckForm(props: {
   firmId: string;
@@ -36,9 +37,11 @@ export function RecheckForm(props: {
     fix: "",
     typed: "",
     positiveOk: false,
+    later: NOT_LATER,
     screen: 0,
   }));
-  const d = stored.value;
+  // A draft from before "entered later" was added has no later answer.
+  const d: Saved = { ...stored.value, later: stored.value.later ?? NOT_LATER };
   const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
   const [problem, setProblem] = useState<string | null>(null);
   const busy = save.state.status === "saving";
@@ -80,12 +83,15 @@ export function RecheckForm(props: {
         return setProblem(missing);
       }
     }
+    const enteredLater = enteredLaterFrom(d.later, "Enter the time of the re-check.", "Say why it's entered later.");
+    if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
     const ok = await save.run({
       type: "save-recheck",
       recheckId: d.recheckId,
       inspectionId: props.inspectionId,
       visitId: props.visitId,
       tappedAt: new Date().toISOString(),
+      enteredLater,
       cause: d.cause,
       fix: d.fix,
       typed: props.hasContainment ? d.typed : null,
@@ -177,6 +183,15 @@ export function RecheckForm(props: {
           </Flag>
         )}
       </section>
+      <EnteredLaterFields
+        id={`recheck-later-${props.inspectionId}`}
+        value={d.later}
+        onChange={(v) => patch({ later: v })}
+        disabled={locked}
+        checkboxLabel="This re-check happened earlier"
+        timeLabel="Time of the re-check"
+        reasonPlaceholder="e.g. No signal in the basement"
+      />
       {problem && <Flag kind="fix">{problem}</Flag>}
       <BottomBar>
         {failed && save.state.status === "failed" ? (
