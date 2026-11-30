@@ -35,8 +35,10 @@ Ask for anything missing; never fill it in.
 ## 2. Read the data sheet into rows, and confirm them
 
 For each sample, copy exactly what is written: sample ID, location, type (FC or
-FB), flow rate (pre and post; if one flow is printed, use it for both and say
-so), start, stop, fibers counted and fields counted. Also copy the sheet's own
+FB), pre and post flow, start, stop, fibers counted and fields counted. If the
+sheet shows only one flow rate, ask the owner whether the post-sample check
+read the same: never copy one flow into the other yourself (that would hide a
+pump that dropped). Also copy the sheet's own
 minutes and volume as `typedMinutes` / `typedVolume`, only to compare.
 
 Show the rows to the owner as a table and ask "Is this what the sheet says?"
@@ -50,7 +52,6 @@ Write the confirmed rows to `sheet.json` in the report folder:
 ```json
 {
   "squareFeet": 600,
-  "flowDriftLimit": 0.05,
   "minimums": { "clearanceUnder1500": 2, "clearanceUnder5000": 3, "clearance5000Up": 4 },
   "samples": [
     { "id": "MMDDYY-01", "type": "FC", "location": "Center of hallway", "preLpm": 13.5, "postLpm": 13.5,
@@ -60,7 +61,8 @@ Write the confirmed rows to `sheet.json` in the report folder:
 }
 ```
 
-Times are 24-hour `HH:MM`. Minimums and the flow limit come from the firm profile.
+Times are 24-hour `HH:MM`. Minimums come from the firm profile (the 5% flow
+limit is the app's).
 Then run, from `~/Projects/onefield`:
 
 ```
@@ -69,23 +71,43 @@ node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/clearance-calc.mjs "
 
 It prints minutes, litres, f/cc and the printed result for each row, whether
 the clearance passes, the samples needed and taken, and flags. Every number in
-the report comes from this output (the calculations are
-`lib/calc/clearance-table.ts`, tested in `tests/calc/clearance-table.test.ts`).
+the report comes from this output: it's the app's own result and clearance code
+(`lib/checks/final-clearance.ts`, tested in
+`tests/checks/final-clearance.test.ts`), so the skill and the app agree.
 Never do the arithmetic yourself, and never use the sheet's own totals.
 
 ## 4. If anything stops the letter, don't write it
 
 A flag with `"level": "stop"` (too few samples, a sample at or over 0.01 f/cc,
-no field blank, a duplicate ID, missing times or flows) means no clearance
+no field blank, a blank with more fibers than a sample, a duplicate ID, missing
+times or flows) means no clearance
 letter. Write `review-notes.md` in the report folder listing each flag in plain
 words and tell the owner what's needed. `"review"` flags (minutes that don't
-match the times, flow drift over the limit) don't stop the letter: list them in
+match the times, flow drift over 5%, a field blank with fibers on it) don't stop
+the letter: list them in
 `review-notes.md` for the reviewer.
 
 ## 5. Write the draft report (Word)
 
-Use the `anthropic-skills:docx` skill to build `<site address> PCM Final
-Clearance DRAFT.docx` in the report folder, following the firm's layout:
+Save the script's output as `calc.json` in the report folder, write
+`report.json` (the words, below), then run:
+
+```
+node .claude/skills/final-clearance/build-report.mjs "<report folder>"
+```
+
+It builds `<site address> PCM Final Clearance DRAFT.docx` in the firm's layout
+and refuses when `calc.json` doesn't pass. It needs the `docx` package once in
+`~/Documents/OneField-reports/.tools` (`npm install docx@9.5.1` there). Table I
+and the sample counts come from `calc.json`; in the words, write `{SAMPLES}` and
+`{BLANKS}` where the counts go ("A total of {SAMPLES} air samples and {BLANKS}
+field blanks ...") and the script fills them in as "three (3)".
+
+`report.json` holds: `title`, `siteAddress`, `firm` {name, contact}, `reviewer`
+{name, titles[]}, `letter` {date, to[] (contact block lines), re, greeting,
+paragraphs[] (visit, visual, scope lead-in), sampling[] (sampling, state
+sentences, result)}, `scope` [{location, material}], and optionally
+`fieldPaperworkImages` [paths to page images for Appendix A]. The layout:
 
 1. **Letter** (letterhead from the profile): the date; the client contact block;
    "Re:" line; greeting; the visit paragraph (date, firm, the IH, the area and
@@ -99,14 +121,15 @@ Clearance DRAFT.docx` in the report folder, following the firm's layout:
    **left unsigned**.
 2. **Table I: PCM Air Sampling Results**: site address and date; columns Sample
    Number | Type ("Final/Inside" for FC, "Field Blank" for FB) | Location |
-   Results (f/cc): the script's `result` for FC rows; for blanks print the count
-   as the firm does ("0 FIBERS/100 FIELDS", from `fibersPerField`).
+   Results (f/cc): the script's `result` for every row ("<0.01", and "NFO" for a
+   blank with no fibers).
 3. **Appendix A: Field paperwork**: the tech's daily log and data sheet as
    given (insert the pages if you have images; otherwise "attached separately").
 4. **Appendix B: Industrial hygienist certification**: the file named in the
    profile, or "attached separately".
 
 Header on every page: "DRAFT for reviewer: not signed, not for the client".
+The builder does all of this; only `report.json`'s words are yours.
 
 Wording rules:
 

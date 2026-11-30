@@ -1,6 +1,6 @@
 // Works out the numbers for a PCM final clearance report from a JSON file of
 // the day's data sheet, with the app's own tested calculations
-// (lib/calc/clearance-table.ts). Used by the final-clearance skill.
+// (lib/checks/final-clearance.ts). Used by the final-clearance skill.
 //   node scripts/clearance-calc.mjs path/to/sheet.json
 // Prints JSON: rows (minutes, litres, f/cc, result), passes, need/have, flags.
 // Never writes anything.
@@ -26,9 +26,9 @@ if (!file) {
   console.error("Usage: node scripts/clearance-calc.mjs sheet.json");
   process.exit(2);
 }
-const { clearanceTable } = await import(pathToFileURL(path.join(root, "lib/calc/clearance-table.ts")).href);
+const { finalClearance } = await import(pathToFileURL(path.join(root, "lib/checks/final-clearance.ts")).href);
 try {
-  console.log(JSON.stringify(clearanceTable(JSON.parse(readFileSync(file, "utf8"))), null, 2));
+  console.log(JSON.stringify(finalClearance(JSON.parse(readFileSync(file, "utf8"))), null, 2));
 } catch (e) {
   // A sheet the calculations refuse (a bad time, a flow of 0): say why, never guess.
   console.error(`Can't work this sheet out: ${e instanceof Error ? e.message : String(e)}`);
