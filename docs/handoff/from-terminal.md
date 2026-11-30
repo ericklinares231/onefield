@@ -15,6 +15,30 @@ Entry format:
 
 ---
 
+## 2026-11-29: IH field changes step 1 (pre-work checklist additions)
+- Built: every new pre-work inspection starts with the crew (licensed yes/no,
+  "no" flagged; number of workers 1-200, typed). One tap per setup box: decon unit,
+  signage, windows/vents/ducts/light fixtures/sprinkler heads sealed, negative air
+  machines, exhaust; these replace the two combined boxes. Old inspections keep
+  their old bullets. Drafts left on a phone before the change keep their answers and
+  restart at the crew screen.
+- Commits / migrations: 490b4bc, e5c1f2c; migration 20261129000020_pre_work_checklist
+  applied live.
+- Review routine: 358 unit tests pass/1 skip; lint and types OK;
+  tests/db/pre_work_checklist.sql and the updated tests/db/morning_setup.sql passed
+  in rolled-back trials before and after applying; the 2 saved inspections unchanged;
+  Security Advisor and signed-out check after applying. /security-review: no findings.
+  /code-review: 5 fixed (old drafts crashed the crew screen or saved "not licensed"
+  by default; duplicate message; file size). NOT run: screenshots, slow-4G, browser
+  check (owner's real visit is open): planned on the Test-firm job.
+- Live?: merged to main and pushed.
+- Left / next: step 2 (a failing manometer blocks work authorization; "Fix the
+  pressure" re-check; "no manometer" also blocks; no reading asked without
+  containment), step 3 (reviewer visits). Drawn signature moved to reviewer sign-off.
+- Questions: none.
+
+---
+
 ## 2026-11-29: Cap on new workers (closes the step 4 security finding)
 - Built: a tech can add at most 10 new workers on one job in any 24 hours; at the
   limit every typed worker is refused the same way (matches included), so a guessed

@@ -63,9 +63,9 @@ select public.save_pre_work_inspection(
     "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
     "briefing_id":"00000000-0000-0000-0000-0000000b0001","at":"2026-10-03T13:30:00Z","entered_later":false,
     "later_reason":null,"manometer_reading":"-0.022","no_manometer":false,"work_authorized":true,
-    "not_authorized_reason":null}'::jsonb,
+    "not_authorized_reason":null,"crew_licensed":true,"worker_count":4}'::jsonb,
   '[{"item":"containment_built","result":"ok","note":null,"label_shown":"Containment built"},
-    {"item":"negative_air","result":"ok","note":null,"label_shown":"Negative air installed"}]'::jsonb
+    {"item":"negative_air_machines","result":"ok","note":null,"label_shown":"Negative air machines installed"}]'::jsonb
 );
 
 do $$
@@ -83,7 +83,7 @@ begin
       "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
       "briefing_id":"00000000-0000-0000-0000-0000000b0001","at":"2026-10-03T13:30:00Z","entered_later":false,
       "later_reason":null,"manometer_reading":"-0.022","no_manometer":false,"work_authorized":true,
-      "not_authorized_reason":null}'::jsonb,
+      "not_authorized_reason":null,"crew_licensed":true,"worker_count":4}'::jsonb,
     '[{"item":"containment_built","result":"ok","note":null,"label_shown":"Containment built"}]'::jsonb
   );
   if (select count(*) from public.pre_work_inspections) <> 1 or (select count(*) from public.pre_work_inspection_items) <> 2 then
@@ -127,27 +127,27 @@ begin
   -- The manometer: both a reading and "no manometer" is refused...
   begin
     insert into public.pre_work_inspections (firm_id, job_id, visit_id, briefing_id, at, manometer_reading,
-      no_manometer, work_authorized) values
+      no_manometer, work_authorized, crew_licensed, worker_count) values
       ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       '00000000-0000-0000-0000-0000000b0002', now(), -0.022, true, true);
+       '00000000-0000-0000-0000-0000000b0002', now(), -0.022, true, true, true, 4);
     raise exception 'FAIL 1g: a reading and "no manometer" were both saved';
   exception when check_violation then
     null;
   end;
   -- ...and so is neither.
   begin
-    insert into public.pre_work_inspections (firm_id, job_id, visit_id, briefing_id, at, no_manometer, work_authorized) values
+    insert into public.pre_work_inspections (firm_id, job_id, visit_id, briefing_id, at, no_manometer, work_authorized, crew_licensed, worker_count) values
       ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       '00000000-0000-0000-0000-0000000b0002', now(), false, true);
+       '00000000-0000-0000-0000-0000000b0002', now(), false, true, true, 4);
     raise exception 'FAIL 1h: an inspection was saved with no manometer answer';
   exception when check_violation then
     null;
   end;
   -- Not authorizing work needs a reason.
   begin
-    insert into public.pre_work_inspections (firm_id, job_id, visit_id, briefing_id, at, no_manometer, work_authorized) values
+    insert into public.pre_work_inspections (firm_id, job_id, visit_id, briefing_id, at, no_manometer, work_authorized, crew_licensed, worker_count) values
       ('00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       '00000000-0000-0000-0000-0000000b0002', now(), true, false);
+       '00000000-0000-0000-0000-0000000b0002', now(), true, false, true, 4);
     raise exception 'FAIL 1i: work was not authorized and no reason was given';
   exception when check_violation then
     null;
@@ -159,7 +159,7 @@ begin
         "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
         "briefing_id":"00000000-0000-0000-0000-0000000b0002","at":"2026-10-03T13:30:00Z","entered_later":false,
         "later_reason":null,"manometer_reading":null,"no_manometer":true,"work_authorized":true,
-        "not_authorized_reason":null}'::jsonb,
+        "not_authorized_reason":null,"crew_licensed":true,"worker_count":4}'::jsonb,
       '[{"item":"tools_staged","result":"problem","note":null,"label_shown":"Tools staged"}]'::jsonb
     );
     raise exception 'FAIL 1j: a problem item was saved without a note';
@@ -250,7 +250,7 @@ begin
         "job_id":"00000000-0000-0000-0000-0000000010b1","visit_id":"00000000-0000-0000-0000-00000000a151",
         "briefing_id":"00000000-0000-0000-0000-0000000b0002","at":"2026-10-03T13:30:00Z","entered_later":false,
         "later_reason":null,"manometer_reading":null,"no_manometer":true,"work_authorized":true,
-        "not_authorized_reason":null}'::jsonb,
+        "not_authorized_reason":null,"crew_licensed":true,"worker_count":4}'::jsonb,
       '[]'::jsonb
     );
     raise exception 'FAIL 5: an inspection was added to a closed visit';
