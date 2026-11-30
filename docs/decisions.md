@@ -244,9 +244,11 @@ deleting it when a decision changes.
   valid; new BZ/EX must name one). Why: owner's answers, 2026-11-29; CLAUDE.md
   Security; /code-review.
 - **2026-11-29: At most 10 new workers per tech per job in any 24 hours.** Picking
-  or re-finding a worker already on the job never counts and is never blocked; each
-  tech has their own count; the 11th is refused in plain words and logged as a
-  failed save. Enforced by the database (migration 20261129000019). Fixed for every
+  a worker from the job's list never counts and is never blocked; at the limit any
+  typed worker is refused, even one that would match (otherwise the answer would
+  confirm a guess); each tech has their own count; the refusal is in plain words
+  and logged as a failed save. A worker saved for a sample whose own save then fails
+  still counts (the two are separate saves; accepted for now). Enforced by the database (migration 20261129000019). Fixed for every
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).

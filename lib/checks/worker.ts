@@ -64,7 +64,7 @@ export const NEW_WORKER_LIMIT = 10;
 /** What the tech sees when the database refuses a new worker over the limit (code OF001). */
 export function newWorkerLimitProblem(code: unknown): string | null {
   return code === "OF001"
-    ? `You've added ${NEW_WORKER_LIMIT} new workers on this job today, the most allowed. Pick the worker from the list, or ask your office.`
+    ? `You've added ${NEW_WORKER_LIMIT} new workers on this job in the last 24 hours, the most allowed. Pick the worker from the list, or ask your office.`
     : null;
 }
 

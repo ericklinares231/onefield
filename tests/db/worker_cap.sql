@@ -1,6 +1,7 @@
 -- New worker cap test: a tech adds at most 10 new workers on one job in any
--- 24 hours; the 11th is refused (code OF001); picking or re-finding an existing
--- worker still works at the limit; another tech has their own count; workers
+-- 24 hours; the 11th is refused (code OF001); at the limit a typed worker that
+-- would match is refused the same way (no guessing); picking an existing
+-- worker from the list still works; another tech has their own count; workers
 -- added more than 24 hours ago don't count.
 --
 -- Runs inside a transaction and rolls back, leaving nothing behind.
@@ -60,13 +61,17 @@ begin
     raise exception 'FAIL 1c: an 11th new worker was inserted directly';
   exception when sqlstate 'OF001' then null;
   end;
-  -- 2. At the limit, the same name and last 4 again still find the existing worker.
-  got := public.add_job_worker(gen_random_uuid(), '00000000-0000-0000-0000-00000000a151', 'JE', lpad(to_hex(3), 64, '0'), 'v1:' || repeat('A', 24), 'v1:' || repeat('A', 24), 'k1');
-  if got <> (select id from public.job_workers where match_hash = lpad(to_hex(3), 64, '0')) then raise exception 'FAIL 2: an existing worker was not found at the limit'; end if;
+  -- 2. At the limit, a typed worker that would match gets the same refusal as
+  -- one that wouldn't, so a guess can't be checked.
+  begin
+    perform public.add_job_worker(gen_random_uuid(), '00000000-0000-0000-0000-00000000a151', 'JE', lpad(to_hex(3), 64, '0'), 'v1:' || repeat('A', 24), 'v1:' || repeat('A', 24), 'k1');
+    raise exception 'FAIL 2: at the limit, a matching typed worker was answered differently';
+  exception when sqlstate 'OF001' then null;
+  end;
   if (select count(*) from public.job_workers) <> 10 then raise exception 'FAIL 2b: a worker was added at the limit'; end if;
 end $$;
 
--- 3. At the limit, Tech One can still start a personal sample on an existing worker.
+-- 3. At the limit, Tech One can still pick an existing worker from the list for a personal sample.
 insert into public.air_samples (id, firm_id, job_id, visit_id, work_area, sample_code, sample_type, purpose, method, location,
                                 utc_offset_minutes, flow_pre_lpm, started_at, worker_id)
 select '00000000-0000-0000-0000-0000000005b1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1',

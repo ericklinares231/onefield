@@ -60,11 +60,19 @@ describe("new worker limit", () => {
   it("explains the limit in plain words when the database refuses a new worker", () => {
     expect(NEW_WORKER_LIMIT).toBe(10);
     expect(newWorkerLimitProblem("OF001")).toBe(
-      "You've added 10 new workers on this job today, the most allowed. Pick the worker from the list, or ask your office.",
+      "You've added 10 new workers on this job in the last 24 hours, the most allowed. Pick the worker from the list, or ask your office.",
     );
   });
   it("leaves every other database error to the usual retry message", () => {
     expect(newWorkerLimitProblem("23505")).toBeNull();
     expect(newWorkerLimitProblem(undefined)).toBeNull();
+  });
+});
+
+describe("new worker limit matches the database", () => {
+  it("uses the same number as migration 20261129000019", async () => {
+    const { readFileSync } = await import("node:fs");
+    const sql = readFileSync("supabase/migrations/20261129000019_worker_cap.sql", "utf8");
+    expect(sql).toContain(`select count(*) >= ${NEW_WORKER_LIMIT} from public.job_workers`);
   });
 });
