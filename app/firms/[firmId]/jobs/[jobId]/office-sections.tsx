@@ -15,9 +15,10 @@ export function PeopleSection(props: {
   const assignedIds = new Set(props.assigned.map((a) => a.userId));
   const available = props.members.filter((m) => m.active && !assignedIds.has(m.userId));
   // Techs and reviewers both do visits; the role shows who is who.
+  const byId = new Map(props.members.map((m) => [m.userId, m]));
   const roleOf = (userId: string) => {
-    const m = props.members.find((x) => x.userId === userId);
-    return m ? ROLE_LABEL[m.role] : null;
+    const m = byId.get(userId);
+    return m && m.active ? ROLE_LABEL[m.role] : "no longer in the firm";
   };
 
   return (
@@ -31,7 +32,7 @@ export function PeopleSection(props: {
             <li key={a.userId} className={styles.row}>
               <span className={styles.name}>
                 {a.name ?? a.email}
-                {roleOf(a.userId) && <span className={styles.muted}> · {roleOf(a.userId)}</span>}
+                <span className={styles.muted}> · {roleOf(a.userId)}</span>
               </span>
               <form action={props.unassignAction}>
                 <input type="hidden" name="userId" value={a.userId} />

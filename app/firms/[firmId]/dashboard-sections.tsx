@@ -1,5 +1,6 @@
 // The three parts of the firm dashboard: who is on site now, what needs
-// attention, and hours by person (techs and reviewers who do visits). Read-only; each line links to where to act.
+// attention, and hours by person (techs and reviewers who do visits).
+// Read-only; each line links to where to act. (Code names still say "tech".)
 import Link from "next/link";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";

@@ -29,7 +29,7 @@ export function DeleteJobSection({ materialCount, documentCount, techCount, visi
       <p className={styles.muted}>
         For a job entered by mistake or cancelled before any field work. This can&apos;t be undone: it also deletes{" "}
         {plural(materialCount, "material row")}, {plural(documentCount, "uploaded document")} and{" "}
-        {plural(techCount, "tech assignment")}.
+        {plural(techCount, "assignment")}.
       </p>
       <form action={action} className={styles.inline}>
         <label htmlFor="confirmDelete" className={styles.srOnly}>
