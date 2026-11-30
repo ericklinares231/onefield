@@ -67,6 +67,7 @@ added, moved or removed.
 | `lib/checks/job-setup.ts` | Job setup flags: missing NESHAP date, Virginia friable material without DOLI date, unconfirmed materials, no tech. |
 | `lib/checks/uuid.ts` | Checks an id in a web address is well formed. |
 | `lib/checks/tap-time.ts` | Checks the time a phone says something happened (refuses a clock that's wrong; a typed time can't be before check-in or in the future). |
+| `lib/calc/clearance-table.ts` | The numbers for a PCM final clearance report from a day's data sheet (minutes, litres, f/cc, pass/fail, the firm's sample minimum, flags), using the app's own calculations. Used by the final-clearance skill. |
 | `lib/checks/crew.ts` | The crew on a pre-work inspection: reading the number of workers (1-200) and how the crew reads on the summary. |
 | `lib/checks/work-status.ts` | Whether work is authorized in a work area: a failing or missing manometer stops work (with containment) until a re-check passes; the words for the visit screen. |
 | `lib/checks/pressure.ts` | Manometer pass/fail (-0.020 in. w.c. or more negative passes) and reading a typed value without ever adding a minus sign. |
@@ -190,3 +191,10 @@ added, moved or removed.
 - **Known Security Advisor note:** `claim_my_invitations` is a "security definer"
   function callable by signed-in users on purpose; it only ever uses the caller's own
   verified email.
+
+## Skills and scripts for Claude
+
+| Where | What it does |
+|---|---|
+| `.claude/skills/final-clearance/` | Drafts a firm's PCM final clearance report (Word) from one visit's field paperwork, for the reviewer to check and sign. Firm details and reports live in `~/Documents/OneField-reports/`, never in this repository (`firm-profile.example.md` shows what to fill in). |
+| `scripts/clearance-calc.mjs` | Runs `lib/calc/clearance-table.ts` on a data sheet saved as JSON and prints the numbers; the skill's only source of numbers. |

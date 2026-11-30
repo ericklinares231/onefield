@@ -118,6 +118,14 @@ deleting it when a decision changes.
   one or the other. Pass/fail (-0.020 in. w.c. or more negative) is calculated and
   never stored. A positive reading is never given a minus sign by the app: the tech is
   asked "did you mean negative?" and must tick that it really is positive.
+- **2026-11-29: Final clearance reports as a Claude skill first.** Before the app
+  builds reports, a skill (`.claude/skills/final-clearance`) drafts the firm's PCM
+  final clearance in its Word layout from the field paperwork, so the IH and reviewer
+  can judge the report early. Its numbers come only from the app's tested
+  calculations (`scripts/clearance-calc.mjs`); the tech's rows are confirmed before
+  anything is worked out; any stop flag means no letter; the draft is unsigned and
+  marked "not for the client". Firm wording and reports stay outside the repository.
+  Why: owner's request, to test the report with the IH before building it in the app.
 - **2026-11-29: Reviewers do field visits too (IH field changes step 3).** Anyone in
   the firm assigned to a job (tech, reviewer or admin) can check in and do the whole
   visit under the same rules; nobody unassigned can. Screens say "Assigned people"
