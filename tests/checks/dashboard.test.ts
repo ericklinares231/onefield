@@ -51,7 +51,7 @@ describe("needsAttention", () => {
           address: "12 Sample Ct",
           flags: [
             { code: "neshap-missing", level: "warning", message: "NESHAP notification date is missing." },
-            { code: "no-tech", level: "warning", message: "No tech assigned yet." },
+            { code: "no-tech", level: "warning", message: "No one is assigned to do the visits yet." },
           ],
         },
         { id: "j3", address: "1 Quiet Rd", flags: [{ code: "no-materials", level: "info", message: "No materials yet." }] },
@@ -63,7 +63,7 @@ describe("needsAttention", () => {
   it("most urgent first: forgotten check-out, missing details, failed saves, then setup", () => {
     const items = run(
       [visit({ id: "a", checkedOutAt: "2026-11-28T12:00:00Z" }), visit({ id: "b", checkedInAt: "2026-11-27T20:00:00Z" })],
-      { failedSaves: 2, jobs: [{ id: "j9", address: "X", flags: [{ code: "no-tech", level: "warning", message: "No tech assigned yet." }] }] },
+      { failedSaves: 2, jobs: [{ id: "j9", address: "X", flags: [{ code: "no-tech", level: "warning", message: "No one is assigned to do the visits yet." }] }] },
     );
     expect(items.map((i) => i.key)).toEqual(["open-b", "details-a", "saves", "setup-j9"]);
   });

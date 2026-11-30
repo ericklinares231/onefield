@@ -29,17 +29,17 @@ import { VisitsSection } from "./visits-section";
 import { MaterialsSection } from "./materials-section";
 import { DeleteJobSection } from "./delete-job-section";
 import { NoticesForm } from "./notices-form";
-import { StatusControl, TechsSection } from "./office-sections";
+import { PeopleSection, StatusControl } from "./office-sections";
 import { Flag } from "@/components/flag";
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
-  created: { text: "Job created. Assign a tech and add the material list.", ok: true },
+  created: { text: "Job created. Assign who does the visits and add the material list.", ok: true },
   "created-from-document": {
     text: "Job created from the document. Give each row a work area, then confirm it against its page.",
     ok: true,
   },
   "created-quick": {
-    text: "Job created from your line. The material rows wait for a reviewer to confirm them; assign a tech below if you haven't.",
+    text: "Job created from your line. The material rows wait for a reviewer to confirm them; assign who does the visits below if you haven't.",
     ok: true,
   },
   "work-area-saved": { text: "Work area saved.", ok: true },
@@ -146,7 +146,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
       )}
 
       {isOffice && team && (
-        <TechsSection
+        <PeopleSection
           assigned={assigned}
           members={team.members}
           assignAction={bind(assignTech)}
