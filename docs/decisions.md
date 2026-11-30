@@ -240,7 +240,9 @@ deleting it when a decision changes.
   worker is dropped after 24 hours. The firm sets the deletion schedule (months
   after a job is completed; none set = nothing deleted); a daily job deletes due
   identities and keeps the samples. Each worker with a personal sample needs the
-  firm's excursion minimum. Why: owner's answers, 2026-11-29; CLAUDE.md Security.
+  firm's excursion minimum. Samples saved before this change keep no worker (still
+  valid; new BZ/EX must name one). Why: owner's answers, 2026-11-29; CLAUDE.md
+  Security; /code-review.
 - **2026-11-29: Sampling minimums (air samples step 3).** The tech taps each work
   area's work today (Prep work / Abatement / Final clearance, one or more; "Same as
   last visit" the next day); the phone's date can't tell these apart. Minimums count

@@ -25,7 +25,7 @@ export async function listJobWorkers(firmId: string, jobId: string): Promise<Job
   return data.map((r) => ({ id: r.id as string, number: r.number as number, initials: r.initials as string, identityDeletedAt: r.identity_deleted_at as string | null }));
 }
 
-export type WorkerIdentity = { workerId: string; name: string; last4: string };
+export type WorkerIdentity = { workerId: string; name: string; last4: string } | { workerId: string; unreadable: true };
 
 /**
  * Names and SSN last 4 of these workers, for a reviewer or admin (the caller
@@ -44,11 +44,15 @@ export async function revealWorkerIdentities(firmId: string, workerIds: string[]
     .eq("firm_id", firmId)
     .in("worker_id", ids);
   if (error) throw new Error(`Could not load the worker details: ${error.message}`);
-  return data.map((r) => ({
-    workerId: r.worker_id as string,
-    name: decryptField(r.name_enc as string, r.worker_id as string, "name"),
-    last4: decryptField(r.last4_enc as string, r.worker_id as string, "last4"),
-  }));
+  // One unreadable identity never hides the others.
+  return data.map((r) => {
+    const workerId = r.worker_id as string;
+    try {
+      return { workerId, name: decryptField(r.name_enc as string, workerId, "name"), last4: decryptField(r.last4_enc as string, workerId, "last4") };
+    } catch {
+      return { workerId, unreadable: true as const };
+    }
+  });
 }
 
 type Person = { email: string; full_name: string | null } | null;

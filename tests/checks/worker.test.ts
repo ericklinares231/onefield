@@ -26,6 +26,10 @@ describe("worker name", () => {
     expect(readWorkerName("José Núñez").ok).toBe(true);
   });
 
+  it("an iPhone's curly apostrophe is read as a plain one", () => {
+    expect(readWorkerName("D’Angelo O’Neil")).toEqual({ ok: true, name: "D'Angelo O'Neil" });
+  });
+
   it("one word, digits (an SSN in the name box), symbols or blank: refused", () => {
     for (const bad of ["Jordan", "Jordan 0427", "Jordan <script>", "", "   "]) expect(readWorkerName(bad).ok, bad).toBe(false);
   });
@@ -34,6 +38,10 @@ describe("worker name", () => {
     expect(initialsOf("Juan de la Cruz")).toEqual({ ok: true, initials: "JC" });
     expect(initialsOf("Ann-Marie O'Neil")).toEqual({ ok: true, initials: "AO" });
     expect(initialsOf("José Núñez")).toEqual({ ok: true, initials: "JN" });
+    expect(initialsOf("John Smith Jr.")).toEqual({ ok: true, initials: "JS" });
+    expect(initialsOf("Robert Lee III")).toEqual({ ok: true, initials: "RL" });
+    expect(initialsOf("Łukasz Nowak")).toEqual({ ok: true, initials: "LN" });
+    expect(initialsOf("Øystein Ødegård")).toEqual({ ok: true, initials: "OO" });
     expect(normalizeWorkerName("  JOSÉ   Núñez ")).toBe("jose nunez");
     expect(workerLabel({ initials: "JC", number: 2 })).toBe("J.C. (worker 2)");
   });

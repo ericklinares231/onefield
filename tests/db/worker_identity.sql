@@ -101,6 +101,21 @@ begin
   end;
 end $$;
 
+-- 3d. A BZ sample saved before this change (no worker) stays valid and can still be stopped.
+reset role;
+set local session_replication_role = replica;
+insert into public.air_samples (id, firm_id, job_id, visit_id, work_area, sample_code, sample_type, purpose, method, location,
+                                utc_offset_minutes, flow_pre_lpm, started_at, start_saved_at, created_by) values
+  ('00000000-0000-0000-0000-0000000005b4', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
+   'Basement bedroom', '100326-04', 'BZ', 'personal', 'PCM', 'Older sample', -240, 2.5, now() - interval '2 hours', now(), '00000000-0000-0000-0000-0000000000a2');
+set local session_replication_role = origin;
+set local role authenticated;
+update public.air_samples set stopped_at = now() - interval '30 minutes', flow_post_lpm = 2.5 where id = '00000000-0000-0000-0000-0000000005b4';
+do $$
+begin
+  if (select stopped_at from public.air_samples where id = '00000000-0000-0000-0000-0000000005b4') is null then raise exception 'FAIL 3d: an older BZ sample could not be stopped'; end if;
+end $$;
+
 -- 4. Tech Two (same firm, not assigned) sees no workers and can't add one to Tech One's visit.
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
 do $$

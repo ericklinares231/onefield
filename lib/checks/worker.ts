@@ -16,7 +16,8 @@ export function readLast4(typed: unknown): { ok: true; last4: string } | { ok: f
 
 /** The worker's full name as typed (letters, spaces, hyphens, apostrophes, periods). */
 export function readWorkerName(typed: unknown): { ok: true; name: string } | { ok: false; problem: string } {
-  const t = typeof typed === "string" ? typed.trim().replace(/\s+/g, " ") : "";
+  // iPhones type curly apostrophes (’): read them as '.
+  const t = typeof typed === "string" ? typed.trim().replace(/\s+/g, " ").replace(/[’‘]/g, "'") : "";
   if (!t) return { ok: false, problem: "Enter the worker's full name." };
   if ([...t].length > MAX_NAME) return { ok: false, problem: `Keep the name under ${MAX_NAME} characters.` };
   if (/\d/.test(t)) return { ok: false, problem: "A name has no numbers. Type the SSN digits in their own box." };
@@ -25,9 +26,14 @@ export function readWorkerName(typed: unknown): { ok: true; name: string } | { o
   return { ok: true, name: t };
 }
 
+// Latin letters that don't lose their accent by decomposing.
+const LETTERS: Record<string, string> = { ł: "l", đ: "d", ø: "o", æ: "ae", œ: "oe", ß: "ss", þ: "th", ð: "d", ı: "i" };
+
 /** For matching the same worker: lower case, no accents, no punctuation, single spaces. */
 export function normalizeWorkerName(name: string): string {
   return name
+    .toLowerCase()
+    .replace(/[łđøæœßþðı]/g, (c) => LETTERS[c])
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
     .toLowerCase()
@@ -37,9 +43,12 @@ export function normalizeWorkerName(name: string): string {
     .trim();
 }
 
-/** "Juan de la Cruz" → "JC"; "Ann-Marie O'Neil" → "AO". First and last word, A-Z only. */
+const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "v"]);
+
+/** "Juan de la Cruz" → "JC"; "Ann-Marie O'Neil" → "AO"; "John Smith Jr." → "JS". First and last word, A-Z only. */
 export function initialsOf(name: string): { ok: true; initials: string } | { ok: false; problem: string } {
-  const words = normalizeWorkerName(name).split(" ").filter(Boolean);
+  const all = normalizeWorkerName(name).split(" ").filter(Boolean);
+  const words = all.length > 2 && SUFFIXES.has(all[all.length - 1]) ? all.slice(0, -1) : all;
   if (words.length < 2) return { ok: false, problem: "Enter first and last name in Latin letters." };
   return { ok: true, initials: (words[0][0] + words[words.length - 1][0]).toUpperCase() };
 }

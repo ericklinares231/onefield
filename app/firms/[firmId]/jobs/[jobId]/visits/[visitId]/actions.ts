@@ -7,7 +7,10 @@ import { requireUser } from "@/lib/db/session";
 import { getVisit } from "@/lib/db/visits";
 import { listJobWorkers, revealWorkerIdentities } from "@/lib/db/workers";
 
-export type RevealedWorker = { label: string; name: string; last4: string } | { label: string; deleted: true };
+export type RevealedWorker =
+  | { label: string; name: string; last4: string }
+  /** Why there's nothing to show, in plain words for the reviewer. */
+  | { label: string; note: string };
 
 /**
  * The names and SSN last 4 of the workers on this visit's samples, for the
@@ -26,8 +29,12 @@ export async function revealVisitWorkers(firmId: string, jobId: string, visitId:
     return {
       ok: true,
       workers: onVisit.map((w) => {
+        const label = workerLabel(w);
+        if (w.identityDeletedAt) return { label, note: "identity deleted on the firm's schedule" };
         const id = found.find((f) => f.workerId === w.id);
-        return id ? { label: workerLabel(w), name: id.name, last4: id.last4 } : { label: workerLabel(w), deleted: true as const };
+        if (!id) return { label, note: "no name and SSN last 4 on record. Ask the tech who took the sample." };
+        if ("unreadable" in id) return { label, note: "the stored details can't be read (damaged, or saved with another key). Tell your admin." };
+        return { label, name: id.name, last4: id.last4 };
       }),
     };
   } catch (e) {

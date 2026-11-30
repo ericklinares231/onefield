@@ -43,7 +43,9 @@ export async function startSample(supabase: Supabase, firmId: string, userId: st
   if (!type) return fail("That sample type isn't on your firm's list. Reload the page.", "unknown type");
   const blank = type.purpose === "blank";
   const needsWorker = type.purpose === "personal" || type.purpose === "excursion";
-  if (!needsWorker && r.worker !== null) return fail("Only personal and excursion samples name a worker. Reload the page.", "worker on other sample");
+  // An older app sends no worker at all: the same as none.
+  const pick = r.worker ?? null;
+  if (!needsWorker && pick !== null) return fail("Only personal and excursion samples name a worker. Reload the page.", "worker on other sample");
 
   let flowPre: number | null = null;
   let startedAt: string | null = null;
@@ -66,7 +68,7 @@ export async function startSample(supabase: Supabase, firmId: string, userId: st
 
   let workerId: string | null = null;
   if (needsWorker) {
-    const worker = await saveWorkerPick(supabase, visit, r.worker);
+    const worker = await saveWorkerPick(supabase, visit, pick);
     if ("ok" in worker) return worker;
     workerId = worker.workerId;
   }

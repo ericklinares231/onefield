@@ -10,18 +10,19 @@ import { useEffect, useState } from "react";
 import { BottomBar, FieldPage } from "@/components/field-page";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
-import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { METHODS, type Method, readFlow, readSquareFeet } from "@/lib/checks/samples";
 import { checkShortText } from "@/lib/checks/short-text";
 import { readLast4, readWorkerName, workerLabel } from "@/lib/checks/worker";
 import type { WorkerPick } from "@/lib/db/field-save-types";
 import type { JobWorker } from "@/lib/db/workers";
+import { PumpStep } from "./pump-step";
+import { StartSummary } from "./start-summary";
 import { WorkerStep } from "./worker-step";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import type { SampleType } from "@/lib/db/samples";
-import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 
 type Screen = "type" | "worker" | "where" | "size" | "pump" | "start";
@@ -139,6 +140,11 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
 
   async function start() {
     setProblem(null);
+    // A typed worker dropped from the phone after a day: back to the worker step.
+    if (needsWorker && !d.worker) {
+      set({ screen: "worker" });
+      return setProblem("Pick the worker again, or add them as a new worker.");
+    }
     const enteredLater = enteredLaterFrom(d.later, "Enter the time the pump started.", "Say why the start time is entered later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
     // The tap is the start time: kept, so a retry after a failed save doesn't move it.
@@ -176,7 +182,10 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   const failed = save.state.status === "failed";
   const typeWorker = (p: Partial<{ name: string; last4: string }>) => {
     const w = d.worker?.kind === "new" ? d.worker : { kind: "new" as const, workerId: crypto.randomUUID(), name: "", last4: "" };
-    set({ worker: { ...w, ...p }, workerTypedAt: d.workerTypedAt ?? new Date().toISOString() });
+    // A changed name or last 4 is a different worker: a new id, so a worker
+    // saved by an earlier failed try is never reused for other details.
+    const changed = (p.name !== undefined && p.name !== w.name) || (p.last4 !== undefined && p.last4 !== w.last4);
+    set({ worker: { ...w, ...p, ...(changed ? { workerId: crypto.randomUUID() } : {}) }, workerTypedAt: d.workerTypedAt ?? new Date().toISOString() });
   };
   const picked = d.worker?.kind === "existing" ? workers.find((w) => w.id === d.worker?.workerId) : undefined;
   const labels: Record<Screen, string> = { type: "Type", worker: "Worker", where: "Where", size: "Containment size", pump: "Pump", start: blank ? "Save" : "Start pump" };
@@ -243,56 +252,20 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
       )}
 
       {current === "pump" && (
-        <section className={`${styles.card} ${styles.stack}`}>
-          <label htmlFor="flow" className={styles.label}>
-            Pump flow (LPM)
-          </label>
-          <input id="flow" value={d.flow} onChange={(e) => set({ flow: e.target.value })} inputMode="decimal" placeholder="e.g. 12.0" className={styles.input} />
-          {d.calibratedAt ? (
-            <Flag kind="ok">
-              Calibrated at <LocalTime iso={d.calibratedAt} />.
-            </Flag>
-          ) : (
-            <button type="button" onClick={() => set({ calibratedAt: new Date().toISOString() })} className={styles.secondary}>
-              Calibrated now
-            </button>
-          )}
-        </section>
+        <PumpStep flow={d.flow} calibratedAt={d.calibratedAt} onFlow={(v) => set({ flow: v })} onCalibrated={(at) => set({ calibratedAt: at })} />
       )}
 
       {current === "start" && (
-        <section className={`${styles.card} ${styles.stack}`}>
-          <p style={{ margin: 0 }}>
-            <strong>{type?.code}</strong> · {type?.label} · {d.method}
-            <br />
-            {needsWorker && (
-              <>
-                {picked ? workerLabel(picked) : "New worker"}
-                <br />
-              </>
-            )}
-            {d.workArea} · {d.location}
-            {!blank && (
-              <>
-                <br />
-                {d.flow} LPM
-              </>
-            )}
-          </p>
-          {!blank && !d.calibratedAt && <Flag kind="review">No pump calibration recorded. The reviewer will see this.</Flag>}
-          {!blank && (
-            <EnteredLaterFields
-              id="start"
-              value={d.later}
-              onChange={(v) => set({ later: v })}
-              disabled={busy || failed}
-              checkboxLabel="The pump started earlier"
-              timeLabel="Time the pump started"
-              reasonPlaceholder="e.g. No signal in the basement"
-            />
-          )}
-          <p className={styles.muted}>The sample ID is given when it&apos;s saved.</p>
-        </section>
+        <StartSummary
+          typeLine={`${type?.code ?? ""} · ${type?.label ?? ""} · ${d.method ?? ""}`}
+          workerLine={needsWorker ? (picked ? workerLabel(picked) : "New worker") : null}
+          place={`${d.workArea} · ${d.location}`}
+          flow={blank ? null : d.flow}
+          calibrated={d.calibratedAt !== null}
+          later={d.later}
+          onLater={(v) => set({ later: v })}
+          disabled={busy || failed}
+        />
       )}
 
       {problem && <Flag kind="fix">{problem}</Flag>}

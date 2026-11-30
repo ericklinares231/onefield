@@ -251,9 +251,29 @@ create trigger worker_identity_views_stamp
 alter table public.air_samples add column worker_id uuid;
 alter table public.air_samples
   add constraint air_samples_worker_fkey foreign key (worker_id, job_id) references public.job_workers (id, job_id) on delete restrict;
--- Personal and excursion samples name a worker; no other sample does.
+-- Only personal and excursion samples name a worker (every row) ...
 alter table public.air_samples
-  add constraint air_samples_worker_check check ((purpose in ('personal', 'excursion')) = (worker_id is not null));
+  add constraint air_samples_worker_check check (worker_id is null or purpose in ('personal', 'excursion'));
+
+-- ... and every new one must (samples saved before this change keep no worker,
+-- and can still be stopped). Runs after the purpose is filled in from the
+-- firm's list (triggers run in name order).
+create function private.require_sample_worker()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.purpose in ('personal', 'excursion') and new.worker_id is null then
+    raise exception 'A personal or excursion sample names its worker' using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger air_samples_z_require_worker
+  before insert on public.air_samples
+  for each row execute function private.require_sample_worker();
 create index air_samples_worker_idx on public.air_samples (worker_id);
 
 -- DELETION SCHEDULE -------------------------------------------------------------

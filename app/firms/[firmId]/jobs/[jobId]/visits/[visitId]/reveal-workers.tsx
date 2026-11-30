@@ -36,7 +36,7 @@ export function RevealWorkers(props: { firmId: string; jobId: string; visitId: s
           <ul className={styles.list}>
             {workers.map((w) => (
               <li key={w.label}>
-                <strong>{w.label}</strong>: {"deleted" in w ? "identity deleted on the firm's schedule" : `${w.name}, SSN last 4 ${w.last4}`}
+                <strong>{w.label}</strong>: {"note" in w ? w.note : `${w.name}, SSN last 4 ${w.last4}`}
               </li>
             ))}
           </ul>
