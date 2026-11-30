@@ -38,6 +38,8 @@ export type FieldSaveRequest =
       enteredLater: EnteredLater | null;
       /** The reading exactly as typed, or "no manometer on site". */
       manometer: { typed: string } | { none: true };
+      /** Crew licensed (yes/no) and the number of workers as typed. */
+      crew: { licensed: boolean; workers: string };
       items: TappedItem[];
       workAuthorized: boolean;
       notAuthorizedReason: string | null;

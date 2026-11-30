@@ -1,5 +1,6 @@
 // A saved pre-work inspection, read-only: bullets from tapped items only, the
 // manometer result (calculated), and whether work was authorized.
+import { crewText } from "@/lib/checks/crew";
 import { checkPressure, formatReading } from "@/lib/checks/pressure";
 import { inspectionBullets, itemsFor } from "@/lib/checklists/pre-work";
 import type { BriefingRecord, InspectionRecord } from "@/lib/db/morning-setup";
@@ -11,9 +12,11 @@ export function InspectionSummary({ inspection, briefing }: { inspection: Inspec
   const bullets = inspectionBullets(inspection.items, briefing.answers, briefing.workArea);
   const pressure = checkPressure(inspection.manometer);
   const shown = itemsFor(briefing.answers).length;
+  const crew = crewText(inspection.crew);
   return (
     <div className={styles.stack}>
       <strong>Pre-work inspection · {briefing.workArea}</strong>
+      {crew && (inspection.crew?.licensed ? <span>{crew}</span> : <Flag kind="review">{crew} Flagged for the reviewer.</Flag>)}
       {bullets.length === 0 ? (
         <p className={styles.muted}>No checklist items were tapped, so the report lists no findings.</p>
       ) : (

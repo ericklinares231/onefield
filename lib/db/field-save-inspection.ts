@@ -3,6 +3,7 @@ import "server-only";
 // (a reading as typed, or "no manometer on site"), all or nothing. Called
 // only by saveFieldEntry (field-save.ts).
 
+import { readWorkerCount } from "@/lib/checks/crew";
 import { readTypedManometer } from "@/lib/checks/pressure";
 import { isUuid } from "@/lib/checks/uuid";
 import { ITEM_LABEL, itemsFor, type TappedItem } from "@/lib/checklists/pre-work";
@@ -71,6 +72,12 @@ export async function saveInspection(
     return fail("Enter the manometer reading, or tap \"No manometer on site\".", "no manometer answer");
   }
 
+  if (!r.crew || typeof r.crew !== "object" || typeof r.crew.licensed !== "boolean") {
+    return fail("Answer whether the crew is licensed.", "no crew licensed");
+  }
+  const workers = readWorkerCount(r.crew.workers);
+  if (!workers.ok) return fail(workers.problem, "worker count");
+
   const items = cleanItems(r.items, itemsFor(setup.briefing.answers));
   if (typeof items === "string") return fail(items, "checklist");
 
@@ -92,6 +99,8 @@ export async function saveInspection(
       no_manometer: reading === null,
       work_authorized: r.workAuthorized,
       not_authorized_reason: notAuthorizedReason,
+      crew_licensed: r.crew.licensed,
+      worker_count: workers.workers,
     },
     p_items: items,
   });

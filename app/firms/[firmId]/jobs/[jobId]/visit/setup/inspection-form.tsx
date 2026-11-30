@@ -1,6 +1,7 @@
 "use client";
 // Step 3 of 3: the pre-work inspection for one work area, a few short screens:
-// the checklist (up to 5 items a screen; only tapped items go in the report),
+// the crew (licensed? how many workers?), the checklist (up to 5 items a
+// screen; only tapped items go in the report),
 // the manometer reading or "No manometer on site", then authorize work to
 // start (or say why not yet). Kept on the phone until the server confirms.
 
@@ -11,17 +12,21 @@ import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import type { BriefingAnswers } from "@/lib/checks/briefing";
-import { checkPressure, formatReading, readTypedManometer } from "@/lib/checks/pressure";
+import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
 import { ITEM_LABEL, type ItemResult, itemsFor, type PreWorkItem } from "@/lib/checklists/pre-work";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { CrewScreen, crewProblem } from "./crew-screen";
+import { InspectionReviewCard } from "./inspection-review-card";
 import { ManometerScreen } from "./manometer-screen";
 
 type ItemState = { result: ItemResult | null; note: string };
 type Saved = {
   inspectionId: string;
+  crewLicensed: boolean | null;
+  workers: string;
   items: Record<string, ItemState>;
   typed: string;
   noManometer: boolean;
@@ -40,6 +45,8 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   const save = useFieldSave(firmId);
   const stored = useDraft<Saved>(`${visitId}:${workArea.toLowerCase()}:inspection`, () => ({
     inspectionId: crypto.randomUUID(),
+    crewLicensed: null,
+    workers: "",
     items: {},
     typed: "",
     noManometer: false,
@@ -64,7 +71,9 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   const items = itemsFor(props.briefing);
   const chunks: PreWorkItem[][] = [];
   for (let i = 0; i < items.length; i += PER_SCREEN) chunks.push(items.slice(i, i + PER_SCREEN));
-  const screens = chunks.length + 2; // checklist parts, manometer, authorize
+  // Screens: crew (0), checklist parts (1..n), manometer, authorize.
+  const first = 1;
+  const screens = chunks.length + 3;
   const screen = Math.min(d.screen, screens - 1);
   const tappedCount = items.filter((i) => d.items[i]?.result).length;
   const reading = d.noManometer ? null : readTypedManometer(d.typed);
@@ -74,14 +83,15 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
 
   /** What must be fixed on this screen before moving on, or null. */
   function screenProblem(n: number): string | null {
-    if (n < chunks.length) {
-      for (const item of chunks[n]) {
+    if (n === 0) return crewProblem(d);
+    if (n < first + chunks.length) {
+      for (const item of chunks[n - first]) {
         const s = d.items[item];
         if (s?.result === "problem" && !s.note.trim()) return `Say what the problem is with "${ITEM_LABEL[item]}".`;
       }
       return null;
     }
-    if (n === chunks.length && !d.noManometer) {
+    if (n === first + chunks.length && !d.noManometer) {
       if (!reading || !reading.ok) return reading && !reading.ok ? reading.problem : "Enter the manometer reading, or tap \"No manometer on site\".";
       if (reading.looksPositive && !d.positiveOk) return "The reading is positive. If that's what the manometer shows, tap \"The reading really is positive\".";
     }
@@ -116,6 +126,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       tappedAt: new Date().toISOString(),
       enteredLater,
       manometer: d.noManometer ? { none: true } : { typed: d.typed },
+      crew: { licensed: d.crewLicensed === true, workers: d.workers },
       items: items.flatMap((item) => {
         const s = d.items[item];
         return s?.result ? [{ item, result: s.result, note: s.note.trim() || null }] : [];
@@ -133,16 +144,38 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   );
   const position = <p className={styles.muted}>Part {screen + 1} of {screens}</p>;
 
-  // --- Checklist ------------------------------------------------------------
-  if (screen < chunks.length) {
+  // --- Crew -------------------------------------------------------------------
+  if (screen === 0) {
     return (
       <>
         {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
         {position}
+        <CrewScreen
+          id={`crew-${briefingId}`}
+          crewLicensed={d.crewLicensed}
+          workers={d.workers}
+          onChange={(p) => patch(p)}
+          disabled={locked}
+        />
+        {problem && <Flag kind="fix">{problem}</Flag>}
+        <BottomBar>
+          <button type="button" onClick={next} className={styles.primary}>
+            Next
+          </button>
+        </BottomBar>
+      </>
+    );
+  }
+
+  // --- Checklist ------------------------------------------------------------
+  if (screen < first + chunks.length) {
+    return (
+      <>
+        {position}
         <p style={{ margin: 0 }}>
           Tap what you checked. Only tapped items go in the report ({tappedCount} of {items.length} tapped so far).
         </p>
-        {chunks[screen].map((item) => {
+        {chunks[screen - first].map((item) => {
           const s = d.items[item];
           return (
             <section key={item} className={`${styles.card} ${styles.stack}`}>
@@ -184,7 +217,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   }
 
   // --- Manometer --------------------------------------------------------------
-  if (screen === chunks.length) {
+  if (screen === first + chunks.length) {
     return (
       <>
         {position}
@@ -211,21 +244,16 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   return (
     <>
       {position}
-      <section className={`${styles.card} ${styles.stack}`}>
-        <h2 className={styles.h2}>Pre-work inspection · {workArea}</h2>
-        <span>
-          Checklist: {tappedCount} of {items.length} tapped
-          {items.some((i) => d.items[i]?.result === "problem") ? " · problems flagged" : ""}
-        </span>
-        {pressure ? (
-          <Flag kind={pressure.status === "pass" ? "ok" : "review"}>
-            Manometer {pressure.status === "pass" || pressure.status === "fail" ? formatReading(pressure.reading) : ""}:{" "}
-            {pressure.status === "pass" ? "passes" : "fails, flagged for the reviewer"}
-          </Flag>
-        ) : (
-          d.noManometer && <Flag kind="info">No manometer on site.</Flag>
-        )}
-      </section>
+      <InspectionReviewCard
+        workArea={workArea}
+        crewLicensed={d.crewLicensed}
+        workers={d.workers}
+        tapped={tappedCount}
+        shown={items.length}
+        anyProblem={items.some((i) => d.items[i]?.result === "problem")}
+        pressure={pressure}
+        noManometer={d.noManometer}
+      />
       <EnteredLaterFields
         id={`insp-${briefingId}`}
         value={d.later}

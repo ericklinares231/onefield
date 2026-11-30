@@ -99,7 +99,17 @@ deleting it when a decision changes.
   Techs assigned to a job can read its earlier briefings for this, but not other
   techs' inspections. Why: the IH confirms or changes each answer, and the record of
   changes can't drift from the answers.
-- **2026-11-22: The pre-work checklist is 9 fixed items** (the pilot firm's, taken from
+- **2026-11-29: Pre-work checklist additions (IH field changes step 1).** Every new
+  inspection starts with the crew: licensed yes/no (a "no" is flagged for the reviewer,
+  not blocked) and the number of workers (1-200, typed, never pre-filled). The setup
+  is one tap per box: decon unit, signage, sealing of windows, vents, ducts, light
+  fixtures and sprinkler heads, negative air machines, exhaust. These replace "Decon
+  unit built, with signage" and "Negative air installed and exhausting" (owner's
+  choice: each bullet says one thing); inspections saved before keep their old
+  bullets. No pre-fill table: the tech taps what's there each job. Why: the pilot
+  firm's IH, 2026-11-28; owner's answers 2026-11-29 (crew licensed yes/no only).
+- **2026-11-22: The pre-work checklist is 9 fixed items** (Replaced 2026-11-29 by the
+  16 boxes above) (the pilot firm's, taken from
   the Test job B daily log), with firm-editable lists later. Only tapped items are
   stored and become report bullets; each is OK or Problem (a problem needs a note).
   Numbers in a bullet (machine count, respirator type) come from the briefing. The

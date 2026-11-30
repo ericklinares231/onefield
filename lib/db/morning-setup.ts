@@ -32,6 +32,8 @@ export type InspectionRecord = {
   manometer: ManometerAnswer;
   workAuthorized: boolean;
   notAuthorizedReason: string | null;
+  /** Null on inspections saved before the crew was asked (2026-11-29). */
+  crew: { licensed: boolean; workers: number } | null;
   items: TappedItem[];
 };
 
@@ -158,7 +160,7 @@ export async function listVisitMorningSetup(firmId: string, visitId: string): Pr
     supabase
       .from("pre_work_inspections")
       .select(
-        "id, briefing_id, at, saved_at, entered_later, later_reason, manometer_reading, no_manometer, work_authorized, not_authorized_reason, pre_work_inspection_items(item, result, note)",
+        "id, briefing_id, at, saved_at, entered_later, later_reason, manometer_reading, no_manometer, work_authorized, not_authorized_reason, crew_licensed, worker_count, pre_work_inspection_items(item, result, note)",
       )
       .eq("firm_id", firmId)
       .eq("visit_id", visitId)
@@ -185,6 +187,7 @@ export async function listVisitMorningSetup(firmId: string, visitId: string): Pr
             manometer: i.no_manometer ? { noManometer: true } : { reading: Number(i.manometer_reading) },
             workAuthorized: i.work_authorized,
             notAuthorizedReason: i.not_authorized_reason,
+            crew: i.crew_licensed === null || i.worker_count === null ? null : { licensed: i.crew_licensed, workers: i.worker_count },
             items: items.map((t) => ({ item: t.item, result: t.result, note: t.note })),
           }
         : null,
