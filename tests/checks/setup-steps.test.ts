@@ -28,9 +28,17 @@ describe("morning setup steps", () => {
 
   it("says what's done and what's left", () => {
     expect(progressText({ briefing: true, scope: false, inspection: false }, null)).toBe("Briefing ✓ · scope and inspection left");
-    expect(progressText({ briefing: true, scope: true, inspection: true }, true)).toBe("Done · work authorized");
-    expect(progressText({ briefing: true, scope: false, inspection: true }, false)).toBe(
+    expect(progressText({ briefing: true, scope: true, inspection: true }, { authorized: true, at: "2026-10-03T13:30:00Z", byRecheck: false })).toBe(
+      "Done · work authorized",
+    );
+    expect(progressText({ briefing: true, scope: false, inspection: true }, { authorized: false, stop: "other" })).toBe(
       "Done · work not authorized yet · scope not entered",
+    );
+    expect(progressText({ briefing: true, scope: true, inspection: true }, { authorized: false, stop: "fail" })).toBe(
+      "Done · work stopped (pressure failing)",
+    );
+    expect(progressText({ briefing: true, scope: true, inspection: true }, { authorized: false, stop: "no-manometer" })).toBe(
+      "Done · work stopped (no manometer)",
     );
   });
 });

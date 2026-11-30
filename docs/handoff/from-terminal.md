@@ -15,6 +15,31 @@ Entry format:
 
 ---
 
+## 2026-11-29: IH field changes step 2 (a failing manometer stops work)
+- Built: with containment, work is authorized only on a passing reading; a failing
+  reading or "no manometer on site" saves as work stopped (reason worked out from the
+  reading) and the visit screen shows it. "Fix and check again": cause, fix, new
+  reading (entered later allowed); a passing one can authorize work; every attempt
+  kept and shown at its own time on the daily report. The same screen authorizes work
+  after any other "not yet" (no way to before). No reading asked without containment.
+  Problem checklist items still only flag. CLAUDE.md manometer line updated.
+- Commits / migrations: fee0741, 03483eb; migration 20261129000021_work_rechecks
+  applied live.
+- Review routine: 367 unit tests pass/1 skip; lint and types OK;
+  tests/db/work_rechecks.sql and the inspection checks of tests/db/morning_setup.sql
+  passed in rolled-back trials before and after applying; Security Advisor and
+  signed-out checks after applying. /security-review: no findings. /code-review: 10
+  fixed (re-check rule could answer about another tech's inspection; no entered-later;
+  daily report timing; lost "not yet" reason; wording). NOT run: screenshots, slow-4G,
+  browser check (needs a visit in progress): planned on the Test-firm job.
+- Live?: merged to main and pushed.
+- Left / next: step 3 (reviewer visits: check + relabel). Hourly checks with the
+  manometer aren't built yet; when they are, a failing timed reading should stop work
+  the same way.
+- Questions: none.
+
+---
+
 ## 2026-11-29: IH field changes step 1 (pre-work checklist additions)
 - Built: every new pre-work inspection starts with the crew (licensed yes/no,
   "no" flagged; number of workers 1-200, typed). One tap per setup box: decon unit,

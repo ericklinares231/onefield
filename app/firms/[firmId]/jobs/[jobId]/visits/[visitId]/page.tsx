@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BriefingSummary } from "@/components/briefing-summary";
 import { FieldPage } from "@/components/field-page";
-import { InspectionSummary } from "@/components/inspection-summary";
+import { InspectionSummary, RecheckSummary } from "@/components/inspection-summary";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import { ScopeSummary } from "@/components/scope-summary";
@@ -91,7 +91,11 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     ...setups.flatMap(({ briefing, previous, inspection }) => [
       { key: briefing.id, at: briefing.at, content: <BriefingSummary briefing={briefing} previous={previous} /> },
       ...(inspection
-        ? [{ key: inspection.id, at: inspection.at, content: <InspectionSummary inspection={inspection} briefing={briefing} /> }]
+        ? [
+            { key: inspection.id, at: inspection.at, content: <InspectionSummary inspection={inspection} briefing={briefing} rechecks="apart" /> },
+            // Each "Fix and check again" at its own time.
+            ...inspection.rechecks.map((r) => ({ key: r.id, at: r.at, content: <RecheckSummary recheck={r} workArea={briefing.workArea} /> })),
+          ]
         : []),
     ]),
     // Today's scope: the items saved together at each time (more can be added later in the day).

@@ -5,6 +5,7 @@ import "server-only";
 
 import { readWorkerCount } from "@/lib/checks/crew";
 import { readTypedManometer } from "@/lib/checks/pressure";
+import { pressureStop, pressureStopReason } from "@/lib/checks/work-status";
 import { isUuid } from "@/lib/checks/uuid";
 import { ITEM_LABEL, itemsFor, type TappedItem } from "@/lib/checklists/pre-work";
 import type { FieldSaveRequest } from "./field-save-types";
@@ -63,8 +64,14 @@ export async function saveInspection(
   const time = entryTime(r.tappedAt, r.enteredLater, Date.parse(visit.checked_in_at));
   if ("ok" in time) return time;
 
+  const containment = setup.briefing.answers.containment;
   let reading: number | null = null;
-  if ("typed" in r.manometer) {
+  if (containment === "none") {
+    // No containment: no reading is asked.
+    if (!r.manometer || !("none" in r.manometer) || r.manometer.none !== true) {
+      return fail("Something went wrong. Reload the page.", "reading without containment");
+    }
+  } else if ("typed" in r.manometer) {
     const typed = readTypedManometer(r.manometer.typed);
     if (!typed.ok) return fail(typed.problem, "bad manometer reading");
     reading = typed.reading;
@@ -82,7 +89,16 @@ export async function saveInspection(
   if (typeof items === "string") return fail(items, "checklist");
 
   if (typeof r.workAuthorized !== "boolean") return fail("Something went wrong. Reload the page.", "bad authorization");
-  const notAuthorizedReason = r.workAuthorized ? null : (r.notAuthorizedReason ?? "").trim().slice(0, MAX_REASON);
+  // A failing reading or no manometer stops work (with containment).
+  const manometer = reading === null ? { noManometer: true as const } : { reading };
+  const stop = pressureStop(manometer, containment);
+  if (stop && r.workAuthorized) {
+    return fail("Work can't be authorized until the containment pressure passes. Save it as work stopped, then use Fix and check again.", "authorize on failing pressure");
+  }
+  const note = (r.notAuthorizedReason ?? "").trim();
+  const notAuthorizedReason = r.workAuthorized
+    ? null
+    : (stop ? (note ? `${pressureStopReason(manometer)} ${note}` : pressureStopReason(manometer)) : note).slice(0, MAX_REASON);
   if (!r.workAuthorized && !notAuthorizedReason) return fail("Say why work isn't authorized to start yet.", "no reason");
 
   const { error } = await supabase.rpc("save_pre_work_inspection", {
@@ -107,5 +123,8 @@ export async function saveInspection(
   if (!error) return { ok: true };
   if (error.code === "23505") return fail(`"${setup.briefing.workArea}" already has a pre-work inspection on this visit.`, error.message);
   if (error.code === "42501") return fail("You've checked out of this visit, so it can't take new entries.", error.message);
+  if (error.code === "23514" && error.message.includes("containment pressure passes")) {
+    return fail("Work can't be authorized until the containment pressure passes.", error.message);
+  }
   return fail(NOT_SAVED_RETRY, error.message);
 }

@@ -12,6 +12,7 @@ import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
 import { isRunning } from "@/lib/checks/samples";
+import { stoppedText } from "@/lib/checks/work-status";
 import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
 import { listJobActivities, listJobMinimumChanges, listMinimumVersions } from "@/lib/db/minimums";
 import { listJobWorkers } from "@/lib/db/workers";
@@ -61,8 +62,9 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
     return {
       workArea: s.briefing.workArea,
       done: progress.inspection,
-      text: progressText(progress, s.inspection?.workAuthorized ?? null),
-      notAuthorized: s.inspection !== null && !s.inspection.workAuthorized,
+      text: progressText(progress, s.work),
+      notAuthorized: s.work !== null && !s.work.authorized,
+      stopped: s.work && !s.work.authorized && s.work.stop !== "other" ? stoppedText(s.briefing.workArea, s.work) : null,
     };
   });
   const unfinished = areas.find((a) => !a.done);
@@ -109,7 +111,12 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
                 </Link>
               ))
             )}
-            {areas.some((a) => a.notAuthorized) && <Flag kind="review">Work isn&apos;t authorized yet in one work area.</Flag>}
+            {areas.flatMap((a) => (a.stopped ? [a] : [])).map((a) => (
+              <Flag key={a.workArea} kind="review" role="alert">
+                <strong>{a.stopped}</strong> No work until a re-check passes: open the work area and tap Fix and check again.
+              </Flag>
+            ))}
+            {areas.some((a) => a.notAuthorized && !a.stopped) && <Flag kind="review">Work isn&apos;t authorized yet in one work area.</Flag>}
             <p className={styles.muted}>
               Log: {lines.length === 0 ? "nothing yet" : `${lines.length} ${lines.length === 1 ? "entry" : "entries"}`}
             </p>
