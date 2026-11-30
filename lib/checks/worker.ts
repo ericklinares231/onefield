@@ -58,6 +58,16 @@ export function workerLabel(w: { initials: string; number: number }): string {
   return `${w.initials.split("").join(".")}. (worker ${w.number})`;
 }
 
+/** New workers one tech may add on one job in any 24 hours (the database enforces it: migration 20261129000019). */
+export const NEW_WORKER_LIMIT = 10;
+
+/** What the tech sees when the database refuses a new worker over the limit (code OF001). */
+export function newWorkerLimitProblem(code: unknown): string | null {
+  return code === "OF001"
+    ? `You've added ${NEW_WORKER_LIMIT} new workers on this job in the last 24 hours, the most allowed. Pick the worker from the list, or ask your office.`
+    : null;
+}
+
 /** The firm's deletion schedule as an admin chooses it: "keep", or 1 to 120 months after a job is complete. */
 export function readDeleteAfter(choice: unknown, months: unknown): { ok: true; months: number | null } | { ok: false; problem: string } {
   if (choice === "keep") return { ok: true, months: null };

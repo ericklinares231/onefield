@@ -21,6 +21,8 @@ need the Playwright suite (not built yet: tests need a way to sign in).
 | Visit started before the firm had minimums / no containment size | Flagged, never a guessed default | Unit tests |
 | Worker SSN: a full SSN pasted, dashes, 3 or 5 digits, letters, non-Latin digits; a name with digits or one word | Refused with plain words that never repeat the digits; nothing sent | Unit tests |
 | Same worker typed on another day (different spacing, case, accents) | Same worker found again | Unit tests + database test |
+| A tech adds an 11th new worker on one job within 24 hours (typos, or guessing a last 4) | Refused in plain words, logged as a failed save; at the limit a typed worker that would match is refused too (a guess can't be checked); picking from the list still works; other techs unaffected | Unit tests + database test |
+| Two new workers added at the same moment at 9 | Counted one at a time (the job's lock is taken before counting) | Not tested: needs two database connections at once |
 | Worker draft left on the phone over a day; sign-out; check-out | Name and last 4 dropped; drafts cleared | Start-sample flow + sign-out |
 | Server secret key missing or wrong | Nothing saved unencrypted; "setup isn't finished, tell your office" | Unit tests |
 | Wrong typed minutes (Test job B's sheet: 80 for 11:10–12:36, which is 86) | Calculated as typed; the minutes-vs-times check flags it | Unit tests |

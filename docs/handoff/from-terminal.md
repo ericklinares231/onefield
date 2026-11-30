@@ -15,6 +15,30 @@ Entry format:
 
 ---
 
+## 2026-11-29: Cap on new workers (closes the step 4 security finding)
+- Built: a tech can add at most 10 new workers on one job in any 24 hours; at the
+  limit every typed worker is refused the same way (matches included), so a guessed
+  SSN last 4 can't be confirmed. Picking from the job's list never counts or blocks.
+  Plain-words message; the refusal is a logged failed save. Fixed for every firm.
+  Also: worker keys confirmed in Vercel Production and redeployed (Preview has none:
+  safe, refuses new workers).
+- Commits / migrations: d1d17a8, 5d4632e; migration 20261129000019_worker_cap
+  applied live.
+- Review routine: 350 unit tests pass/1 skip; lint and types OK;
+  tests/db/worker_cap.sql passed in rolled-back trials before and after applying;
+  step 4 worker-add checks re-run; Security Advisor: only the 2 known warnings;
+  signed-out add_job_worker refused (42501). /code-review and /security-review both
+  found the first version still answered guesses at the limit: fixed. Also fixed:
+  "today" wording, lock no longer depends on trigger name order. NOT run: two adds
+  at the same moment (needs two connections); no screen changed, so no screenshots.
+- Live?: merged to main and pushed.
+- Left / next: end-to-end worker test on a Test-firm job (owner checks out of the
+  11-28 visit first); accepted for now: a worker saved for a sample whose save then
+  fails still counts toward the cap.
+- Questions: none.
+
+---
+
 ## 2026-11-29: Air samples step 4 (personal samples and worker identity)
 - Built: BZ/EX samples name their worker ("Which worker?": pick by initials or
   New worker with full name and SSN last 4; a full SSN is refused). Name and last
