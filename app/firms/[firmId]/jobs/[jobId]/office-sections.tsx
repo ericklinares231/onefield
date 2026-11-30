@@ -1,4 +1,4 @@
-import { JOB_STATUS_LABEL } from "@/components/labels";
+import { JOB_STATUS_LABEL, ROLE_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { AssignedPerson } from "@/lib/db/job-people";
 import type { Job, JobStatus } from "@/lib/db/jobs";
@@ -6,7 +6,7 @@ import type { TeamMember } from "@/lib/db/team";
 
 type Action = (formData: FormData) => Promise<void>;
 
-export function TechsSection(props: {
+export function PeopleSection(props: {
   assigned: AssignedPerson[];
   members: TeamMember[];
   assignAction: Action;
@@ -14,17 +14,26 @@ export function TechsSection(props: {
 }) {
   const assignedIds = new Set(props.assigned.map((a) => a.userId));
   const available = props.members.filter((m) => m.active && !assignedIds.has(m.userId));
+  // Techs and reviewers both do visits; the role shows who is who.
+  const byId = new Map(props.members.map((m) => [m.userId, m]));
+  const roleOf = (userId: string) => {
+    const m = byId.get(userId);
+    return m && m.active ? ROLE_LABEL[m.role] : "no longer in the firm";
+  };
 
   return (
     <section className={styles.card}>
-      <h2 className={styles.h2}>Assigned techs</h2>
+      <h2 className={styles.h2}>Assigned people</h2>
       {props.assigned.length === 0 ? (
         <p className={styles.muted}>Nobody is assigned yet.</p>
       ) : (
         <ul className={styles.list}>
           {props.assigned.map((a) => (
             <li key={a.userId} className={styles.row}>
-              <span className={styles.name}>{a.name ?? a.email}</span>
+              <span className={styles.name}>
+                {a.name ?? a.email}
+                <span className={styles.muted}> · {roleOf(a.userId)}</span>
+              </span>
               <form action={props.unassignAction}>
                 <input type="hidden" name="userId" value={a.userId} />
                 <button type="submit" className={styles.secondary}>
@@ -46,7 +55,7 @@ export function TechsSection(props: {
             </option>
             {available.map((m) => (
               <option key={m.userId} value={m.userId}>
-                {m.name ?? m.email}
+                {m.name ?? m.email} ({ROLE_LABEL[m.role]})
               </option>
             ))}
           </select>

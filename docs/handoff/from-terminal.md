@@ -15,6 +15,26 @@ Entry format:
 
 ---
 
+## 2026-11-29: IH field changes step 3 (reviewers do field visits)
+- Built: no database change: anyone assigned to a job (tech, reviewer, admin) already
+  does the whole visit under the same rules; now proven by tests/db/reviewer_visits.sql.
+  Wording: "Assigned people" (with each person's role, and "no longer in the firm"),
+  "Person assigned/removed", "Hours by person", "No one is assigned to do the visits
+  yet". Drawn signature moved to the reviewer sign-off feature.
+- Commits / migrations: 37cb034, e977df0; no migration.
+- Review routine: 367 unit tests pass/1 skip; lint and types OK;
+  tests/db/reviewer_visits.sql passed in a rolled-back trial (assigned reviewer does a
+  whole visit; unassigned refused; can't write into a tech's visit). /security-review:
+  no findings. /code-review: no bugs; 5 of 6 nits fixed (internal "tech" code names
+  left for a later rename). NOT run: screenshots, slow-4G (Test-firm run pending).
+- Live?: merged to main and pushed.
+- Left / next: Test-firm run (owner checks out of the 11-28 visit first): worker test
+  plus screenshots, slow-4G and browser checks for all three IH steps. Then:
+  dashboard shortfall flags, photos, daily report.
+- Questions: none.
+
+---
+
 ## 2026-11-29: IH field changes step 2 (a failing manometer stops work)
 - Built: with containment, work is authorized only on a passing reading; a failing
   reading or "no manometer on site" saves as work stopped (reason worked out from the

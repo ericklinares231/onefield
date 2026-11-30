@@ -64,7 +64,7 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
   const flags: SetupFlag[] = [];
 
   if (job.assignedTechs === 0) {
-    flags.push({ code: "no-tech", level: "warning", message: "No tech assigned yet." });
+    flags.push({ code: "no-tech", level: "warning", message: "No one is assigned to do the visits yet." });
   }
 
   const typeState = stateForType(job.jobType);

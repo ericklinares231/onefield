@@ -118,6 +118,12 @@ deleting it when a decision changes.
   one or the other. Pass/fail (-0.020 in. w.c. or more negative) is calculated and
   never stored. A positive reading is never given a minus sign by the app: the tech is
   asked "did you mean negative?" and must tick that it really is positive.
+- **2026-11-29: Reviewers do field visits too (IH field changes step 3).** Anyone in
+  the firm assigned to a job (tech, reviewer or admin) can check in and do the whole
+  visit under the same rules; nobody unassigned can. Screens say "Assigned people"
+  and "Hours by person", and the assign list shows each person's role. The drawn
+  signature moves to the reviewer sign-off feature, where it's used. Why: the pilot
+  firm's IH, 2026-11-28; owner's answers 2026-11-29.
 - **2026-11-29: A failing manometer stops work (IH field changes step 2).** With
   containment, work is authorized only on a passing reading (-0.020 in. w.c. or more
   negative). A failing reading or "no manometer on site" saves as "work stopped"

@@ -1,5 +1,6 @@
 // The three parts of the firm dashboard: who is on site now, what needs
-// attention, and hours by tech. Read-only; each line links to where to act.
+// attention, and hours by person (techs and reviewers who do visits).
+// Read-only; each line links to where to act. (Code names still say "tech".)
 import Link from "next/link";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -66,7 +67,7 @@ export function NeedsAttention({ items }: { items: Attention[] }) {
 export function HoursByTech({ rows, weeks }: { rows: TechHours[]; weeks: string[] }) {
   return (
     <section className={styles.card}>
-      <h2 className={styles.h2}>Hours by tech</h2>
+      <h2 className={styles.h2}>Hours by person</h2>
       <p className={styles.muted} style={{ marginBottom: 8 }}>
         From each visit&apos;s saved details (to − from − lunch). Visits without details aren&apos;t counted or estimated.
       </p>
@@ -77,7 +78,7 @@ export function HoursByTech({ rows, weeks }: { rows: TechHours[]; weeks: string[
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Tech</th>
+                <th>Person</th>
                 {weeks.map((w) => (
                   <th key={w}>{weekLabel(w)}</th>
                 ))}
