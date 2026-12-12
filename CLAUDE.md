@@ -92,8 +92,9 @@ changes in plain language, keep steps small, and say what to test after each cha
 - Air-sample minimums are firm settings, checked before a day can be closed. The pilot
   firm's defaults (its IH, Nov 28, 2026): prep work ongoing, at least 2 background
   samples; during abatement, at least 2 area samples outside the containment per day
-  (type AB or EV); final clearance by containment size: under 1,500 SF 2, under
-  5,000 SF 3, 5,000 SF and up 4; 1 excursion sample per worker with a personal
+  (type AB or EV); final clearance at least 2 samples whatever the containment size
+  (no size cut-offs; the IH takes more if they choose: IH, 2026-12-12); 1 excursion
+  sample per worker with a personal
   sample. In apartment buildings over 4 units each unit is its own containment with
   its own clearance. The IH chooses the count and locations; the app only flags
   shortfalls.
@@ -177,13 +178,13 @@ changes in plain language, keep steps small, and say what to test after each cha
   - A sample start (background, 15:05) before any logged pump calibration (the log's
     first pump setup is at 18:00) is flagged.
   - 8.5 fibers / 100 fields on 1,200 L is about 0.0035 f/cc.
-  - Two clearance samples on a 125 SF containment meet the minimum (under 1,500 SF: 2).
+  - Two clearance samples on a 125 SF containment meet the minimum (2).
 - Required cases from Test jobs D and E (PCM final clearances, VA):
   - D: 11:00 to 12:35 is 95 min; at 13.5 LPM that is 1,282.5 L (the sheet rounded it to
     1,283: the app keeps the worked-out value). 2.5 fibers / 100 fields on 1,282.5 L is
     about 0.0010 f/cc.
   - E: 12:40 to 14:10 is 90 min, 1,215 L at 13.5 LPM. Five clearance samples on a
-    5,200 SF containment meet the minimum (5,000 SF and up: 4); with 3 it is flagged.
+    5,200 SF containment meet the minimum (2); so do 2; with 1 it is flagged.
     All five below 0.01 f/cc allow the clearance letter.
   - Results below the limit print as "<0.01"; field blanks print "NFO".
   - f/cc = (fibers/fields - blank fibers/blank fields) x 385 / (0.00785 x litres x 1000).

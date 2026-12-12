@@ -15,6 +15,20 @@ Entry format:
 
 ---
 
+## 2026-12-12: Final clearance minimum is 2 at any size
+- Built: the IH's answer recorded: at least 2 final clearance samples whatever the
+  containment size, no cut-offs; the IH takes more if they choose. CLAUDE.md,
+  decisions, the skill and the firm profile (outside the repo) say 2; open question
+  closed. Owner's choice: keep the three size bands as a firm setting (other firms
+  may use them); the pilot firm sets all three to 2 on its Minimums page.
+- Commits / migrations: 1a861d0, 45ba6f7; no migration, no code change.
+- Review routine: 377 unit tests pass/1 skip. /code-review and /security-review not
+  run: docs and the skill's example only, no code.
+- Live?: merged to main and pushed.
+- Left / next: owner saves 2/2/2 on the Minimums page; Test-firm run (owner checks
+  out of the open 11-28 visit first); invite the IH to Test firm with a test job.
+- Questions: none.
+
 ## 2026-12-12: Final clearance skill; IH answers on stopping work
 - Built: `/final-clearance` (Claude Code skill) drafts the firm's PCM final clearance
   (Word) from a visit's daily log and data sheet: rows confirmed with the owner, every

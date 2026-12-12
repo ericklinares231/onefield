@@ -294,6 +294,10 @@ deleting it when a decision changes.
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).
+- **2026-12-12: Final clearance needs at least 2 samples, whatever the containment
+  size.** No size cut-offs: the IH decides how many more to take. Replaces the
+  2026-11-28 size bands (under 1,500 SF 2, under 5,000 SF 3, 5,000 SF and up 4).
+  Why: the pilot firm's IH, 2026-12-12 ("minimum is 2 no matter what size").
 - **2026-11-29: Sampling minimums (air samples step 3).** The tech taps each work
   area's work today (Prep work / Abatement / Final clearance, one or more; "Same as
   last visit" the next day); the phone's date can't tell these apart. Minimums count
