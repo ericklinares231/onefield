@@ -14,7 +14,7 @@ added, moved or removed.
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
 | `docs/launch/` | What must be true before real data: data rules, sign-in rules, threat map, launch checklist, and the "what users will try" test list. |
-| `docs/` | Notes like this one; `decisions.md`: every product decision with its date and reason; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
+| `docs/` | Notes like this one; `decisions.md`: every product decision with its date and reason; `open-questions.md`: questions still waiting on an answer, what the app does meanwhile and where to change it; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
 | `proxy.ts` | Runs before every page: keeps you signed in and sends signed-out visitors to the login page. |
 | `scripts/cleanup-orphan-documents.mjs` | Lists uploaded PDFs that no job document points to and deletes them only when you type yes for each. You run it; it asks for the Supabase secret key and never saves it. |
 | `.env.example` | The names of the settings the app needs (no real values). |
@@ -67,6 +67,7 @@ added, moved or removed.
 | `lib/checks/job-setup.ts` | Job setup flags: missing NESHAP date, Virginia friable material without DOLI date, unconfirmed materials, no tech. |
 | `lib/checks/uuid.ts` | Checks an id in a web address is well formed. |
 | `lib/checks/tap-time.ts` | Checks the time a phone says something happened (refuses a clock that's wrong; a typed time can't be before check-in or in the future). |
+| `lib/checks/final-clearance.ts` | A PCM final clearance from a day's data sheet (minutes, litres, f/cc, pass/fail, the firm's sample minimum, flags), built on the app's own result and clearance code. Used by the final-clearance skill. |
 | `lib/checks/crew.ts` | The crew on a pre-work inspection: reading the number of workers (1-200) and how the crew reads on the summary. |
 | `lib/checks/work-status.ts` | Whether work is authorized in a work area: a failing or missing manometer stops work (with containment) until a re-check passes; the words for the visit screen. |
 | `lib/checks/pressure.ts` | Manometer pass/fail (-0.020 in. w.c. or more negative passes) and reading a typed value without ever adding a minus sign. |
@@ -190,3 +191,11 @@ added, moved or removed.
 - **Known Security Advisor note:** `claim_my_invitations` is a "security definer"
   function callable by signed-in users on purpose; it only ever uses the caller's own
   verified email.
+
+## Skills and scripts for Claude
+
+| Where | What it does |
+|---|---|
+| `.claude/skills/final-clearance/` | Drafts a firm's PCM final clearance report (Word) from one visit's field paperwork, for the reviewer to check and sign. Firm details and reports live in `~/Documents/OneField-reports/`, never in this repository (`firm-profile.example.md` shows what to fill in). |
+| `scripts/clearance-calc.mjs` | Runs `lib/checks/final-clearance.ts` on a data sheet saved as JSON and prints the numbers; the skill's only source of numbers. |
+| `.claude/skills/final-clearance/build-report.mjs` | Builds the draft Word report from the skill's words and the numbers; refuses when the clearance doesn't pass. |

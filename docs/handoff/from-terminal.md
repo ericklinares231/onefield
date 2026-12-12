@@ -15,6 +15,27 @@ Entry format:
 
 ---
 
+## 2026-12-12: Final clearance skill; IH answers on stopping work
+- Built: `/final-clearance` (Claude Code skill) drafts the firm's PCM final clearance
+  (Word) from a visit's daily log and data sheet: rows confirmed with the owner, every
+  number from the app's own code (`lib/checks/final-clearance.ts`,
+  `scripts/clearance-calc.mjs`), stop flags mean no letter, draft unsigned and marked
+  "not for the client". Firm profile and reports live outside the repo. Dry run on
+  Test job D passed. IH answers recorded: no manometer stops work; problem checklist
+  item and failing hourly reading only flag. New `docs/open-questions.md`: clearance
+  minimums by size (app keeps 2/3/4; IH said "minimum is 2 no matter what", message
+  cut off).
+- Commits / migrations: 0ba6b5c, 0b52629, 33dc03b, d6b556f; no migration.
+- Review routine: 377 unit tests pass/1 skip; lint and types OK. /security-review: no
+  findings (local-only scripts, no routes or database). /code-review: contaminated
+  blank could pass, one flow copied into the other, logic duplicated the app's: all
+  fixed; not re-run after the fixes. No screens changed, so no screenshots or slow-4G.
+- Live?: merged to main and pushed (the skill runs locally, not in the app).
+- Left / next: the IH's full answer on clearance minimums; Test-firm run (owner checks
+  out of the open 11-28 visit first); invite the IH to Test firm with a test job.
+- Questions: clearance minimums: is 2 the floor for every size with more for bigger
+  containments, or always 2?
+
 ## 2026-11-29: IH field changes step 3 (reviewers do field visits)
 - Built: no database change: anyone assigned to a job (tech, reviewer, admin) already
   does the whole visit under the same rules; now proven by tests/db/reviewer_visits.sql.
