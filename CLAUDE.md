@@ -62,7 +62,9 @@ changes in plain language, keep steps small, and say what to test after each cha
   anything less negative stops work: no work authorization until a passing re-check
   (the tech records the cause and the fix). No manometer on site is recorded as such
   and also stops work. Without containment no reading is asked (pilot firm's IH,
-  2026-11-28; owner 2026-11-29).
+  2026-11-28; owner 2026-11-29). Only the pre-work reading and its re-checks stop
+  work: a failing hourly reading during the timed checks, or a problem checklist
+  item, is flagged for the reviewer and doesn't stop work (IH, 2026-12-12).
 - Each job has a material list extracted from the inspection report (often a scanned
   PDF): material, asbestos type and %, category, condition, locations, quantity, unit,
   source page. A reviewer confirms every row before the job goes live. Daily scope is

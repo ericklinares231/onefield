@@ -143,6 +143,12 @@ deleting it when a decision changes.
   20261129000021). A problem checklist item still only flags. Replaces the line below
   for the manometer only. Why: the pilot firm's IH, 2026-11-28; owner's answers
   2026-11-29 ("no manometer" also blocks).
+- **2026-12-12: The IH confirmed what stops work.** "No manometer on site" stops
+  work (as built). A problem checklist item does not stop work; it's flagged for the
+  reviewer (as built). The hourly manometer readings in the timed checks (not built
+  yet) flag a failing reading for the reviewer and don't stop work: only the pre-work
+  reading and its re-checks decide authorization. Why: the pilot firm's IH,
+  2026-12-12: an hourly reading is "not a strong check".
 - **2026-11-22: The tech authorizes work to start, or records "not yet" with a reason.**
   A failing reading or a problem item doesn't block authorization; it's flagged for
   the reviewer. Why: the IH makes the call on site. (Replaced 2026-11-29 for the
