@@ -65,6 +65,8 @@ export function visitMinimums(ctx: {
   return { areas, noMinimums: minimums === null, workerLines: excursionLines(ctx.samples, ctx.workers ?? [], minimums?.excursionPerPersonal ?? null) };
 }
 
+export const NO_MINIMUMS_TEXT = "No firm minimums were in place when this visit started.";
+
 /** Each worker with a personal sample on the visit needs this many excursion samples on it. */
 export function excursionLines(
   samples: { purpose: SamplePurpose; workerId?: string | null }[],
@@ -76,7 +78,7 @@ export function excursionLines(
     const w = workers.find((x) => x.id === workerId);
     const label = w ? workerLabel(w) : "A worker";
     const have = samples.filter((s) => s.purpose === "excursion" && s.workerId === workerId).length;
-    if (need === null) return { workerId, label, have, need, met: false, text: `${label}: excursion samples ${have}. No firm minimums were in place when this visit started.` };
+    if (need === null) return { workerId, label, have, need, met: false, text: `${label}: excursion samples ${have}. ${NO_MINIMUMS_TEXT}` };
     const met = have >= need;
     return { workerId, label, have, need, met, text: `${label}: excursion samples ${have} of ${need} (firm minimum)` };
   });
@@ -91,4 +93,15 @@ export function shortfalls(areas: AreaMinimums[], workerLines: WorkerLine[] = []
     ]),
     ...workerLines.filter((l) => !l.met).map((l) => l.text),
   ];
+}
+
+/**
+ * A checked-out visit's shortfalls for the dashboard: the same lines as check-out,
+ * plus "no firm minimums" only when the visit had something to check (a work area
+ * or a worker), so a visit with no air sampling (e.g. mold) is never listed.
+ */
+export function visitShortfallLines(m: { areas: AreaMinimums[]; noMinimums: boolean; workerLines: WorkerLine[] }): string[] {
+  const lines = shortfalls(m.areas, m.workerLines);
+  if (m.noMinimums && (m.areas.length > 0 || m.workerLines.length > 0)) lines.unshift(NO_MINIMUMS_TEXT);
+  return lines;
 }

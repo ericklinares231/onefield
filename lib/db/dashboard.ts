@@ -26,30 +26,49 @@ export type FirmVisit = {
   checkedOutAt: string | null;
 };
 
+const VISIT_COLUMNS = "id, job_id, user_id, checked_in_at, checked_out_at, jobs(address), profiles(email, full_name)";
+
+type VisitRow = { id: string; job_id: string; user_id: string; checked_in_at: string; checked_out_at: string | null; jobs: unknown; profiles: unknown };
+
+function toFirmVisit(v: VisitRow): FirmVisit {
+  const job = v.jobs as { address: string } | null;
+  const p = v.profiles as { email: string; full_name: string | null } | null;
+  if (!job) throw new Error(`Visit ${v.id} is missing its job`);
+  return {
+    id: v.id,
+    jobId: v.job_id,
+    jobAddress: job.address,
+    techId: v.user_id,
+    techName: p ? (p.full_name ?? p.email) : REMOVED_MEMBER,
+    checkedInAt: v.checked_in_at,
+    checkedOutAt: v.checked_out_at,
+  };
+}
+
 /** Every visit still open, plus every visit checked in since `since` (ISO time). */
 export async function listFirmVisits(firmId: string, since: string): Promise<FirmVisit[]> {
   const supabase = await createSupabaseServerClient();
   const { data, error, count } = await supabase
     .from("visits")
-    .select("id, job_id, user_id, checked_in_at, checked_out_at, jobs(address), profiles(email, full_name)", { count: "exact" })
+    .select(VISIT_COLUMNS, { count: "exact" })
     .eq("firm_id", firmId)
     .or(`checked_out_at.is.null,checked_in_at.gte.${since}`)
     .order("checked_in_at");
   if (error) throw new Error(`Could not load the firm's visits: ${error.message}`);
-  return complete("visits", data, count).map((v) => {
-    const job = v.jobs as unknown as { address: string } | null;
-    const p = v.profiles as unknown as { email: string; full_name: string | null } | null;
-    if (!job) throw new Error(`Visit ${v.id} is missing its job`);
-    return {
-      id: v.id,
-      jobId: v.job_id,
-      jobAddress: job.address,
-      techId: v.user_id,
-      techName: p ? (p.full_name ?? p.email) : REMOVED_MEMBER,
-      checkedInAt: v.checked_in_at,
-      checkedOutAt: v.checked_out_at,
-    };
-  });
+  return complete("visits", data as VisitRow[] | null, count).map(toFirmVisit);
+}
+
+/** Every visit checked out since `since` (ISO time), whenever it was checked in. */
+export async function listCheckedOutSince(firmId: string, since: string): Promise<FirmVisit[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error, count } = await supabase
+    .from("visits")
+    .select(VISIT_COLUMNS, { count: "exact" })
+    .eq("firm_id", firmId)
+    .gte("checked_out_at", since)
+    .order("checked_out_at");
+  if (error) throw new Error(`Could not load the visits checked out recently: ${error.message}`);
+  return complete("visits", data as VisitRow[] | null, count).map(toFirmVisit);
 }
 
 export type JobForSetup = { id: string; address: string; input: JobSetupInput };

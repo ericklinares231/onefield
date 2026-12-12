@@ -16,8 +16,17 @@ export type DashVisit = {
   checkedInAt: string;
   checkedOutAt: string | null;
   hasDetails: boolean;
-  /** Sampling minimums not met (from `shortfalls`); empty or missing when none or not loaded. */
-  shortfalls?: string[];
+};
+
+/** A visit checked out recently, with its sampling shortfalls (`error`: it couldn't be checked). */
+export type ShortfallVisit = {
+  id: string;
+  jobId: string;
+  jobAddress: string;
+  techName: string;
+  checkedOutAt: string | null;
+  lines: string[];
+  error?: boolean;
 };
 
 export type DashJob = { id: string; address: string; flags: SetupFlag[] };
@@ -25,7 +34,7 @@ export type DashJob = { id: string; address: string; flags: SetupFlag[] };
 export type Attention = { key: string; text: string; href: string };
 
 export function needsAttention(
-  input: { visits: DashVisit[]; jobs: DashJob[]; failedSaves: number | null },
+  input: { visits: DashVisit[]; shortfalls?: ShortfallVisit[]; jobs: DashJob[]; failedSaves: number | null },
   firmId: string,
   now: Date,
 ): Attention[] {
@@ -57,14 +66,16 @@ export function needsAttention(
 
   // 3. Checked out short of the sampling minimums (warned, never blocking).
   const shortfallSince = now.getTime() - SHORTFALL_DAYS * 86_400_000;
-  for (const v of input.visits) {
-    if (!v.checkedOutAt || Date.parse(v.checkedOutAt) < shortfallSince || !v.shortfalls?.length) continue;
-    const more = v.shortfalls.length > 1 ? ` (+${v.shortfalls.length - 1} more)` : "";
-    items.push({
-      key: `minimums-${v.id}`,
-      text: `${v.techName}'s visit at ${v.jobAddress} is short of the sampling minimums: ${v.shortfalls[0]}${more}`,
-      href: `${job(v.jobId)}/visits/${v.id}`,
-    });
+  for (const v of input.shortfalls ?? []) {
+    if (!v.checkedOutAt || Date.parse(v.checkedOutAt) < shortfallSince) continue;
+    const href = `${job(v.jobId)}/visits/${v.id}`;
+    if (v.error) {
+      items.push({ key: `minimums-${v.id}`, text: `${v.techName}'s visit at ${v.jobAddress}: the sampling minimums couldn't be checked. Open the visit.`, href });
+      continue;
+    }
+    if (v.lines.length === 0) continue;
+    const more = v.lines.length > 1 ? ` (+${v.lines.length - 1} more)` : "";
+    items.push({ key: `minimums-${v.id}`, text: `${v.techName}'s visit at ${v.jobAddress} is short of the sampling minimums: ${v.lines[0]}${more}`, href });
   }
 
   // 4. Failed field saves (admins only; null = not shown to this person).

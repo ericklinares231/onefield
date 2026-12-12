@@ -103,8 +103,8 @@ added, moved or removed.
 | `lib/db/team.ts` | A firm's members and invitations: list, invite, cancel, change role, remove. |
 | `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status, delete (admins; also removes the job's files). |
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
-| `lib/db/dashboard.ts` | Reads what the dashboard shows: the firm's recent and open visits, jobs with what their setup checks need, failed-save count (admins). |
-| `lib/db/dashboard-shortfalls.ts` | The sampling shortfalls of visits checked out in the last 7 days, worded by the same check as check-out and the visit page. |
+| `lib/db/dashboard.ts` | Reads what the dashboard shows: the firm's recent and open visits, visits checked out recently, jobs with what their setup checks need, failed-save count (admins). |
+| `lib/db/dashboard-shortfalls.ts` | The sampling shortfalls of visits checked out in the last 7 days, worded by the same check as check-out (`visitShortfallLines`); a visit that can't be checked is listed as such instead of breaking the dashboard. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/samples.ts` | Reads the firm's sample types, a visit's air samples, their fiber counts and its containment sizes. |
 | `lib/db/field-save-samples.ts` | Saves air samples: start (or a field blank), stop, containment size. Called only by the one field-save function. |

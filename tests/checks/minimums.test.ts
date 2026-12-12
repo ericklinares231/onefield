@@ -14,7 +14,7 @@ import {
   readMinimums,
   type SamplePurpose,
 } from "@/lib/checks/minimums";
-import { excursionLines, shortfalls, visitMinimums } from "@/lib/checks/visit-minimums";
+import { excursionLines, NO_MINIMUMS_TEXT, shortfalls, visitMinimums, visitShortfallLines } from "@/lib/checks/visit-minimums";
 
 const PILOT: Minimums = { prepBackground: 2, abatementArea: 2, clearanceUnder1500: 2, clearanceUnder5000: 3, clearance5000Up: 4, excursionPerPersonal: 1 };
 const VISIT = { id: "v2", checkedInAt: "2026-12-02T13:00:00Z", checkedOutAt: null };
@@ -199,6 +199,26 @@ describe("a visit's minimums and shortfalls", () => {
     });
     expect(areas[0].today).toBeNull();
     expect(areas[0].previous?.abatement).toBe(true);
+  });
+});
+
+describe("a checked-out visit's shortfalls for the dashboard", () => {
+  const base = { visit: { ...VISIT, checkedOutAt: "2026-12-02T20:00:00Z" }, activities: [], samples: [], sizes: new Map<string, number>(), changes: [] };
+  const answered = [{ id: "a1", visitId: "v2", workArea: AREA, prep: true, abatement: false, clearance: false, savedAt: "2026-12-02T13:10:00Z" }];
+
+  it("the same lines as check-out", () => {
+    const m = visitMinimums({ ...base, workAreas: [AREA], activities: answered, samples: [s("background")], versions: [{ ...PILOT, id: "m", savedAt: "2026-11-28T05:00:00Z", by: null }] });
+    expect(visitShortfallLines(m)).toEqual(shortfalls(m.areas, m.workerLines));
+    expect(visitShortfallLines(m)).toHaveLength(1);
+  });
+
+  it("a visit with nothing to check (no work areas, no samples, e.g. mold) is never listed, even with no firm minimums", () => {
+    expect(visitShortfallLines(visitMinimums({ ...base, workAreas: [], versions: [] }))).toEqual([]);
+  });
+
+  it("no firm minimums on a visit with a work area: said first, with the area's own lines", () => {
+    const lines = visitShortfallLines(visitMinimums({ ...base, workAreas: [AREA], activities: answered, samples: [s("background")], versions: [] }));
+    expect(lines[0]).toBe(NO_MINIMUMS_TEXT);
   });
 });
 
