@@ -40,19 +40,24 @@ export async function saveField(firmId: string, request: FieldSaveRequest): Prom
     writeFailures(readFailures().slice(earlier.length));
     return result;
   } catch (e) {
-    writeFailures([
-      ...readFailures(),
-      {
-        action: request.type,
-        jobId: request.type === "check-in" ? request.jobId : null,
-        visitId: request.visitId,
-        triedAt: new Date().toISOString(),
-        deviceOnline,
-        error: String(e).slice(0, 200),
-      },
-    ]);
+    rememberFailedAttempt(request, e);
     return { ok: false, message: NOT_SAVED };
   }
+}
+
+/** Remembers a save that never reached the server (times and ids only), for the next save that works. */
+export function rememberFailedAttempt(request: FieldSaveRequest, e: unknown): void {
+  writeFailures([
+    ...readFailures(),
+    {
+      action: request.type,
+      jobId: request.type === "check-in" ? request.jobId : null,
+      visitId: request.visitId,
+      triedAt: new Date().toISOString(),
+      deviceOnline: typeof navigator === "undefined" ? null : navigator.onLine,
+      error: String(e).slice(0, 200),
+    },
+  ]);
 }
 
 

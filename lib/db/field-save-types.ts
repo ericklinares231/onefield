@@ -170,6 +170,21 @@ export type MinimumsRequest =
       workAuthorized: boolean;
     }
   | {
+      /** A photo already uploaded to storage (cleaned of hidden details on the phone). */
+      type: "save-photo";
+      photoId: string;
+      visitId: string;
+      kind: "jpeg" | "png";
+      /** One of the visit's work areas, or null: not tied to a work area. */
+      workArea: string | null;
+      whereOnSite: string;
+      /** The time read from the photo file; null when the file has none (then `enteredLater`). */
+      takenAt: string | null;
+      tappedAt: string;
+      enteredLater: EnteredLater | null;
+    }
+  | { type: "remove-photo"; photoId: string; visitId: string }
+  | {
       type: "change-minimum";
       changeId: string;
       visitId: string;

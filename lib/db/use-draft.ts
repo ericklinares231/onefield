@@ -5,6 +5,7 @@
 // every draft. Drafts older than a day are ignored. Decided 2026-11-26: the
 // phone may keep what was typed only while it is unsaved.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { dropAllPhotoDrafts } from "./photo-draft";
 
 const PREFIX = "onefield.draft.";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -41,6 +42,7 @@ export function clearAllDrafts(): void {
   } catch {
     // Nothing to clear.
   }
+  void dropAllPhotoDrafts();
 }
 
 /**
