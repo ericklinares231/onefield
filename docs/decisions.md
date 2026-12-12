@@ -294,6 +294,12 @@ deleting it when a decision changes.
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).
+- **2026-12-12: Sampling shortfalls on the dashboard.** "Needs attention" lists each
+  visit checked out in the last 7 days that's short of its sampling minimums (first
+  shortfall, "+n more"), linking to the visit; open visits aren't listed (the IH may
+  still take samples). Same wording as check-out and the visit page; workers by
+  initials only. Warn only. Drops off after 7 days until reviewer sign-off can clear
+  it. Why: the office sees shortfalls without opening every visit (owner's yes).
 - **2026-12-12: Final clearance needs at least 2 samples, whatever the containment
   size.** No size cut-offs: the IH decides how many more to take. Replaces the
   2026-11-28 size bands (under 1,500 SF 2, under 5,000 SF 3, 5,000 SF and up 4).

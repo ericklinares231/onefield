@@ -4,6 +4,7 @@ import { hoursByTech, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
 import { needsAttention } from "@/lib/checks/dashboard";
 import { checkJobSetup } from "@/lib/checks/job-setup";
 import { countFailedSaves, listFirmVisits, listJobsForSetupChecks } from "@/lib/db/dashboard";
+import { recentVisitShortfalls } from "@/lib/db/dashboard-shortfalls";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { latestDetailsFor } from "@/lib/db/visit-details";
@@ -45,14 +46,17 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     listJobsForSetupChecks(firmId),
     firm.role === "admin" ? countFailedSaves(firmId, sevenDaysAgo) : Promise.resolve(null),
   ]);
-  const details = await latestDetailsFor(
-    firmId,
-    visits.map((v) => v.id),
-  );
+  const [details, short] = await Promise.all([
+    latestDetailsFor(
+      firmId,
+      visits.map((v) => v.id),
+    ),
+    recentVisitShortfalls(firmId, visits, now),
+  ]);
 
   const attention = needsAttention(
     {
-      visits: visits.map((v) => ({ ...v, hasDetails: details.has(v.id) })),
+      visits: visits.map((v) => ({ ...v, hasDetails: details.has(v.id), shortfalls: short.get(v.id) })),
       jobs: jobs.map((j) => ({ id: j.id, address: j.address, flags: checkJobSetup(j.input) })),
       failedSaves,
     },

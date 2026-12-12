@@ -28,7 +28,7 @@ added, moved or removed.
 | `app/page.tsx` | `/` | Home: your assigned jobs (for techs) and your firms, with Dashboard (admins and reviewers), Jobs, and (admins) Team and Save report buttons. |
 | `app/login/` | `/login` | Enter your email and get a one-time sign-in link. |
 | `app/auth/confirm/` | `/auth/confirm` | Where every emailed sign-in link lands, on any device; signs you in and accepts waiting invitations. |
-| `app/firms/[firmId]/` | `/firms/…` | Firm dashboard (admins and reviewers; Home → Dashboard): who is on site now, what needs attention (forgotten check-outs, visits without details, failed saves for admins, job setup checks), and hours by person (techs and reviewers who do visits) for this week and last week from visit details only. `dashboard-sections.tsx` holds the three parts; `pick-week.tsx` lets the browser say which week is "this week" in the reader's time zone. Shows what's true when opened; refresh to update. |
+| `app/firms/[firmId]/` | `/firms/…` | Firm dashboard (admins and reviewers; Home → Dashboard): who is on site now, what needs attention (forgotten check-outs, visits without details, visits checked out in the last 7 days short of the sampling minimums, failed saves for admins, job setup checks), and hours by person (techs and reviewers who do visits) for this week and last week from visit details only. `dashboard-sections.tsx` holds the three parts; `pick-week.tsx` lets the browser say which week is "this week" in the reader's time zone. Shows what's true when opened; refresh to update. |
 | `app/firms/[firmId]/jobs/` | `/firms/…/jobs` | A firm's jobs (office sees all; techs see theirs). |
 | `app/firms/[firmId]/jobs/new/` | `/firms/…/jobs/new` | Create a job by typing it in (admins and reviewers), or go to "Start from a document". |
 | `app/firms/[firmId]/jobs/new/quick/` | `/firms/…/jobs/new/quick` | Quick job (office): type the job in one line, tap Read it, check what was read (anything missing has a "!"), pick a tech or assign later, Create job. |
@@ -104,6 +104,7 @@ added, moved or removed.
 | `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status, delete (admins; also removes the job's files). |
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |
 | `lib/db/dashboard.ts` | Reads what the dashboard shows: the firm's recent and open visits, jobs with what their setup checks need, failed-save count (admins). |
+| `lib/db/dashboard-shortfalls.ts` | The sampling shortfalls of visits checked out in the last 7 days, worded by the same check as check-out and the visit page. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/samples.ts` | Reads the firm's sample types, a visit's air samples, their fiber counts and its containment sizes. |
 | `lib/db/field-save-samples.ts` | Saves air samples: start (or a field blank), stop, containment size. Called only by the one field-save function. |

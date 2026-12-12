@@ -67,4 +67,37 @@ describe("needsAttention", () => {
     );
     expect(items.map((i) => i.key)).toEqual(["open-b", "details-a", "saves", "setup-j9"]);
   });
+  describe("sampling shortfalls", () => {
+    const short = ["Basement: background samples 1 of 2 (firm minimum)", "W1 (J.D.): excursion samples 0 of 1 (firm minimum)"];
+    const out = (over: Partial<DashVisit>) => visit({ checkedOutAt: "2026-11-27T18:00:00Z", hasDetails: true, ...over });
+
+    it("a checked-out visit short of its minimums is listed with its first shortfall, linking to the visit", () => {
+      expect(run([out({ shortfalls: short })])).toEqual([
+        {
+          key: "minimums-v1",
+          text: "Tech A's visit at 100 Test Street is short of the sampling minimums: Basement: background samples 1 of 2 (firm minimum) (+1 more)",
+          href: "/firms/f1/jobs/j1/visits/v1",
+        },
+      ]);
+    });
+
+    it("a visit that met its minimums isn't listed", () => {
+      expect(run([out({ shortfalls: [] })])).toEqual([]);
+      expect(run([out({})])).toEqual([]);
+    });
+
+    it("an open visit isn't listed: the IH may still take samples", () => {
+      expect(run([visit({ shortfalls: short })])).toEqual([]);
+    });
+
+    it("listed for 7 days after check-out, then dropped", () => {
+      expect(run([out({ checkedOutAt: "2026-11-21T15:00:00Z", shortfalls: short })])).toHaveLength(1);
+      expect(run([out({ checkedOutAt: "2026-11-21T14:59:00Z", shortfalls: short })])).toEqual([]);
+    });
+
+    it("comes after missing visit details and before failed saves", () => {
+      const items = run([out({ id: "a", hasDetails: false, shortfalls: short })], { failedSaves: 1 });
+      expect(items.map((i) => i.key)).toEqual(["details-a", "minimums-a", "saves"]);
+    });
+  });
 });
