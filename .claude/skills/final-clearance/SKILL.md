@@ -52,7 +52,7 @@ Write the confirmed rows to `sheet.json` in the report folder:
 ```json
 {
   "squareFeet": 600,
-  "minimums": { "clearanceUnder1500": 2, "clearanceUnder5000": 3, "clearance5000Up": 4 },
+  "minimums": { "clearanceUnder1500": 2, "clearanceUnder5000": 2, "clearance5000Up": 2 },
   "samples": [
     { "id": "MMDDYY-01", "type": "FC", "location": "Center of hallway", "preLpm": 13.5, "postLpm": 13.5,
       "start": "11:00", "stop": "12:35", "fibers": 2.5, "fields": 100, "typedMinutes": 95, "typedVolume": 1283 },

@@ -11,7 +11,7 @@
 - Titles (one per line): <Senior Industrial Hygienist>
 
 ## Settings
-- Clearance minimums: under 1,500 SF <2>; under 5,000 SF <3>; 5,000 SF and up <4>
+- Clearance minimums: under 1,500 SF <2>; under 5,000 SF <3>; 5,000 SF and up <4> (one number for every size: write it three times, e.g. 2; 2; 2)
 - Flow change limit: <5%>
 - IH certification file (Appendix B): <path to PDF, or "attached separately">
 
