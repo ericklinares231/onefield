@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DashVisit, needsAttention } from "@/lib/checks/dashboard";
+import { type DashVisit, needsAttention, type ShortfallVisit } from "@/lib/checks/dashboard";
 
 const now = new Date("2026-11-28T15:00:00Z");
 const visit = (over: Partial<DashVisit>): DashVisit => ({
@@ -66,5 +66,52 @@ describe("needsAttention", () => {
       { failedSaves: 2, jobs: [{ id: "j9", address: "X", flags: [{ code: "no-tech", level: "warning", message: "No one is assigned to do the visits yet." }] }] },
     );
     expect(items.map((i) => i.key)).toEqual(["open-b", "details-a", "saves", "setup-j9"]);
+  });
+  describe("sampling shortfalls", () => {
+    const short = ["Basement: background samples 1 of 2 (firm minimum)", "W1 (J.D.): excursion samples 0 of 1 (firm minimum)"];
+    const sv = (over: Partial<ShortfallVisit>): ShortfallVisit => ({
+      id: "v1",
+      jobId: "j1",
+      jobAddress: "100 Test Street",
+      techName: "Tech A",
+      checkedOutAt: "2026-11-27T18:00:00Z",
+      lines: short,
+      ...over,
+    });
+    const runShort = (shortfalls: ShortfallVisit[], failedSaves: number | null = null) => run([], { shortfalls, failedSaves });
+
+    it("a checked-out visit short of its minimums is listed with its first shortfall, linking to the visit", () => {
+      expect(runShort([sv({})])).toEqual([
+        {
+          key: "minimums-v1",
+          text: "Tech A's visit at 100 Test Street is short of the sampling minimums: Basement: background samples 1 of 2 (firm minimum) (+1 more)",
+          href: "/firms/f1/jobs/j1/visits/v1",
+        },
+      ]);
+    });
+
+    it("a visit that met its minimums isn't listed", () => {
+      expect(runShort([sv({ lines: [] })])).toEqual([]);
+    });
+
+    it("an open visit isn't listed: the IH may still take samples", () => {
+      expect(runShort([sv({ checkedOutAt: null })])).toEqual([]);
+    });
+
+    it("listed for 7 days after check-out, then dropped", () => {
+      expect(runShort([sv({ checkedOutAt: "2026-11-21T15:00:00Z" })])).toHaveLength(1);
+      expect(runShort([sv({ checkedOutAt: "2026-11-21T14:59:00Z" })])).toEqual([]);
+    });
+
+    it("a visit that couldn't be checked is listed as such, not dropped", () => {
+      expect(runShort([sv({ lines: [], error: true })])[0].text).toBe(
+        "Tech A's visit at 100 Test Street: the sampling minimums couldn't be checked. Open the visit.",
+      );
+    });
+
+    it("comes after missing visit details and before failed saves", () => {
+      const items = run([visit({ id: "a", checkedOutAt: "2026-11-27T18:00:00Z" })], { shortfalls: [sv({ id: "a" })], failedSaves: 1 });
+      expect(items.map((i) => i.key)).toEqual(["details-a", "minimums-a", "saves"]);
+    });
   });
 });

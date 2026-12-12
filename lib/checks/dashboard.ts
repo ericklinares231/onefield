@@ -5,6 +5,9 @@ import type { SetupFlag } from "./job-setup";
 /** A visit still open this long is probably a forgotten check-out. */
 export const OPEN_TOO_LONG_HOURS = 14;
 
+/** Sampling shortfalls stay listed this long after check-out (until reviewer sign-off exists). */
+export const SHORTFALL_DAYS = 7;
+
 export type DashVisit = {
   id: string;
   jobId: string;
@@ -15,12 +18,23 @@ export type DashVisit = {
   hasDetails: boolean;
 };
 
+/** A visit checked out recently, with its sampling shortfalls (`error`: it couldn't be checked). */
+export type ShortfallVisit = {
+  id: string;
+  jobId: string;
+  jobAddress: string;
+  techName: string;
+  checkedOutAt: string | null;
+  lines: string[];
+  error?: boolean;
+};
+
 export type DashJob = { id: string; address: string; flags: SetupFlag[] };
 
 export type Attention = { key: string; text: string; href: string };
 
 export function needsAttention(
-  input: { visits: DashVisit[]; jobs: DashJob[]; failedSaves: number | null },
+  input: { visits: DashVisit[]; shortfalls?: ShortfallVisit[]; jobs: DashJob[]; failedSaves: number | null },
   firmId: string,
   now: Date,
 ): Attention[] {
@@ -50,7 +64,21 @@ export function needsAttention(
     });
   }
 
-  // 3. Failed field saves (admins only; null = not shown to this person).
+  // 3. Checked out short of the sampling minimums (warned, never blocking).
+  const shortfallSince = now.getTime() - SHORTFALL_DAYS * 86_400_000;
+  for (const v of input.shortfalls ?? []) {
+    if (!v.checkedOutAt || Date.parse(v.checkedOutAt) < shortfallSince) continue;
+    const href = `${job(v.jobId)}/visits/${v.id}`;
+    if (v.error) {
+      items.push({ key: `minimums-${v.id}`, text: `${v.techName}'s visit at ${v.jobAddress}: the sampling minimums couldn't be checked. Open the visit.`, href });
+      continue;
+    }
+    if (v.lines.length === 0) continue;
+    const more = v.lines.length > 1 ? ` (+${v.lines.length - 1} more)` : "";
+    items.push({ key: `minimums-${v.id}`, text: `${v.techName}'s visit at ${v.jobAddress} is short of the sampling minimums: ${v.lines[0]}${more}`, href });
+  }
+
+  // 4. Failed field saves (admins only; null = not shown to this person).
   if (input.failedSaves) {
     items.push({
       key: "saves",
@@ -59,7 +87,7 @@ export function needsAttention(
     });
   }
 
-  // 4. Job setup checks (warnings only), one line per job.
+  // 5. Job setup checks (warnings only), one line per job.
   for (const j of input.jobs) {
     const warnings = j.flags.filter((f) => f.level === "warning");
     if (warnings.length === 0) continue;

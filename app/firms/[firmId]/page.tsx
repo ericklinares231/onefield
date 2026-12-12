@@ -1,9 +1,10 @@
 import Link from "next/link";
 import styles from "@/components/ui.module.css";
 import { hoursByTech, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
-import { needsAttention } from "@/lib/checks/dashboard";
+import { needsAttention, SHORTFALL_DAYS } from "@/lib/checks/dashboard";
 import { checkJobSetup } from "@/lib/checks/job-setup";
-import { countFailedSaves, listFirmVisits, listJobsForSetupChecks } from "@/lib/db/dashboard";
+import { countFailedSaves, listCheckedOutSince, listFirmVisits, listJobsForSetupChecks } from "@/lib/db/dashboard";
+import { visitShortfalls } from "@/lib/db/dashboard-shortfalls";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { latestDetailsFor } from "@/lib/db/visit-details";
@@ -40,19 +41,25 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const since = sinceDay.toISOString();
   const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
-  const [visits, jobs, failedSaves] = await Promise.all([
+  const shortfallSince = new Date(now.getTime() - SHORTFALL_DAYS * 86_400_000).toISOString();
+  const [visits, jobs, failedSaves, checkedOut] = await Promise.all([
     listFirmVisits(firmId, since),
     listJobsForSetupChecks(firmId),
     firm.role === "admin" ? countFailedSaves(firmId, sevenDaysAgo) : Promise.resolve(null),
+    listCheckedOutSince(firmId, shortfallSince),
   ]);
-  const details = await latestDetailsFor(
-    firmId,
-    visits.map((v) => v.id),
-  );
+  const [details, short] = await Promise.all([
+    latestDetailsFor(
+      firmId,
+      visits.map((v) => v.id),
+    ),
+    visitShortfalls(firmId, checkedOut),
+  ]);
 
   const attention = needsAttention(
     {
       visits: visits.map((v) => ({ ...v, hasDetails: details.has(v.id) })),
+      shortfalls: short,
       jobs: jobs.map((j) => ({ id: j.id, address: j.address, flags: checkJobSetup(j.input) })),
       failedSaves,
     },

@@ -15,6 +15,24 @@ Entry format:
 
 ---
 
+## 2026-12-12: Dashboard sampling shortfalls
+- Built: "Needs attention" lists each visit checked out in the last 7 days that's
+  short of its sampling minimums (first shortfall, "+n more"), linking to the visit.
+  Same wording as check-out (`visitShortfallLines`); workers by initials only; a
+  visit with nothing to check (e.g. mold) is never listed; a visit that can't be
+  checked says so instead of breaking the page. Warn only; drops off after 7 days
+  until reviewer sign-off exists.
+- Commits / migrations: 9190e4a, d397862; no migration.
+- Review routine: 386 unit tests pass/1 skip; lint and types OK. /security-review: no
+  findings. /code-review: 4 fixed (no-minimums listed every visit incl. mold; late
+  check-outs missed; one bad visit broke the page; untested logic in lib/db), 2
+  accepted (a few queries per recent visit; work areas from the visit's briefings).
+  NOT run: screenshot, slow-4G (Test-firm run pending).
+- Live?: merged to main and pushed.
+- Left / next: owner saves 2/2/2 on the Minimums page; Test-firm run (owner checks
+  out of the open 11-28 visit first). Next feature: photos, then the daily report.
+- Questions: none.
+
 ## 2026-12-12: Final clearance minimum is 2 at any size
 - Built: the IH's answer recorded: at least 2 final clearance samples whatever the
   containment size, no cut-offs; the IH takes more if they choose. CLAUDE.md,

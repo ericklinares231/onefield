@@ -7,7 +7,7 @@ import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { activitiesText, RULE_LABEL } from "@/lib/checks/minimums";
-import type { AreaMinimums, WorkerLine } from "@/lib/checks/visit-minimums";
+import { type AreaMinimums, NO_MINIMUMS_TEXT, type WorkerLine } from "@/lib/checks/visit-minimums";
 
 export function WorkAreaMinimums(props: {
   areas: AreaMinimums[];
@@ -21,7 +21,7 @@ export function WorkAreaMinimums(props: {
   return (
     <section className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Sampling minimums</h2>
-      {props.noMinimums && <Flag kind="review">No firm minimums were in place when this visit started.</Flag>}
+      {props.noMinimums && <Flag kind="review">{NO_MINIMUMS_TEXT}</Flag>}
       {props.areas.map((a) => (
         <div key={a.workArea} className={`${styles.itemCard} ${styles.stack}`}>
           <strong>{a.workArea}</strong>
