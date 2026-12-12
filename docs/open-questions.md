@@ -13,6 +13,10 @@ here. No real names.
   under 5,000 SF 3, 5,000 SF and up 4. The IH's own notes give 700 SF 2, 3,000 SF 3,
   7,000 SF 5 or more, which doesn't fit 4 at 7,000 SF. The IH asked where the app's
   numbers came from.
+- **Partial answer (2026-12-12, relayed by the owner, message cut off):** "Yes
+  minimum is 2 no matter what". Not yet clear whether 2 is the floor for every size
+  (and bigger containments need more) or the only rule. Nothing changed yet; the
+  app already never asks for fewer than 2.
 - **What the app does until then:** under 1,500 SF 2, under 5,000 SF 3, 5,000 SF
   and up 4. It flags a shortfall for the reviewer (and the final-clearance skill
   stops the letter).
