@@ -29,6 +29,13 @@ export type SampleResult =
   /** Counted, but no f/cc can be worked out: the reviewer must look. */
   | { kind: "problem"; text: string };
 
+/** The newest count of each sample (counts are kept oldest first; a recount replaces the result). */
+export function newestCounts<T>(counts: Map<string, T[]>): Map<string, T> {
+  const out = new Map<string, T>();
+  for (const [id, list] of counts) if (list.length) out.set(id, list[list.length - 1]);
+  return out;
+}
+
 const n = (x: number, digits = 1) => Number(x.toFixed(digits)).toLocaleString("en-US");
 
 /** Results for every sample on one visit. counts: the newest count per sample id. */

@@ -5,6 +5,7 @@ import "server-only";
 // (date, address and time zone); without them it says what's missing.
 import { buildDailyLog, type DailyLog } from "@/lib/reports/daily-log";
 import { buildDataSheet, type DataSheet } from "@/lib/reports/data-sheet";
+import { newestCounts } from "@/lib/calc/sample-result";
 import { getJob } from "./jobs";
 import { listMaterials } from "./materials";
 import { listVisitMorningSetup } from "./morning-setup";
@@ -28,7 +29,7 @@ export async function loadDailyLog(firmId: string, jobId: string, visitId: strin
     listVisitSamples(firmId, visitId),
     listVisitLog(firmId, visitId),
     listVisitCounts(firmId, visitId),
-    listSampleTypes(firmId),
+    listSampleTypes(firmId, { includeInactive: true }),
   ]);
   const details = versions.at(-1);
   if (!details) return { ok: false, problem: "Fill in the visit details first: the daily log needs the date, the address and the time zone from them." };
@@ -47,8 +48,6 @@ export async function loadDailyLog(firmId: string, jobId: string, visitId: strin
     lines,
   });
   if (log.problems.length) return { ok: false, problem: `The daily log can't be made yet:\n${log.problems.map((p) => `- ${p}`).join("\n")}` };
-  // The data sheet: the newest fiber count of each sample.
-  const newest = new Map([...counts].map(([id, list]) => [id, list[list.length - 1]]));
-  const sheet = buildDataSheet({ header: log.header, samples, counts: newest, sampleTypes });
+  const sheet = buildDataSheet({ header: log.header, samples, counts: newestCounts(counts), sampleTypes });
   return { ok: true, log, sheet, reportDate: details.reportDate };
 }

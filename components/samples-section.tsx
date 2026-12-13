@@ -9,7 +9,7 @@ import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { sampleRun } from "@/lib/calc/sample-run";
 import { isRunning, sampleFlags } from "@/lib/checks/samples";
-import { visitResults } from "@/lib/calc/sample-result";
+import { newestCounts, visitResults } from "@/lib/calc/sample-result";
 import type { Need } from "@/lib/checks/minimums";
 import type { AirSample, SampleCount } from "@/lib/db/samples";
 import { workerLabel } from "@/lib/checks/worker";
@@ -80,7 +80,7 @@ export function SamplesSection(props: {
 }) {
   const { samples, counts } = props;
   const running = samples.filter(isRunning).length;
-  const newest = new Map([...counts].map(([id, list]) => [id, list[list.length - 1]]));
+  const newest = newestCounts(counts);
   const results = visitResults(samples, newest);
 
   return (
