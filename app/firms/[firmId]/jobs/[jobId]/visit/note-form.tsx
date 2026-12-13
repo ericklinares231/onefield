@@ -51,7 +51,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
   return (
     <section className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Add to the log</h2>
-      {draft.restored && <Flag kind="info">Your unsaved entry is back, as you left it.</Flag>}
+      {draft.restored && <Flag kind="info">Back where you left off.</Flag>}
       <label htmlFor="note" className={styles.srOnly}>
         What happened
       </label>

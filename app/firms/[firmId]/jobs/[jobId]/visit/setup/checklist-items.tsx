@@ -41,7 +41,7 @@ export function ChecklistItems(props: {
             className={styles.input}
           />
         )}
-        {s?.result === "problem" && <Flag kind="review">Problem: flagged for the reviewer.</Flag>}
+        {s?.result === "problem" && <Flag kind="review">Problem noted.</Flag>}
       </section>
     );
   });

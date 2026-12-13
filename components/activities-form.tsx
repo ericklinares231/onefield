@@ -59,7 +59,7 @@ export function ActivitiesForm(props: { firmId: string; visitId: string; workAre
 
   return (
     <div className={styles.stack}>
-      {draft.restored && <Flag kind="info">Your unsaved answer is back, as you left it.</Flag>}
+      {draft.restored && <Flag kind="info">Back where you left off.</Flag>}
       <span className={styles.label}>What work is happening in {workArea} today? Tap all that apply. The app uses it to check you took enough air samples.</span>
       {!current && previous && (
         <button type="button" onClick={() => void submit(previous)} disabled={busy || failed} className={styles.primary}>

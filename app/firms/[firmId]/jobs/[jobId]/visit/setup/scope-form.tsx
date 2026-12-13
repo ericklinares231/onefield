@@ -225,7 +225,7 @@ export function ScopeForm(props: {
   );
   return (
     <>
-      {stored.restored && <Flag kind="info">Your unsaved picks are back, as you left them.</Flag>}
+      {stored.restored && <Flag kind="info">Back where you left off.</Flag>}
       {carried && !existing && (
         <Flag kind="info">
           Started from <LocalTime iso={carried.at} withDate />&apos;s scope for {workArea}. Check each line.

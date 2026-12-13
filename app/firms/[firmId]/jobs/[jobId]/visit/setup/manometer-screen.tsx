@@ -47,7 +47,7 @@ export function ManometerScreen(
       )}
       {!noManometer && (
         <p className={styles.muted} style={{ margin: 0 }}>
-          Readings are usually negative. Type the number, then tap − / + to make it negative (the phone&apos;s keypad has no minus key).
+          Type the number, then tap − / + to make it negative.
         </p>
       )}
       {pressure?.status === "pass" && <Flag kind="ok">{formatReading(pressure.reading)} is -0.020 or more negative: passes.</Flag>}

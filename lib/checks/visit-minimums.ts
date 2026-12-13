@@ -88,7 +88,7 @@ export function excursionLines(
 export function shortfalls(areas: AreaMinimums[], workerLines: WorkerLine[] = []): string[] {
   return [
     ...areas.flatMap((a) => [
-      ...(a.today ? [] : [`${a.workArea}: today's work not answered, so its minimums can't be checked.`]),
+      ...(a.today ? [] : [`${a.workArea}: today's work not answered.`]),
       ...a.lines.filter((l) => !l.met).map((l) => `${a.workArea}: ${l.text}`),
     ]),
     ...workerLines.filter((l) => !l.met).map((l) => l.text),

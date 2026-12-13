@@ -64,7 +64,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
   return (
     <section ref={section} className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>End of day · step 1 of 2: check out</h2>
-      <p className={styles.muted}>Once you check out, this visit can&apos;t take new log entries. Next: the visit details for the daily report.</p>
+      <p className={styles.muted}>After check-out, no more log entries. Next: visit details.</p>
       {running > 0 && (
         <Flag kind="review">
           {running === 1 ? "1 sample is" : `${running} samples are`} still running. Stop {running === 1 ? "it" : "them"} under Air samples
@@ -73,7 +73,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
       )}
       {shortfalls.length > 0 && (
         <Flag kind="review">
-          Sampling minimums not met (the reviewer will see these; you can still check out):
+          Short on samples (you can still check out):
           <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
             {shortfalls.map((s) => (
               <li key={s}>{s}</li>

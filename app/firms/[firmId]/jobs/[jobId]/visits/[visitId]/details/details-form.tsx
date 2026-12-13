@@ -97,11 +97,11 @@ export function DetailsForm(props: {
 
   return (
     <>
-      {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
+      {stored.restored && <Flag kind="info">Back where you left off.</Flag>}
       <section className={`${styles.card} ${styles.stack}`}>
         <label htmlFor="address" className={styles.label}>Job address</label>
         <input id="address" value={d.address} onChange={(e) => set({ address: e.target.value })} disabled={locked} maxLength={200} className={styles.input} />
-        <span className={styles.muted}>From the job. Correct it if it&apos;s wrong; the reviewer sees the change.</span>
+        <span className={styles.muted}>From the job. Fix it if wrong.</span>
       </section>
 
       <section className={`${styles.card} ${styles.stack}`}>
@@ -116,7 +116,7 @@ export function DetailsForm(props: {
             <input id="to" type="time" value={d.to} onChange={(e) => set({ to: e.target.value })} disabled={locked} className={styles.input} />
           </div>
         </div>
-        <span className={styles.muted}>From your check-in and check-out taps. Change them if you tapped late.</span>
+        <span className={styles.muted}>From your taps. Change if you tapped late.</span>
       </section>
 
       <section className={`${styles.card} ${styles.stack}`}>

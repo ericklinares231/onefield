@@ -88,7 +88,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
       )}
       {canCheckIn && (
         <>
-          <p style={{ margin: 0 }}>Tap when you arrive on site. The time you tap is your arrival time.</p>
+          <p style={{ margin: 0 }}>Tap when you arrive.</p>
           <BottomBar>
             <CheckInButton firmId={firmId} jobId={jobId} />
           </BottomBar>
@@ -103,7 +103,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
               Checked in at <strong><LocalTime iso={hereVisit.checkedInAt} /></strong>
             </p>
             {areas.length === 0 ? (
-              <Flag kind="info">Morning setup: not started (briefing, today&apos;s scope, pre-work inspection).</Flag>
+              <Flag kind="info">Morning setup not started.</Flag>
             ) : (
               areas.map((a) => (
                 <Link key={a.workArea} href={`${setupHref}?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>

@@ -132,7 +132,7 @@ export function RecheckForm(props: {
   if (screen === 0) {
     return (
       <>
-        {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
+        {stored.restored && <Flag kind="info">Back where you left off.</Flag>}
         {position}
         {props.reason && <Flag kind="review">{props.reason}</Flag>}
         {field("cause", "What caused it", "e.g. Exhaust hose came off the machine")}

@@ -39,7 +39,7 @@ export function PartPicker(props: {
         ))}
       </div>
       <Link href={props.laterHref} className={styles.back} style={{ margin: 0 }}>
-        Finish later (your answers are kept on this phone)
+        Finish later
       </Link>
     </nav>
   );
