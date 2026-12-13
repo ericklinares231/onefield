@@ -215,6 +215,12 @@ describe("printed as recorded", () => {
     expect(log.rows.at(-1)).toMatchObject({ time: "1930", lines: ["IH One left the site."] });
   });
 
+  it("rows at the same time come out in the same order whatever order the records arrive in", () => {
+    const a = { id: "la", at: t("17:00"), savedAt: t("17:00"), body: "Alpha note", enteredLater: false, laterReason: null };
+    const b = { id: "lb", at: t("17:00"), savedAt: t("17:00"), body: "Bravo note", enteredLater: false, laterReason: null };
+    expect(JSON.stringify(buildDailyLog({ ...input, lines: [a, b] }))).toBe(JSON.stringify(buildDailyLog({ ...input, lines: [b, a] })));
+  });
+
   it("arrival stays first and departure last, even with an entry timed outside the taps", () => {
     const early = { id: "l0", at: t("14:45"), savedAt: t("16:00"), body: "Walked the site before checking in.", enteredLater: true, laterReason: "Late check-in" };
     const log = buildDailyLog({ ...input, lines: [early, ...input.lines] });
@@ -268,5 +274,24 @@ describe("the Word file", () => {
     expect(head).toContain("Draft: not yet reviewed");
     expect(head).toContain("Reviewed by:");
     expect(head).toContain("Firm A (test)");
+  });
+});
+
+describe("the signed Word file", () => {
+  it("no draft mark; Reviewed by with the initials, the signature image and the date", async () => {
+    const { visitPaperworkDocx } = await import("@/lib/reports/daily-log-docx");
+    const { buildDataSheet } = await import("@/lib/reports/data-sheet");
+    const { createCanvas } = await import("@napi-rs/canvas");
+    const JSZip = (await import("jszip")).default;
+    const log = buildDailyLog(input);
+    const sheet = buildDataSheet({ header: log.header, samples: input.samples, counts: new Map(), sampleTypes: [] });
+    const png = new Uint8Array(createCanvas(300, 100).toBuffer("image/png"));
+    const zip = await JSZip.loadAsync(await visitPaperworkDocx(log, sheet, "Firm A (test)", { name: "Test Reviewer", initials: "TR", signedAtText: "signed Oct 29, 2026 20:05", signaturePng: png }));
+    const parts = await Promise.all(Object.keys(zip.files).filter((n) => /word\/(header|footer)\d*\.xml/.test(n)).map((n) => zip.file(n)!.async("string")));
+    const head = parts.join("");
+    expect(head).not.toContain("Draft: not yet reviewed");
+    expect(head).toContain("Reviewed by: TR");
+    expect(head).toContain("Test Reviewer, signed Oct 29, 2026 20:05");
+    expect(Object.keys(zip.files).some((n) => n.startsWith("word/media/"))).toBe(true);
   });
 });

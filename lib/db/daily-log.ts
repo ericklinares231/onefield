@@ -14,7 +14,7 @@ import { getVisitDetails } from "./visit-details";
 import { listVisitScopes } from "./visit-scope";
 import { getVisit, listVisitLog } from "./visits";
 
-export type DailyLogResult = { ok: true; log: DailyLog; sheet: DataSheet; reportDate: string } | { ok: false; problem: string } | null;
+export type DailyLogResult = { ok: true; log: DailyLog; sheet: DataSheet; reportDate: string; utcOffsetMinutes: number } | { ok: false; problem: string } | null;
 
 /** The visit's Daily Log; null when the job or visit isn't found for this person. */
 export async function loadDailyLog(firmId: string, jobId: string, visitId: string): Promise<DailyLogResult> {
@@ -49,5 +49,5 @@ export async function loadDailyLog(firmId: string, jobId: string, visitId: strin
   });
   if (log.problems.length) return { ok: false, problem: `The daily log can't be made yet:\n${log.problems.map((p) => `- ${p}`).join("\n")}` };
   const sheet = buildDataSheet({ header: log.header, samples, counts: newestCounts(counts), sampleTypes });
-  return { ok: true, log, sheet, reportDate: details.reportDate };
+  return { ok: true, log, sheet, reportDate: details.reportDate, utcOffsetMinutes: details.utcOffsetMinutes };
 }

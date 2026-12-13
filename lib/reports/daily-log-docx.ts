@@ -3,7 +3,8 @@ import "server-only";
 // Daily Log (portrait: Time | Notes) then the Data Sheet (landscape: one row
 // per sample, COMMENTS, the key), each with the firm name as letterhead, the
 // header lines, and "Reviewed by" and "Page x of y" at the foot. Marked as a
-// draft until reviewer sign-off exists. Every word comes from buildDailyLog
+// draft until a reviewer or admin signs it; a signed copy prints "Reviewed by"
+// with the initials, the signature and the date. Every word comes from buildDailyLog
 // and buildDataSheet; the docx library writes text as text, so nothing typed
 // can become Word markup.
 
@@ -13,6 +14,7 @@ import {
   Document,
   Footer,
   Header,
+  ImageRun,
   Packer,
   PageNumber,
   PageOrientation,
@@ -50,10 +52,13 @@ const title = (text: string) => new Paragraph({ alignment: AlignmentType.CENTER,
 const headerLines = (lines: DailyLog["header"]) =>
   lines.map(([label, value]) => new Paragraph({ spacing: { after: 60 }, children: [run(`${label}: `, { bold: true }), run(value)] }));
 
-export async function visitPaperworkDocx(log: DailyLog, sheet: DataSheet, firmName: string): Promise<Buffer> {
+/** A signed copy: who signed, when (in the visit's own words and time), and the signature image. */
+export type SignedBy = { name: string; initials: string; signedAtText: string; signaturePng: Uint8Array };
+
+export async function visitPaperworkDocx(log: DailyLog, sheet: DataSheet, firmName: string, signed: SignedBy | null = null): Promise<Buffer> {
   const header = new Header({
     children: [
-      new Paragraph({ alignment: AlignmentType.CENTER, children: [run("Draft: not yet reviewed", { bold: true, size: 18, color: "C00000" })] }),
+      ...(signed ? [] : [new Paragraph({ alignment: AlignmentType.CENTER, children: [run("Draft: not yet reviewed", { bold: true, size: 18, color: "C00000" })] })]),
       new Paragraph({
         alignment: AlignmentType.CENTER,
         border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "999999", space: 4 } },
@@ -63,7 +68,17 @@ export async function visitPaperworkDocx(log: DailyLog, sheet: DataSheet, firmNa
   });
   const footer = new Footer({
     children: [
-      new Paragraph({ children: [run("Reviewed by: ______________")] }),
+      ...(signed
+        ? [
+            new Paragraph({
+              children: [
+                run(`Reviewed by: ${signed.initials}  `),
+                new ImageRun({ type: "png", data: signed.signaturePng, transformation: { width: 150, height: 50 } }),
+                run(`  ${signed.name}, ${signed.signedAtText}`, { size: 18 }),
+              ],
+            }),
+          ]
+        : [new Paragraph({ children: [run("Reviewed by: ______________")] })]),
       new Paragraph({
         alignment: AlignmentType.RIGHT,
         children: [new TextRun({ children: ["Page: ", PageNumber.CURRENT, " of ", PageNumber.TOTAL_PAGES], size: 20, font: FONT })],

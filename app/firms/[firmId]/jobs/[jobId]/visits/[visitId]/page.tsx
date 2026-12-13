@@ -26,6 +26,10 @@ import { SamplesSection } from "@/components/samples-section";
 import { PhotosSection } from "@/components/photos-section";
 import { listVisitPhotos } from "@/lib/db/photos";
 import { loadDailyLog } from "@/lib/db/daily-log";
+import { readSignatureImage } from "@/lib/db/signoff-secret";
+import { contentHash, listSignoffs, myFullName, mySignature } from "@/lib/db/signoffs";
+import { signBlockers, signStatus } from "@/lib/reports/signoff";
+import { SignPanel } from "./sign-panel";
 import { DayHeader } from "./day-header";
 import { RevealWorkers } from "./reveal-workers";
 
@@ -73,6 +77,28 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
   const own = visit.userId === user.id && visit.checkedOutAt !== null;
   // The Daily Log and Data Sheet (after check-out and visit details): the download, or what to fix first.
   const daily = visit.checkedOutAt && versions.length > 0 ? await loadDailyLog(firmId, jobId, visitId) : null;
+  // Review and sign (reviewers and admins), once the log can be made.
+  const office = me.role === "admin" || me.role === "reviewer";
+  const signing =
+    office && daily?.ok
+      ? await (async () => {
+          const content = { log: daily.log, sheet: daily.sheet };
+          const hash = contentHash(content);
+          const [signoffs, name, sig] = await Promise.all([listSignoffs(firmId, visitId), myFullName(user.id), mySignature(user.id)]);
+          const blockers = signBlockers(content);
+          const status = signStatus(signoffs[0] ?? null, hash);
+          // The signature preview only when Sign will be offered; a missing image means "set it up again".
+          let preview: string | null = null;
+          if (sig && status.kind !== "signed" && blockers.length === 0) {
+            try {
+              preview = `data:image/png;base64,${Buffer.from(await readSignatureImage(sig.imagePath)).toString("base64")}`;
+            } catch (e) {
+              console.error(`Signature preview unavailable: ${String(e)}`);
+            }
+          }
+          return { hash, blockers, status, name, preview, signoffs };
+        })()
+      : null;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
   const rowsForCheck: ListRow[] = materials;
   const areaOf = (briefingId: string) => setups.find((s) => s.briefing.id === briefingId)?.briefing.workArea ?? "";
@@ -180,6 +206,19 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
             </Flag>
           )}
         </section>
+      )}
+      {signing && (
+        <SignPanel
+          firmId={firmId}
+          jobId={jobId}
+          visitId={visitId}
+          status={signing.status}
+          blockers={signing.blockers}
+          hash={signing.hash}
+          signer={{ name: signing.name, signature: signing.preview }}
+          signatureHref={`/signature?back=${encodeURIComponent(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}`)}`}
+          signedCopies={signing.signoffs.map((x) => ({ id: x.id, signedAt: x.signedAt, by: x.signerName, href: `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log?signoff=${x.id}` }))}
+        />
       )}
       <section className={styles.card}>
         <h2 className={styles.h2}>Summary of activities</h2>

@@ -138,13 +138,16 @@ added, moved or removed.
 | `components/setup-steps-bar.tsx` | Every part of a work area's morning setup, tappable (briefing, scope, inspection, Fix and check again). |
 | `components/visit-quick-actions.tsx` | The visit screen's quick actions at the bottom: Note, Photo, Sample, Check out. |
 | `components/fix-problem.tsx` | "Before saving" messages that scroll into view on every failed Save (useProblem). |
+| `lib/reports/signoff.ts` | Signing rules: initials, what blocks signing, signed / changed since signed, the signed date. |
+| `lib/db/signoffs.ts`, `lib/db/signoff-secret.ts` | Reading saved signatures and sign-offs; the server-only writes of signatures and sign-offs (secret key). |
+| `app/signature/` | `/signature`: set up the signature reviewers and admins sign with (type your name for cursive, or draw it). |
 | `lib/reports/daily-log.ts` | The Daily Log as it prints: header lines and Time \| Notes rows, built only from what was recorded on the visit. |
 | `lib/reports/data-sheet.ts` | The PCM Data Sheet as it prints: one row per sample, every number worked out by the app; COMMENTS and the key. |
 | `lib/reports/daily-log-docx.ts` | Writes the visit's paperwork as one Word file in the firm's layout: the Daily Log, then the landscape Data Sheet (draft mark, Reviewed by, Page x of y). |
 | `lib/db/daily-log.ts` | Gathers a visit's records for its Daily Log (after check-out and visit details). |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
 | `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
-| `lib/supabase/secret.ts` | The Supabase connection with the secret key (skips the security rules). Server-only, used only by `lib/db/photo-secret.ts`. |
+| `lib/supabase/secret.ts` | The Supabase connection with the secret key (skips the security rules). Server-only, used only by `lib/db/photo-secret.ts` and `lib/db/signoff-secret.ts`. |
 | `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live or your Mac; previews get live links); invitations always open on the live app. |
 | `lib/ai/` | Report drafting with AI. Empty for now. Worker names and SSN last 4 are never sent to it. |
 | `lib/security/worker-identity.ts` | Encrypts a personal-sample worker's name and SSN last 4 on the server (AES-256-GCM, server secret key) and makes the keyed hash that finds the same worker on a job again. Server-only; values never logged. |
