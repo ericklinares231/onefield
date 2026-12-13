@@ -294,6 +294,15 @@ deleting it when a decision changes.
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).
+- **2026-12-12: The Daily Log (step 1).** Each checked-out visit with visit details
+  has a Daily Log to download as Word, in the firm's layout (Test job F): Date,
+  Client, Project, Work Location, Industrial Hygienist; Time | Notes ("1500"). Rows
+  come only from recorded data, word for word for notes; no AI yet. Lunch, hours,
+  mileage and expenses stay in the app (the rep logs them after each day) and don't
+  print. Marked "Draft: not yet reviewed" with a blank "Reviewed by" until reviewer
+  sign-off. Field blanks aren't rows (no pump times; they're on the data sheet).
+  Later: Excel data sheet, PDF, AI rewording (wording only), signature. Why: owner,
+  2026-12-12; the firm's real log has no hours or mileage.
 - **2026-12-12: Photos on a visit.** The tech adds photos on their open visit: where
   on site (typed), work area (picked, or "Not in a work area"). Kept **full size**:
   location and every other hidden detail (camera, thumbnails, text) are cut out of

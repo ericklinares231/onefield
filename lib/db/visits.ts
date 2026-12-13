@@ -60,6 +60,8 @@ export type VisitSummary = {
   /** The tech who made the visit. */
   userId: string;
   who: string;
+  /** The profile's full name, null when it has none (the daily log needs it). */
+  fullName: string | null;
   checkedInAt: string;
   checkedOutAt: string | null;
   checkoutEnteredLater: boolean;
@@ -90,6 +92,7 @@ export async function listJobVisits(firmId: string, jobId: string): Promise<Visi
       id: v.id,
       userId: v.user_id,
       who: p?.full_name ?? p?.email ?? "Unknown",
+      fullName: p?.full_name?.trim() || null,
       checkedInAt: v.checked_in_at,
       checkedOutAt: v.checked_out_at,
       checkoutEnteredLater: v.checkout_entered_later,
