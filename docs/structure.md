@@ -134,6 +134,10 @@ added, moved or removed.
 | `lib/db/documents.ts` | Job documents: save what was read, load a draft, list a job's documents, open links, create a job from a document (all or nothing). |
 | `lib/db/document-upload.ts` | Uploads a PDF from the browser straight to the firm's private storage folder. |
 | `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
+| `components/part-picker.tsx` | Numbered parts to jump to in a multi-part form (answered ones ✓) and Finish later. |
+| `components/setup-steps-bar.tsx` | Every part of a work area's morning setup, tappable (briefing, scope, inspection, Fix and check again). |
+| `components/visit-quick-actions.tsx` | The visit screen's quick actions at the bottom: Note, Photo, Sample, Check out. |
+| `components/fix-problem.tsx` | "Before saving" messages that scroll into view on every failed Save (useProblem). |
 | `lib/reports/daily-log.ts` | The Daily Log as it prints: header lines and Time \| Notes rows, built only from what was recorded on the visit. |
 | `lib/reports/data-sheet.ts` | The PCM Data Sheet as it prints: one row per sample, every number worked out by the app; COMMENTS and the key. |
 | `lib/reports/daily-log-docx.ts` | Writes the visit's paperwork as one Word file in the firm's layout: the Daily Log, then the landscape Data Sheet (draft mark, Reviewed by, Page x of y). |
