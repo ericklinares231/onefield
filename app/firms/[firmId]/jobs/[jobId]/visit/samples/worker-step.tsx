@@ -47,7 +47,7 @@ export function WorkerStep(props: {
             Last 4 digits of their SSN (never the full number)
           </label>
           <input id="wlast4" value={worker.last4} onChange={(e) => props.onType({ last4: e.target.value })} inputMode="numeric" autoComplete="off" className={styles.input} />
-          <p className={styles.muted}>Saved encrypted. After saving, only initials show on field screens; your reviewer and admin can see the name.</p>
+          <p className={styles.muted}>Kept private. Only initials show here.</p>
         </>
       )}
     </section>

@@ -6,7 +6,7 @@ import { describeRow, type ListRecords } from "@/lib/checks/scope";
 export function ListRecordsBox({ workArea, records }: { workArea: string; records: ListRecords }) {
   return (
     <Flag kind="review">
-      <strong>Not on the material list.</strong> It will be flagged for the reviewer and needs a scope change record.
+      <strong>Not on the material list.</strong> Needs a scope change record.
       <br />
       <br />
       <strong>What the list has there ({workArea}):</strong>{" "}

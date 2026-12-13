@@ -192,7 +192,7 @@ export function AddPhotoFlow(props: {
             </p>
           </>
         ) : (
-          <p style={{ margin: 0 }}>Take a photo now, or pick one taken on this visit. It&apos;s kept full size; location and other hidden details are removed before it leaves the phone.</p>
+          <p style={{ margin: 0 }}>Take or pick a photo from this visit. Location is removed.</p>
         )}
         <FixProblem problem={problem} />
         <label className={d.kind ? styles.secondary : styles.linkButton} style={{ textAlign: "center" }}>
@@ -247,7 +247,7 @@ export function AddPhotoFlow(props: {
         </>
       ) : (
         <>
-          <Flag kind="review">This photo has no time in it (for example a screenshot). Enter when it was taken.</Flag>
+          <Flag kind="review">No time in this photo. Enter when it was taken.</Flag>
           <div className={styles.grid2}>
             <div className={styles.field}>
               <label htmlFor="photoTime" className={styles.label}>

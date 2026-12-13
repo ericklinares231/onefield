@@ -69,7 +69,7 @@ export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null
       )}
       {flags > 0 ? (
         <Flag kind="review">
-          {flags} {flags === 1 ? "thing is" : "things are"} flagged for the reviewer (shown below).
+          {flags} {flags === 1 ? "flag" : "flags"} for the reviewer (below).
         </Flag>
       ) : (
         <Flag kind="ok">Nothing flagged.</Flag>

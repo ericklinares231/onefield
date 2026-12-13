@@ -185,7 +185,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
     return (
       <FieldPage back={back} eyebrow={job.address} title={title} step={frame("inspection")}>
         {parts("inspection")}
-        {!scope && <Flag kind="info">Today&apos;s scope isn&apos;t entered yet. You can add it after the inspection.</Flag>}
+        {!scope && <Flag kind="info">Scope not entered yet. Add it anytime.</Flag>}
         <InspectionForm firmId={firmId} visitId={open.id} briefingId={setup.briefing.id} workArea={setup.briefing.workArea} briefing={setup.briefing.answers} laterHref={visitHref} />
       </FieldPage>
     );

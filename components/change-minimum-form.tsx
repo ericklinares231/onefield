@@ -64,7 +64,7 @@ export function ChangeMinimumForm(props: { firmId: string; visitId: string; work
   const off = busy || failed;
   return (
     <div className={styles.stack}>
-      {draft.restored && <Flag kind="info">Your unsaved change is back, as you left it.</Flag>}
+      {draft.restored && <Flag kind="info">Back where you left off.</Flag>}
       <span className={styles.label}>Which minimum?</span>
       <div className={styles.stack} role="group" aria-label="Which minimum">
         {rules.map((r) => (

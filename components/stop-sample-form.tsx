@@ -53,8 +53,8 @@ export function StopSampleForm(props: { firmId: string; visitId: string; sampleI
   const failed = save.state.status === "failed";
   return (
     <div className={styles.stack}>
-      {draft.restored && <Flag kind="info">Your unsaved stop is back, as you left it.</Flag>}
-      {afterCheckout && <Flag kind="info">You&apos;ve checked out, so enter the time the pump stopped and why it&apos;s added now.</Flag>}
+      {draft.restored && <Flag kind="info">Back where you left off.</Flag>}
+      {afterCheckout && <Flag kind="info">Enter when the pump stopped, and why it&apos;s late.</Flag>}
       <label htmlFor={`post-${sampleId}`} className={styles.label}>
         Pump flow now (LPM, post-sample check)
       </label>

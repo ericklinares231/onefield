@@ -193,7 +193,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
 
   return (
     <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample" step={{ n: at + 1, of: screens.length, label: labels[current] }}>
-      {draft.restored && <Flag kind="info">Your unsaved sample is back, as you left it.</Flag>}
+      {draft.restored && <Flag kind="info">Back where you left off.</Flag>}
 
       {current === "type" && (
         <section className={`${styles.card} ${styles.stack}`}>
@@ -248,7 +248,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
             Containment size of {d.workArea} (square feet)
           </label>
           <input id="sf" value={d.squareFeet} onChange={(e) => set({ squareFeet: e.target.value })} inputMode="numeric" placeholder="e.g. 1,500" className={styles.input} />
-          <p className={styles.muted}>Asked once per work area. It sets how many clearance samples are needed (under 1,500 SF: 2; under 5,000 SF: 3; 5,000 SF and up: 4).</p>
+          <p className={styles.muted}>Asked once per work area.</p>
         </section>
       )}
 

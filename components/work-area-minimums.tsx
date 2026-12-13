@@ -32,7 +32,7 @@ export function WorkAreaMinimums(props: {
               Today&apos;s work: <strong>{activitiesText(a.today)}</strong>
             </span>
           ) : (
-            <Flag kind="review">Today&apos;s work wasn&apos;t answered, so the minimums couldn&apos;t be checked.</Flag>
+            <Flag kind="review">Today&apos;s work not answered.</Flag>
           )}
           {a.lines.map((l) =>
             l.met ? (

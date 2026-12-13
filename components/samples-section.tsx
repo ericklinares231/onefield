@@ -91,7 +91,7 @@ export function SamplesSection(props: {
       {samples.length === 0 && <p className={styles.muted}>No samples yet.</p>}
       {props.canCount && props.stop === "live" && samples.some((s) => s.method === "PCM" && !isRunning(s)) && (
         <p className={styles.muted} style={{ margin: 0 }}>
-          Fiber counts don&apos;t have to be done on site: enter them now, or later from the visit record.
+          Counts can wait until later.
         </p>
       )}
       <ClearanceVerdicts samples={samples} results={results} needs={props.needs} />

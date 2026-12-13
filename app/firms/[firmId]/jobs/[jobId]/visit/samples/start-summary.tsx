@@ -36,7 +36,7 @@ export function StartSummary(props: {
           </>
         )}
       </p>
-      {pumped && !props.calibrated && <Flag kind="review">No pump calibration recorded. The reviewer will see this.</Flag>}
+      {pumped && !props.calibrated && <Flag kind="review">No pump calibration recorded.</Flag>}
       {pumped && (
         <EnteredLaterFields
           id="start"

@@ -70,8 +70,8 @@ export function CountSampleForm(props: { firmId: string; visitId: string; sample
   const failed = save.state.status === "failed";
   return (
     <div className={styles.stack}>
-      {draft.restored && <Flag kind="info">Your unsaved count is back, as you left it.</Flag>}
-      {recount && <Flag kind="info">The first count is kept. The reviewer sees both, and the newest is used.</Flag>}
+      {draft.restored && <Flag kind="info">Back where you left off.</Flag>}
+      {recount && <Flag kind="info">The newest count is used. Both are kept.</Flag>}
       <label htmlFor={`fibers-${sampleId}`} className={styles.label}>
         Fibers counted
       </label>

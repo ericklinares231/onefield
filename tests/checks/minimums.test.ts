@@ -184,7 +184,7 @@ describe("a visit's minimums and shortfalls", () => {
       sizes: new Map(),
       changes: [],
     });
-    expect(shortfalls(areas)).toEqual(["Unit 2: today's work not answered, so its minimums can't be checked."]);
+    expect(shortfalls(areas)).toEqual(["Unit 2: today's work not answered."]);
   });
 
   it("the last visit's answer is offered for the next day", () => {

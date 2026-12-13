@@ -25,7 +25,7 @@ export function CrewScreen(props: Answer & { id: string; onChange: (p: Partial<A
         onChange={(v) => onChange({ crewLicensed: v })}
         disabled={disabled}
       />
-      {crewLicensed === false && <Flag kind="review">Crew not licensed: flagged for the reviewer.</Flag>}
+      {crewLicensed === false && <Flag kind="review">Crew not licensed.</Flag>}
       <label htmlFor={props.id} className={styles.label}>
         Number of workers
       </label>

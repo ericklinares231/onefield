@@ -15,6 +15,19 @@ Entry format:
 
 ---
 
+## 2026-12-12: Shorter words on field screens
+- Built: wording review: ~20 field sentences cut to what the tech needs; one "Back
+  where you left off." for every restored form; no "flagged for the reviewer" tails;
+  removed the out-of-date 2/3/4 clearance sentence on Start a sample; field headings
+  in normal case, darker and larger for sun (office screens unchanged).
+- Commits / migrations: d95d377; no migration.
+- Review routine: 436 unit tests pass/1 skip; lint and types OK; before/after
+  screenshots in ~/Documents/OneField-reports/screenshots/2026-12-12 Shorter words/.
+  /code-review: no findings. /security-review not run: wording and CSS only.
+- Live?: merged to main and pushed.
+- Left / next: reviewer sign-off with a drawn signature; PDF; real iPhone photo test.
+- Questions: none.
+
 ## 2026-12-12: Easier field screens (jump around, plain words)
 - Built: from a first-timer walkthrough: quick actions always at the bottom of the
   visit screen (Note, Photo, Sample, Check out); a stopped area has its own Fix and

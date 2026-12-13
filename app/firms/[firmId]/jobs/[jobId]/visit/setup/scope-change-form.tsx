@@ -179,7 +179,7 @@ export function ScopeChangeForm(props: {
 
   return (
     <>
-      {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
+      {stored.restored && <Flag kind="info">Back where you left off.</Flag>}
       <p className={styles.muted}>Part 2 of 2 · approval</p>
       <section className={`${styles.card} ${styles.stack}`}>
         <span>

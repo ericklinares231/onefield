@@ -265,3 +265,13 @@ tr > th.rowLabel {
   margin: 0;
   padding: 0 4px;
 }
+
+/* Field screens: section headings in normal case, darker and a bit larger, so
+   they read in sun (wording review, 2026-12-12). Office screens keep theirs. */
+.fieldPage h2 {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 700;
+}

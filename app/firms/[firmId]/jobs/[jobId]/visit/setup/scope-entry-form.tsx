@@ -220,10 +220,10 @@ export function ScopeEntryForm(props: {
   const newOnes = picks.filter((p) => p.materialId && newRows[p.materialId]);
   return (
     <>
-      {stored.restored && <Flag kind="info">Your unsaved scope is back, as you left it.</Flag>}
+      {stored.restored && <Flag kind="info">Back where you left off.</Flag>}
       {!existing && earlierRows.length === 0 && (
         <Flag kind="review">
-          <strong>No scope came with this job.</strong> Enter it from what you were told. You can start work; the reviewer confirms these rows later.
+          <strong>No scope came with this job.</strong> Enter what you were told. You can start work.
         </Flag>
       )}
       {existing && (

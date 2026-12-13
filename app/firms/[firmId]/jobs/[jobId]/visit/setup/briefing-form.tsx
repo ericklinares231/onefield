@@ -135,7 +135,7 @@ export function BriefingForm(props: {
 
   return (
     <>
-      {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
+      {stored.restored && <Flag kind="info">Back where you left off.</Flag>}
       {previous ? (
         <Flag kind="info">
           Carried over from <LocalTime iso={previous.at} withDate />. Tap Same or Change on each line; changes go in the log.
@@ -186,7 +186,7 @@ export function BriefingForm(props: {
       {lastScreen &&
         flags.map((f) => (
           <Flag key={f} kind="review">
-            {f} This will be flagged for the reviewer.
+            {f}
           </Flag>
         ))}
 

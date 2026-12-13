@@ -182,7 +182,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   if (screen === 0) {
     return (
       <>
-        {stored.restored && <Flag kind="info">Your unsaved answers are back, as you left them.</Flag>}
+        {stored.restored && <Flag kind="info">Back where you left off.</Flag>}
         {position}
         <CrewScreen
           id={`crew-${briefingId}`}
