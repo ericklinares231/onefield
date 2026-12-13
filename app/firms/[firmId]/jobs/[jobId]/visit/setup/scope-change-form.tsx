@@ -6,7 +6,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { ChoiceButtons } from "@/components/choice-buttons";
 import { BottomBar } from "@/components/field-page";
 import f from "@/components/field.module.css";
@@ -22,6 +22,7 @@ import type { ScopeChangeRecord, ScopeItemRecord } from "@/lib/db/visit-scope";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import { ListRecordsBox } from "./list-records-box";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Saved = {
   changeId: string;
@@ -67,7 +68,7 @@ export function ScopeChangeForm(props: {
   }));
   const d = stored.value;
   const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
@@ -165,7 +166,7 @@ export function ScopeChangeForm(props: {
             ))}
           </div>
         </section>
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        <FixProblem problem={problem} />
         <BottomBar>
           <button type="button" onClick={toPart2} className={styles.primary}>
             Next: who approved it
@@ -217,7 +218,7 @@ export function ScopeChangeForm(props: {
       </section>
       <EnteredLaterFields id="change" value={d.later} onChange={(v) => patch({ later: v })} disabled={locked} checkboxLabel="This was approved earlier" timeLabel="Time" reasonPlaceholder="e.g. Approved by phone before check-in" />
       <Flag kind="info">Saving adds it to the {workArea} list as entered by tech. The reviewer sees the change in the report.</Flag>
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
       <BottomBar>
         {failed && save.state.status === "failed" ? (
           <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />

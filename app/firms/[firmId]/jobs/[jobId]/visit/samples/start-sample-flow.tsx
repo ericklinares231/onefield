@@ -6,7 +6,7 @@
 // worker's name and SSN last 4 too, owner's choice, but dropped after 24
 // hours); the sample ID (MMDDYY-NN) is given when it's saved.
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { BottomBar, FieldPage } from "@/components/field-page";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
@@ -24,6 +24,7 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import type { SampleType } from "@/lib/db/samples";
 import { enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Screen = "type" | "worker" | "where" | "size" | "pump" | "start";
 /** A typed worker's name and last 4 are dropped from the phone after this long. */
@@ -80,7 +81,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   }));
   const d = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
 
   // A typed worker kept on the phone for more than a day is dropped.
   const { setValue } = draft;
@@ -268,7 +269,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
         />
       )}
 
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
 
       <BottomBar>
         {failed ? (

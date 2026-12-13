@@ -294,6 +294,14 @@ deleting it when a decision changes.
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).
+- **2026-12-12: The PCM data sheet is page 2 of the daily log's Word file.** The
+  firm's template has it there (not Excel), landscape, with its columns. Every number
+  from the app's tested calculations (minutes and litres from the pump taps, f/cc with
+  the blank subtracted; "<0.01", blanks "NFO"), never the sheet's own totals. Both
+  flows print ("10.0 / 10.0") so a pump that dropped shows; flow drift and results
+  that can't be worked out yet are written under COMMENTS; a sample not counted yet
+  says "Not counted yet". Replaces "the firm's Excel layout" in CLAUDE.md. Why: owner,
+  2026-12-12; the firm's own template.
 - **2026-12-12: The Daily Log (step 1).** Each checked-out visit with visit details
   has a Daily Log to download as Word, in the firm's layout (Test job F): Date,
   Client, Project, Work Location, Industrial Hygienist; Time | Notes ("1500"). Rows

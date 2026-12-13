@@ -1,9 +1,11 @@
 import "server-only";
-// The Daily Log as a Word file, in the pilot firm's layout: the firm name as
-// letterhead, the title, the header lines, a Time | Notes table, and
-// "Reviewed by" and "Page x of y" at the foot. Marked as a draft until reviewer
-// sign-off exists. Every word comes from buildDailyLog (daily-log.ts); the docx
-// library writes text as text, so nothing typed can become Word markup.
+// A visit's field paperwork as one Word file, in the pilot firm's layout: the
+// Daily Log (portrait: Time | Notes) then the Data Sheet (landscape: one row
+// per sample, COMMENTS, the key), each with the firm name as letterhead, the
+// header lines, and "Reviewed by" and "Page x of y" at the foot. Marked as a
+// draft until reviewer sign-off exists. Every word comes from buildDailyLog
+// and buildDataSheet; the docx library writes text as text, so nothing typed
+// can become Word markup.
 
 import {
   AlignmentType,
@@ -13,6 +15,7 @@ import {
   Header,
   Packer,
   PageNumber,
+  PageOrientation,
   Paragraph,
   ShadingType,
   Table,
@@ -22,6 +25,7 @@ import {
   WidthType,
 } from "docx";
 import { type DailyLog, printable } from "./daily-log";
+import { DATA_SHEET_COLUMNS, type DataSheet } from "./data-sheet";
 
 const FONT = "Times New Roman";
 // Characters XML forbids are removed (a pasted note can carry them; Word would refuse the file).
@@ -38,7 +42,15 @@ const cell = (paragraphs: Paragraph[], width: number, header = false) =>
     children: paragraphs,
   });
 
-export async function dailyLogDocx(log: DailyLog, firmName: string): Promise<Buffer> {
+/** Column widths from the firm's template (landscape, 0.5 in margins). */
+const SHEET_W = [1285, 4860, 990, 1140, 900, 810, 1110, 1030, 1040, 990];
+const SHEET_TOTAL = SHEET_W.reduce((a, b) => a + b, 0);
+
+const title = (text: string) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 }, children: [run(text, { bold: true, size: 28 })] });
+const headerLines = (lines: DailyLog["header"]) =>
+  lines.map(([label, value]) => new Paragraph({ spacing: { after: 60 }, children: [run(`${label}: `, { bold: true }), run(value)] }));
+
+export async function visitPaperworkDocx(log: DailyLog, sheet: DataSheet, firmName: string): Promise<Buffer> {
   const header = new Header({
     children: [
       new Paragraph({ alignment: AlignmentType.CENTER, children: [run("Draft: not yet reviewed", { bold: true, size: 18, color: "C00000" })] }),
@@ -83,17 +95,37 @@ export async function dailyLogDocx(log: DailyLog, firmName: string): Promise<Buf
     ],
   });
 
+  const sheetTable = new Table({
+    width: { size: SHEET_TOTAL, type: WidthType.DXA },
+    columnWidths: SHEET_W,
+    rows: [
+      new TableRow({ tableHeader: true, children: DATA_SHEET_COLUMNS.map((c, i) => cell([new Paragraph({ children: [run(c, { bold: true, size: 18 })] })], SHEET_W[i], true)) }),
+      ...sheet.rows.map((r) => new TableRow({ children: r.map((v, i) => cell([new Paragraph({ children: [run(v, { size: 18 })] })], SHEET_W[i])) })),
+    ],
+  });
+
   const doc = new Document({
     sections: [
       {
         properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } },
         headers: { default: header },
         footers: { default: footer },
+        children: [title(log.title), ...headerLines(log.header), new Paragraph({ spacing: { after: 120 }, children: [] }), table],
+      },
+      {
+        // Landscape like the firm's sheet (docx takes portrait sizes and turns them).
+        properties: { page: { size: { width: 12240, height: 15840, orientation: PageOrientation.LANDSCAPE }, margin: { top: 1080, bottom: 1080, left: 720, right: 720 } } },
+        headers: { default: header },
+        footers: { default: footer },
         children: [
-          new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 240 }, children: [run(log.title, { bold: true, size: 28 })] }),
-          ...log.header.map(([label, value]) => new Paragraph({ spacing: { after: 60 }, children: [run(`${label}: `, { bold: true }), run(value)] })),
+          title(sheet.title),
+          ...headerLines(sheet.header),
           new Paragraph({ spacing: { after: 120 }, children: [] }),
-          table,
+          sheetTable,
+          new Paragraph({ spacing: { before: 200, after: 60 }, children: [run("COMMENTS:", { bold: true })] }),
+          ...sheet.comments.map((c) => new Paragraph({ spacing: { after: 40 }, children: [run(c, { size: 20 })] })),
+          new Paragraph({ spacing: { before: 200, after: 60 }, children: [run("key", { bold: true })] }),
+          ...sheet.key.map(([code, label]) => new Paragraph({ spacing: { after: 0 }, children: [run(`${code}`, { bold: true, size: 20 }), run(`    ${label}`, { size: 20 })] })),
         ],
       },
     ],

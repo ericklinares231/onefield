@@ -8,6 +8,7 @@ import { clearAllDrafts } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 /** Check out now, or "I left earlier" with the time and a reason. */
 /** `running`: samples still running; check-out warns (pumps can't be stopped from the phone after it). */
@@ -18,7 +19,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
   const save = useFieldSave(firmId);
   const [open, setOpen] = useState(false);
   const [later, setLater] = useState(NOT_LATER);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
 
   const done = () => {
     // The visit is closed: nothing typed on this phone needs keeping now.
@@ -74,7 +75,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
         timeLabel="Time you left"
         reasonPlaceholder="e.g. Forgot to tap Check out"
       />
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
       {save.state.status === "failed" ? (
         <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && done())} onEdit={save.reset} />
       ) : (

@@ -6,7 +6,7 @@
 // until the server confirms the save.
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -27,6 +27,7 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import { blankDraft, type Draft, draftFrom, draftToAnswers, GroupEditor, groupProblem } from "./briefing-editors";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 export type PreviousBriefing = { id: string; at: string; answers: BriefingAnswers };
 
@@ -59,7 +60,7 @@ export function BriefingForm(props: {
   const { draft, taps, later, screen } = stored.value;
   const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
   const setDraft = (update: (d: Draft) => Draft) => stored.setValue((s) => ({ ...s, draft: update(s.draft) }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
 
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
@@ -185,7 +186,7 @@ export function BriefingForm(props: {
           reasonPlaceholder="e.g. Met the supervisor before signing in"
         />
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
 
       <BottomBar>
         {failed ? (

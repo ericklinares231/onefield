@@ -10,15 +10,12 @@ import { REMOVED_MEMBER } from "./dashboard";
 
 export type SampleType = { code: string; label: string; purpose: Purpose };
 
-/** The firm's active sample types, in the firm's order. */
-export async function listSampleTypes(firmId: string): Promise<SampleType[]> {
+/** The firm's active sample types, in the firm's order (with includeInactive, retired ones too, e.g. to label an old sheet). */
+export async function listSampleTypes(firmId: string, o: { includeInactive?: boolean } = {}): Promise<SampleType[]> {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("sample_types")
-    .select("code, label, purpose")
-    .eq("firm_id", firmId)
-    .eq("active", true)
-    .order("sort_order");
+  let query = supabase.from("sample_types").select("code, label, purpose").eq("firm_id", firmId);
+  if (!o.includeInactive) query = query.eq("active", true);
+  const { data, error } = await query.order("sort_order");
   if (error) throw new Error(`Could not load the sample types: ${error.message}`);
   return data as SampleType[];
 }

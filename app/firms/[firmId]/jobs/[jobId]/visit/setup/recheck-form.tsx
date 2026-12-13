@@ -6,7 +6,7 @@
 // confirms; every attempt is saved for the reviewer.
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
@@ -16,6 +16,7 @@ import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { ManometerScreen } from "./manometer-screen";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Saved = { recheckId: string; cause: string; fix: string; typed: string; positiveOk: boolean; later: LaterState; screen: number };
 
@@ -43,7 +44,7 @@ export function RecheckForm(props: {
   // A draft from before "entered later" was added has no later answer.
   const d: Saved = { ...stored.value, later: stored.value.later ?? NOT_LATER };
   const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
@@ -136,7 +137,7 @@ export function RecheckForm(props: {
         {props.reason && <Flag kind="review">{props.reason}</Flag>}
         {field("cause", "What caused it", "e.g. Exhaust hose came off the machine")}
         {field("fix", "What was fixed", "e.g. Hose reattached and taped")}
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        <FixProblem problem={problem} />
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
             Next
@@ -159,7 +160,7 @@ export function RecheckForm(props: {
           disabled={locked}
           allowNone={false}
         />
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        <FixProblem problem={problem} />
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
             Next
@@ -192,7 +193,7 @@ export function RecheckForm(props: {
         timeLabel="Time of the re-check"
         reasonPlaceholder="e.g. No signal in the basement"
       />
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
       <BottomBar>
         {failed && save.state.status === "failed" ? (
           <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && done())} onEdit={save.reset} />

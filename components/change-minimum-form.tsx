@@ -3,7 +3,7 @@
 // new number, today only or the rest of this job, and why. The reviewer sees
 // every change. Kept on the phone until the server confirms.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
 import { SaveStatus } from "@/components/save-status";
@@ -12,6 +12,7 @@ import { readMinimum, type Rule, RULE_LABEL, RULES } from "@/lib/checks/minimums
 import { checkShortText } from "@/lib/checks/short-text";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Draft = { open: boolean; changeId: string; rule: Rule | null; minimum: string; appliesTo: "today" | "job" | null; reason: string };
 
@@ -32,7 +33,7 @@ export function ChangeMinimumForm(props: { firmId: string; visitId: string; work
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
   // A rule kept in the draft that no longer applies to today's work is not chosen.
   const rule = d.rule && rules.includes(d.rule) ? d.rule : rules.length === 1 ? rules[0] : null;
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
 
   async function submit() {
     setProblem(null);
@@ -90,7 +91,7 @@ export function ChangeMinimumForm(props: { firmId: string; visitId: string; work
       </label>
       <input id={`why-min-${workArea}`} value={d.reason} onChange={(e) => set({ reason: e.target.value })} maxLength={500} placeholder="e.g. Small glovebag area, IH's call" disabled={off} className={styles.input} />
       <p className={styles.muted}>The reviewer sees this change and your reason.</p>
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
       {failed ? (
         <SaveStatus message={save.state.status === "failed" ? save.state.message : ""} onRetry={() => void submit()} onEdit={save.reset} />
       ) : (

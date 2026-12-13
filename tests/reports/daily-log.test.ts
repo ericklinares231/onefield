@@ -247,17 +247,24 @@ describe("dates and times as the firm writes them", () => {
 });
 
 describe("the Word file", () => {
-  it("opens as a Word file with the firm's words, the draft mark, and typed text kept as text", async () => {
-    const { dailyLogDocx } = await import("@/lib/reports/daily-log-docx");
+  it("opens as a Word file: the daily log, then the landscape data sheet, the draft mark, typed text kept as text", async () => {
+    const { visitPaperworkDocx } = await import("@/lib/reports/daily-log-docx");
+    const { buildDataSheet } = await import("@/lib/reports/data-sheet");
     const JSZip = (await import("jszip")).default;
     const tricky = { ...input, lines: [{ ...input.lines[0], body: "Bags <w:t>sealed</w:t> & labeled" }] };
-    const file = await dailyLogDocx(buildDailyLog(tricky), "Firm A (test)");
+    const log = buildDailyLog(tricky);
+    const sheet = buildDataSheet({ header: log.header, samples: input.samples, counts: new Map([["s1", { fibers: 0, fields: 100 }]]), sampleTypes: [{ code: "FB", label: "Field Blank" }] });
+    const file = await visitPaperworkDocx(log, sheet, "Firm A (test)");
     const zip = await JSZip.loadAsync(file);
     const body = await zip.file("word/document.xml")!.async("string");
     const head = (await Promise.all(Object.keys(zip.files).filter((n) => /word\/(header|footer)\d*\.xml/.test(n)).map((n) => zip.file(n)!.async("string")))).join("");
     expect(body).toContain("Asbestos Monitoring Project Daily Log");
     expect(body).toContain("Thursday October 29, 2026");
     expect(body).toContain("Bags &lt;w:t&gt;sealed&lt;/w:t&gt; &amp; labeled");
+    expect(body).toContain("Asbestos Monitoring Data Sheet");
+    expect(body).toContain("Results F/cc");
+    expect(body).toContain("NFO");
+    expect(body).toMatch(/w:orient="landscape"/);
     expect(head).toContain("Draft: not yet reviewed");
     expect(head).toContain("Reviewed by:");
     expect(head).toContain("Firm A (test)");

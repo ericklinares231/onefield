@@ -10,8 +10,8 @@ import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import type { VisitPhoto } from "@/lib/db/photos";
+import { fileSize } from "@/lib/db/photo-storage";
 
-const megabytes = (bytes: number) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 
 export function PhotosSection(props: {
   photos: VisitPhoto[];
@@ -55,7 +55,7 @@ export function PhotosSection(props: {
               <span className={styles.muted}>Taken by {p.by}</span>
               {p.url ? (
                 <a href={p.url} target="_blank" rel="noopener noreferrer" className={`${styles.secondary} ${f.buttonLink}`}>
-                  Open photo ({megabytes(p.bytes)})
+                  Open photo ({fileSize(p.bytes)})
                 </a>
               ) : (
                 <Flag kind="review">This photo&apos;s link couldn&apos;t be made. Reload the page.</Flag>

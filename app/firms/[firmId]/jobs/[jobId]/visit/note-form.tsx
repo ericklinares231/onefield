@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SavedNote, SaveStatus } from "@/components/save-status";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type NoteDraft = { lineId: string; body: string; later: LaterState };
 
@@ -20,7 +21,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
   const draft = useDraft<NoteDraft>(`${visitId}:note`, () => ({ lineId: crypto.randomUUID(), body: "", later: NOT_LATER }));
   const { body, later } = draft.value;
   const set = (patch: Partial<NoteDraft>) => draft.setValue((d) => ({ ...d, ...patch }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
 
   async function add() {
     setProblem(null);
@@ -73,7 +74,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
         timeLabel="Time it happened"
         reasonPlaceholder="e.g. No signal in the basement"
       />
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
       {save.state.status === "failed" ? (
         <SaveStatus
           message={save.state.message}

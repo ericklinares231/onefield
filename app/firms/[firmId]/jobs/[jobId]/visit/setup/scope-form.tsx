@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -24,6 +24,7 @@ import { SaveStatus } from "@/components/save-status";
 import { ListRecordsBox } from "./list-records-box";
 import { NO_REMOVAL_YET, RemovalPicker, removalProblem } from "./removal-picker";
 import { type CarriedScope, carriedPicks, type Pick, rowHint } from "./scope-picks";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Screen = "pick" | "typed" | number;
 type Saved = { scopeId: string; picks: Pick[]; screen: Screen; typed: { material: string; location: string }; more: boolean; later: LaterState };
@@ -52,7 +53,7 @@ export function ScopeForm(props: {
   }));
   const { picks, screen, typed, more, later } = stored.value;
   const patch = (p: Partial<Saved>) => stored.setValue((s) => ({ ...s, ...p }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
@@ -145,7 +146,7 @@ export function ScopeForm(props: {
             reasonPlaceholder="e.g. No signal in the basement"
           />
         )}
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        <FixProblem problem={problem} />
         <BottomBar>
           {failure || (
             <button
@@ -268,7 +269,7 @@ export function ScopeForm(props: {
           {split.noArea.map(rowToggle)}
         </section>
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
       <div className={styles.stack}>
         {!existing && !failed && (
           <button type="button" onClick={() => void send(true)} disabled={busy} className={styles.secondary}>

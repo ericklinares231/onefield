@@ -5,7 +5,7 @@
 // hours worked out on screen. Saving again later adds a new version.
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { BottomBar } from "@/components/field-page";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
@@ -14,6 +14,7 @@ import { checkDetails, describeHours, type DetailsInput } from "@/lib/checks/vis
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { SaveStatus } from "@/components/save-status";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Saved = { detailsId: string; input: DetailsInput; lunchOther: boolean };
 
@@ -50,7 +51,7 @@ export function DetailsForm(props: {
   }));
   const d = stored.value.input;
   const set = (p: Partial<DetailsInput>) => stored.setValue((s) => ({ ...s, input: { ...s.input, ...p } }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
@@ -171,7 +172,7 @@ export function DetailsForm(props: {
       ) : (
         <Flag kind="info">Total hours appear here once the times and lunch are filled in.</Flag>
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      <FixProblem problem={problem} />
 
       <BottomBar>
         {failed && save.state.status === "failed" ? (
