@@ -73,10 +73,10 @@ export function SendSignedCopy(props: { firmId: string; jobId: string; visitId: 
       const name = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "Signed daily log.pdf";
       file = new File([await res.blob()], name, { type: "application/pdf" });
     } catch {
-      setBusy(false);
       return setProblem("The PDF didn't download. Check your connection and try again.");
+    } finally {
+      setBusy(false);
     }
-    setBusy(false);
     if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) return share(file);
     // No file sharing here: download it, then open a new email to attach it to.
     const url = URL.createObjectURL(file);
