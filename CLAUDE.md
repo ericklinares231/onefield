@@ -110,7 +110,10 @@ changes in plain language, keep steps small, and say what to test after each cha
   and "Page x of y"; marked draft until a reviewer signs. Lunch, hours, mileage and
   expenses are logged in the app after each day and don't print (owner, 2026-12-12).
   The final report appends every daily log in date order. The daily PCM data sheet is
-  produced the same way in the firm's Excel layout. Reference: the pilot firm's blank
+  page 2 of the same Word file, as in the firm's template (landscape: Sample ID,
+  Sampling Location, Sample Type, Flow rate (pre / post), Start, Stop, Total Minutes,
+  Total Volume, Fibers/Field, Results F/cc; COMMENTS; key), every number worked out
+  by the app; a sample not counted yet says so. Reference: the pilot firm's blank
   template and the daily logs and data sheets of Test jobs B and F (one-day jobs).
 - See the "job setup" and "project monitoring day" sections of the product plan:
   morning setup, timed checks every 1-2 hours, samples, end-of-day close-out.

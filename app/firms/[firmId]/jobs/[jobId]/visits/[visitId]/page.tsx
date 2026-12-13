@@ -71,7 +71,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     workers,
   });
   const own = visit.userId === user.id && visit.checkedOutAt !== null;
-  // The Daily Log (after check-out and visit details): the download, or what to fix first.
+  // The Daily Log and Data Sheet (after check-out and visit details): the download, or what to fix first.
   const daily = visit.checkedOutAt && versions.length > 0 ? await loadDailyLog(firmId, jobId, visitId) : null;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
   const rowsForCheck: ListRow[] = materials;
@@ -166,13 +166,13 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
       />
       {daily && (
         <section className={`${styles.card} ${styles.stack}`}>
-          <h2 className={styles.h2}>Daily log</h2>
+          <h2 className={styles.h2}>Daily log and data sheet</h2>
           <p className={styles.muted} style={{ margin: 0 }}>
-            In the firm&apos;s layout, from what was recorded below. A draft until a reviewer signs it. Lunch, hours, mileage and expenses stay in the app.
+            One Word file in the firm&apos;s layout, from what was recorded below: the daily log, then the PCM data sheet. A draft until a reviewer signs it. Lunch, hours, mileage and expenses stay in the app.
           </p>
           {daily.ok ? (
             <a href={`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`} className={`${styles.primary} ${f.buttonLink}`} download>
-              Download daily log (Word)
+              Download daily log and data sheet (Word)
             </a>
           ) : (
             <Flag kind="review">
