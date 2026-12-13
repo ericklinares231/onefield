@@ -62,7 +62,7 @@ export async function visitPaperworkPdf(log: DailyLog, sheet: DataSheet, firmNam
   const doc = {
     info: { title: t(log.title), producer: "OneField", creator: "OneField" },
     pageSize: "LETTER",
-    pageMargins: [54, signed ? 64 : 76, 54, signed ? 76 : 56],
+    pageMargins: [54, signed ? 64 : 76, 54, signed ? 84 : 56],
     defaultStyle: { font: "Roboto", fontSize: 10 },
     header: (_page: number, _pages: number, size: { width: number }) => ({
       margin: [54, 22, 54, 0],
@@ -79,13 +79,13 @@ export async function visitPaperworkPdf(log: DailyLog, sheet: DataSheet, firmNam
           ? {
               width: "*",
               columns: [
-                { width: "auto", text: `Reviewed by: ${t(signed.initials)}`, margin: [0, 14, 6, 0] },
-                { width: 96, image: `data:image/png;base64,${Buffer.from(signed.signaturePng).toString("base64")}`, fit: [96, 32] },
-                { width: "*", text: `${t(signed.name)}, ${t(signed.signedAtText)}`, fontSize: 8, margin: [6, 16, 0, 0] },
+                { width: "auto", text: `Reviewed by: ${t(signed.initials)}`, margin: [0, 18, 6, 0] },
+                { width: 120, image: `data:image/png;base64,${Buffer.from(signed.signaturePng).toString("base64")}`, fit: [120, 40] },
+                { width: "*", text: `${t(signed.name)}, ${t(signed.signedAtText)}`, fontSize: 8, margin: [6, 20, 0, 0] },
               ],
             }
           : { width: "*", text: "Reviewed by: ______________" },
-        { width: "auto", text: `Page: ${page} of ${pages}`, fontSize: 9, alignment: "right", margin: [0, signed ? 16 : 0, 0, 0] },
+        { width: "auto", text: `Page: ${page} of ${pages}`, fontSize: 9, alignment: "right", margin: [0, signed ? 20 : 0, 0, 0] },
       ],
     }),
     content: [
