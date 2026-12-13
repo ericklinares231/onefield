@@ -32,7 +32,9 @@ export async function GET(request: Request, { params }: RouteContext<"/firms/[fi
     const found = (await listSignoffs(firmId, visitId)).find((x) => x.id === asked);
     if (!found) notFound();
     const file = await signedFile({ ...found, signaturePng: await readSignatureImage(found.signaturePath) });
-    return download(file, `Daily log ${found.signedAt.slice(0, 10)} (signed).docx`);
+    // Named by when it was signed, in the signer's time zone ("Daily log signed 2026-12-13 1335.docx").
+    const local = new Date(Date.parse(found.signedAt) + found.signerUtcOffsetMinutes * 60_000).toISOString();
+    return download(file, `Daily log signed ${local.slice(0, 10)} ${local.slice(11, 13)}${local.slice(14, 16)}.docx`);
   }
 
   // Otherwise: the signed copy when the newest sign-off still matches the visit; else the draft as it is now.
