@@ -15,6 +15,28 @@ Entry format:
 
 ---
 
+## 2026-12-13: Reviewer sign-off
+- Built: reviewers and admins save a signature once (typed name written in cursive,
+  or drawn) and sign a visit's daily log and data sheet with one tap after "Sign as
+  (name)?". Signing freezes a copy: the download is the signed copy (no draft mark;
+  footer "Reviewed by: initials", signature, signed time in the signer's time zone).
+  A later change shows "Changed since signed: sign again"; every signed copy stays
+  downloadable as signed. Blocked while anything is missing (uncounted samples,
+  results not worked out, TEM not back, listed problems). Techs can't sign.
+- Commits / migrations: 0f5cc6d, 6cf2ff4, bec551c, 2ea1acb, 62c0ed9; migration
+  20261213000023_report_signoffs applied live (Security Advisor: nothing new).
+- Review routine: 442 unit tests pass/1 skip; types and lint OK; rolled-back SQL test
+  passed twice; browser test at iPhone size (blocked, set up signature, sign, changed
+  since signed, old copy kept, tech blocked), screenshots in
+  ~/Documents/OneField-reports/screenshots/sign-off/. /security-review: one note
+  (real name in an example) fixed. /code-review: 9 findings, all fixed. Browser test
+  found 2 display issues (file name date, link layout), fixed.
+- Live?: merged to main and pushed.
+- Left / next: PDF with "Send signed PDF" (share sheet with the file attached);
+  real iPhone photo test. A visit with a TEM sample can't be signed until TEM results
+  can be entered.
+- Questions: none (typed name vs profile name left as is until field testing).
+
 ## 2026-12-12: Shorter words on field screens
 - Built: wording review: ~20 field sentences cut to what the tech needs; one "Back
   where you left off." for every restored form; no "flagged for the reviewer" tails;

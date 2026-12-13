@@ -303,6 +303,9 @@ deleting it when a decision changes.
   worked out, TEM not back, any listed problem). The server alone writes signatures
   and sign-offs (secret key, lib/db/signoff-secret.ts); the database checks the role,
   the check-out and that the signature is the signer's. Why: owner, 2026-12-12.
+- **2026-12-13: The typed signature name isn't tied to the profile name.** The report
+  prints the profile's full name; the cursive image is whatever the signer typed. Left
+  as is: signers are assumed to use their own name; revisit after field testing (owner).
 - **2026-12-12: Field screens: jump around, not one by one.** From a first-timer
   walkthrough: quick actions always at the bottom of the visit screen (Note, Photo,
   Sample, Check out); a stopped work area has its own Fix and check again button;
