@@ -5,6 +5,7 @@
 // every draft. Drafts older than a day are ignored. Decided 2026-11-26: the
 // phone may keep what was typed only while it is unsaved.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { dropAllPhotoDrafts } from "./photo-draft";
 
 const PREFIX = "onefield.draft.";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -34,13 +35,14 @@ function write<T>(key: string, value: T): void {
   }
 }
 
-/** Deletes every draft on this phone (after check-out and before sign-out). */
-export function clearAllDrafts(): void {
+/** Deletes every draft on this phone (after check-out and before sign-out), photos included; resolves when done. */
+export async function clearAllDrafts(): Promise<void> {
   try {
     for (const k of Object.keys(window.localStorage)) if (k.startsWith(PREFIX)) window.localStorage.removeItem(k);
   } catch {
     // Nothing to clear.
   }
+  await dropAllPhotoDrafts();
 }
 
 /**

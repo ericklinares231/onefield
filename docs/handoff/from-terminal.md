@@ -15,6 +15,32 @@ Entry format:
 
 ---
 
+## 2026-12-12: Photos on a visit
+- Built: "Add photo" on the visit screen (2 steps: take or pick; where on site, work
+  area, time). Full size; GPS and every other hidden detail cut out on the phone
+  without re-drawing (orientation and colour data kept). The phone uploads to a
+  private holding folder; the server checks the file and alone writes the real
+  photo and its record with the Supabase secret key (server-only), so the check
+  can't be skipped. Time from the photo, editable with a reason (entered later; the
+  photo's own time kept beside it); photos up to a day before check-in allowed.
+  The taker can delete, or delete and take a replacement, while the visit is open
+  (record kept: removed by, when). Office sees photos on the visit record (10-minute
+  links). Not in monitoring/clearance reports (pilot reports have none).
+- Commits / migrations: 8cfa387, b1458af, 9572646, fa2e833; migration
+  20261212000022_visit_photos applied live. New env var SUPABASE_SECRET_KEY (owner
+  added in Vercel Production + Preview and .env.local).
+- Review routine: 404 unit tests pass/1 skip (photo-file, what-users-try); lint and
+  types OK. tests/db/visit_photos.sql passed in a rolled-back trial (twice; nothing
+  persisted). /security-review: 1 MEDIUM (a tech could skip the server's GPS check
+  with their own login) fixed with server-only writes. /code-review: 10 findings, 9
+  fixed, 1 by owner decision (photos before check-in allowed). Supabase Security
+  Advisor: remove_visit_photo callable by signed-in users (intended; it checks the
+  taker and open visit). NOT run: screenshots, slow-4G, real iPhone (Test-firm run).
+- Live?: merged to main and pushed.
+- Left / next: Test-firm run (owner checks out of the open 11-28 visit first): real
+  iPhone photo, screenshot, 10+ MB, delete/replace. Then the daily report.
+- Questions: none.
+
 ## 2026-12-12: Dashboard sampling shortfalls
 - Built: "Needs attention" lists each visit checked out in the last 7 days that's
   short of its sampling minimums (first shortfall, "+n more"), linking to the visit.

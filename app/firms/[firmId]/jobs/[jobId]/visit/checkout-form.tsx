@@ -22,7 +22,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
 
   const done = () => {
     // The visit is closed: nothing typed on this phone needs keeping now.
-    clearAllDrafts();
+    void clearAllDrafts();
     // End of day, step 2 of 2: the visit details for the daily report.
     router.push(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/details?after=checkout`);
   };

@@ -39,6 +39,7 @@ added, moved or removed.
 | `app/firms/[firmId]/jobs/[jobId]/visit/` | `/firms/…/jobs/…/visit` | The tech's screen for today's visit: big Check in button, "Today" (what's done and what's left per work area), add to the log (now, or "this happened earlier" with a reason), check out. Failed saves stay on screen with Retry; unsaved entries are kept on the phone. |
 | `app/firms/[firmId]/worker-data/` | `/firms/…/worker-data` | Worker data (admins): when worker names and SSN last 4 are deleted, and who viewed them. |
 | `app/firms/[firmId]/minimums/` | `/firms/…/minimums` | Sampling minimums (admins): the numbers for new visits, a form to change them, and every past version. |
+| `app/firms/[firmId]/jobs/[jobId]/visit/photos/` | `/firms/…/jobs/…/visit/photos/new` | Add photo (`add-photo-flow.tsx`): Step 1 of 2: take or pick it (cleaned on the phone, kept full size); Step 2: where on site, work area, the time (the photo's own, or changed with a reason), Save photo. `?where=&area=` fills in a replacement for a deleted photo. The list and Delete or replace are `components/photos-section.tsx` and `components/delete-photo-button.tsx`. |
 | `app/firms/[firmId]/jobs/[jobId]/visit/samples/` | `/firms/…/jobs/…/visit/samples/new` | Start a sample (`start-sample-flow.tsx`): Step x of 4-6: type and PCM/TEM → worker for BZ/EX samples (`worker-step.tsx`: pick by initials or New worker) → where → containment size for the first clearance sample in a work area → pump flow and "Calibrated now" (`pump-step.tsx`) → Start pump (`start-summary.tsx`; a field blank has no pump). The list and Stop pump are shared pieces in `components/`. |
 | `app/firms/[firmId]/jobs/[jobId]/visit/setup/` | `/firms/…/jobs/…/visit/setup?area=…` | Morning setup for today's visit, per work area, one step at a time: Step 1 of 3 supervisor briefing (one question per screen on day 1; Same / Change on each line on later days), Step 2 of 3 today's scope (`scope-form.tsx`: pick from the list and the removal method; `scope-entry-form.tsx` and `site-material-form.tsx`: enter it on site when the job came with only an address; `scope-change-form.tsx`: the scope change record for something not on the list), Step 3 of 3 pre-work inspection (`crew-screen.tsx`: crew licensed and number of workers; the checklist; `manometer-screen.tsx`; `inspection-review-card.tsx` and authorize; `recheck-form.tsx`: Fix and check again after work is stopped or not authorized yet). `area-done.tsx` is the finish screen. The step comes from what's saved, so the tech comes back to it. |
 | `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/` | `/firms/…/jobs/…/visits/…` | One visit, read-only: the daily report preview. `day-header.tsx` shows the visit details as they'll print (with flags for the reviewer and every edit), or "Visit details missing"; below it the Summary of activities (Time / Activity). |
@@ -86,6 +87,7 @@ added, moved or removed.
 | `lib/checks/visit-minimums.ts` | A visit's minimums per work area (today's work, last visit's answer, each rule, the clearance need) and the shortfalls listed at check-out. |
 | `lib/checks/worker.ts` | A personal-sample worker as typed: full name, SSN last 4 (a full SSN is refused), initials, the label shown on field screens ("J.C. (worker 2)"), the firm's deletion schedule. |
 | `lib/checks/counts.ts` | Reading a typed fiber count (whole or half fibers) and fields counted (100 unless changed). |
+| `lib/checks/photo-file.ts` | Photo files: cuts location and every other hidden detail out of a JPEG or PNG without re-drawing it (full size), reads the time taken, and the server's re-check that nothing hidden is left. |
 | `lib/checks/samples.ts` | Air samples: reading a typed pump flow and containment size; flags (no calibration, started before calibration, times entered later). |
 | `lib/extract/` | Reading a job out of a document, with code only (no AI). Copies what is printed; never guesses. |
 | `lib/extract/read-pages.ts` | Reads each PDF page: uses the page's own text, or scans it (Tesseract OCR) if it's a picture. Runs on the server. |
@@ -106,6 +108,10 @@ added, moved or removed.
 | `lib/db/dashboard.ts` | Reads what the dashboard shows: the firm's recent and open visits, visits checked out recently, jobs with what their setup checks need, failed-save count (admins). |
 | `lib/db/dashboard-shortfalls.ts` | The sampling shortfalls of visits checked out in the last 7 days, worded by the same check as check-out (`visitShortfallLines`); a visit that can't be checked is listed as such instead of breaking the dashboard. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
+| `lib/db/photos.ts` | Reads a visit's photos with 10-minute links to open them; removed photos listed without a link. |
+| `lib/db/photo-storage.ts`, `photo-upload.ts`, `photo-draft.ts` | Where photos are stored (private bucket: the phone's holding folder `incoming/…`, and the real photos, written only by the server); the phone's upload (and deleting an unsaved one); keeping an unsaved photo on the phone until it saves. |
+| `lib/db/field-save-photos.ts` | Saves a photo (after checking the held file has nothing hidden left) or removes one. Called only by the one field-save function. |
+| `lib/db/photo-secret.ts` | The only writes made with the Supabase secret key: a checked photo's file and record, deleting photo files, clearing the holding folder at check-out. |
 | `lib/db/samples.ts` | Reads the firm's sample types, a visit's air samples, their fiber counts and its containment sizes. |
 | `lib/db/field-save-samples.ts` | Saves air samples: start (or a field blank), stop, containment size. Called only by the one field-save function. |
 | `lib/db/minimums.ts` | Reads the firm's minimums (every version), a job's today's-work answers and on-site changes; saves a new version of the firm's minimums (admins). |
@@ -129,6 +135,7 @@ added, moved or removed.
 | `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
 | `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
+| `lib/supabase/secret.ts` | The Supabase connection with the secret key (skips the security rules). Server-only, used only by `lib/db/photo-secret.ts`. |
 | `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live or your Mac; previews get live links); invitations always open on the live app. |
 | `lib/ai/` | Report drafting with AI. Empty for now. Worker names and SSN last 4 are never sent to it. |
 | `lib/security/worker-identity.ts` | Encrypts a personal-sample worker's name and SSN last 4 on the server (AES-256-GCM, server secret key) and makes the keyed hash that finds the same worker on a job again. Server-only; values never logged. |

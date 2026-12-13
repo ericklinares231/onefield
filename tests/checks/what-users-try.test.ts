@@ -18,6 +18,7 @@ import { checkShortText } from "@/lib/checks/short-text";
 import { checkDetails, readAmount } from "@/lib/checks/visit-details";
 import { checkLaterTime, checkTapTime } from "@/lib/checks/tap-time";
 import { readOneLine } from "@/lib/extract/one-line";
+import { cleanPhoto, HEIC_PROBLEM } from "@/lib/checks/photo-file";
 
 describe("manometer: odd things typed into the box", () => {
   it("reads a value with spaces around it", () => {
@@ -360,5 +361,20 @@ describe("personal-sample workers: odd things typed", () => {
 
   it("name: only a first name, numbers, emoji, 101 characters", () => {
     for (const bad of ["Jordan", "J0rdan Example", "Jordan 👷", `${"A".repeat(60)} ${"B".repeat(41)}`]) expect(readWorkerName(bad).ok, bad).toBe(false);
+  });
+});
+
+describe("photos: odd files a tech picks", () => {
+  const enc = (t: string) => new TextEncoder().encode(t);
+  it("a PDF or text file renamed .jpg is refused in plain words", () => {
+    expect(cleanPhoto(enc("%PDF-1.7 not a photo"))).toEqual({ ok: false, problem: "Only photos (JPEG or PNG) can be added." });
+    expect(cleanPhoto(new Uint8Array())).toEqual({ ok: false, problem: "Only photos (JPEG or PNG) can be added." });
+  });
+  it("an iPhone HEIC that wasn't converted is refused with what to do", () => {
+    const heic = new Uint8Array([0, 0, 0, 0x18, ...enc("ftypheic"), 0, 0, 0, 0]);
+    expect(cleanPhoto(heic)).toEqual({ ok: false, problem: HEIC_PROBLEM });
+  });
+  it("a JPEG cut off mid-download is refused, never half-saved", () => {
+    expect(cleanPhoto(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]))).toMatchObject({ ok: false });
   });
 });

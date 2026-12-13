@@ -294,6 +294,26 @@ deleting it when a decision changes.
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).
+- **2026-12-12: Photos on a visit.** The tech adds photos on their open visit: where
+  on site (typed), work area (picked, or "Not in a work area"). Kept **full size**:
+  location and every other hidden detail (camera, thumbnails, text) are cut out of
+  the file on the phone without re-drawing it, and the server re-checks the stored
+  file before the record saves. A real HEIC file is refused in plain words (iPhones
+  send JPEG for uploads; converting would mean re-drawing). The time taken comes from
+  the photo, and the tech can change it with a reason (saved as entered later; the
+  photo's own time is kept beside it); a photo with no time needs one typed. The tech
+  who took a photo can **delete it, or delete and take a replacement**, while the
+  visit is open: the picture is deleted for good, the record stays ("removed by …,
+  at …") for the reviewer. This is the one exception to "never drop saved field
+  data". Photos aren't in the monitoring or clearance reports (the pilot firm's past
+  reports have none); mold and inspection reports use them later. A photo may be
+  taken before check-in (up to a day before; no flag: the tech arriving early).
+  **Only the server writes photos:** the phone uploads to a private holding
+  folder, the server checks the file and writes the real photo and its record
+  with the Supabase secret key (server-only, `lib/db/photo-secret.ts`), so the
+  location check can't be skipped; the holding folder is cleared at check-out.
+  Why: owner, 2026-12-12; the secret key after /security-review found a tech
+  could skip the server's check with their own login.
 - **2026-12-12: Sampling shortfalls on the dashboard.** "Needs attention" lists each
   visit checked out in the last 7 days that's short of its sampling minimums (first
   shortfall, "+n more"), linking to the visit; open visits aren't listed (the IH may

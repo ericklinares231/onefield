@@ -24,6 +24,8 @@ import { CheckInButton } from "./check-in-button";
 import { CheckOutForm } from "./checkout-form";
 import { NoteForm } from "./note-form";
 import { SamplesSection } from "@/components/samples-section";
+import { PhotosSection } from "@/components/photos-section";
+import { listVisitPhotos } from "@/lib/db/photos";
 
 /** The tech's screen for today's visit: what's done and what's left, the log, check out. */
 export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/jobs/[jobId]/visit">) {
@@ -36,7 +38,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
-  const [lines, setups, scopes, samples, counts, sizes, versions, activities, changes, workers] = hereVisit
+  const [lines, setups, scopes, samples, counts, sizes, versions, activities, changes, workers, photos] = hereVisit
     ? await Promise.all([
         listVisitLog(firmId, hereVisit.id),
         listVisitMorningSetup(firmId, hereVisit.id),
@@ -48,8 +50,9 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
         listJobActivities(firmId, jobId),
         listJobMinimumChanges(firmId, jobId),
         listJobWorkers(firmId, jobId),
+        listVisitPhotos(firmId, hereVisit.id),
       ])
-    : [[], [], [], [], new Map(), new Map<string, number>(), [], [], [], []];
+    : [[], [], [], [], new Map(), new Map<string, number>(), [], [], [], [], []];
   const minimums = hereVisit
     ? visitMinimums({ visit: { ...hereVisit, checkedOutAt: null }, workAreas: setups.map((s) => s.briefing.workArea), activities, samples, versions, sizes, changes, workers })
     : { areas: [], noMinimums: false, workerLines: [] };
@@ -129,6 +132,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
 
           <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" counts={counts} needs={needs} workers={workers} canCount />
           <WorkAreaMinimums areas={minimums.areas} workerLines={minimums.workerLines} noMinimums={minimums.noMinimums} firmId={firmId} visitId={hereVisit.id} editable />
+          <PhotosSection photos={photos} editable={{ firmId, visitId: hereVisit.id, userId: user.id, newHref: `/firms/${firmId}/jobs/${jobId}/visit/photos/new` }} />
 
           {lines.length > 0 && (
             <section className={`${styles.card} ${styles.stack}`}>

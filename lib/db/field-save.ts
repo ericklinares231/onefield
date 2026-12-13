@@ -9,7 +9,8 @@ import "server-only";
 // field-save-briefing, field-save-inspection, field-save-recheck and
 // field-save-scope (morning setup),
 // field-save-details (end of day), field-save-samples (air samples),
-// field-save-counts (fiber counts), field-save-minimums (today's work, minimums).
+// field-save-counts (fiber counts), field-save-minimums (today's work, minimums),
+// field-save-photos (photos).
 
 import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -17,6 +18,7 @@ import { saveBriefing } from "./field-save-briefing";
 import { countSample } from "./field-save-counts";
 import { changeMinimum, setActivities } from "./field-save-minimums";
 import { saveInspection } from "./field-save-inspection";
+import { removePhoto, savePhoto } from "./field-save-photos";
 import { saveRecheck } from "./field-save-recheck";
 import { saveVisitDetails } from "./field-save-details";
 import { setClearanceArea, startSample, stopSample } from "./field-save-samples";
@@ -67,6 +69,10 @@ function handle(supabase: Supabase, firmId: string, userId: string, request: Fie
       return setActivities(supabase, firmId, userId, request);
     case "change-minimum":
       return changeMinimum(supabase, firmId, userId, request);
+    case "save-photo":
+      return savePhoto(supabase, firmId, userId, request);
+    case "remove-photo":
+      return removePhoto(supabase, firmId, userId, request);
   }
 }
 

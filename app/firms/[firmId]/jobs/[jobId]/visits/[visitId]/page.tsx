@@ -22,6 +22,8 @@ import { getVisitDetails } from "@/lib/db/visit-details";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getVisit, listVisitLog } from "@/lib/db/visits";
 import { SamplesSection } from "@/components/samples-section";
+import { PhotosSection } from "@/components/photos-section";
+import { listVisitPhotos } from "@/lib/db/photos";
 import { DayHeader } from "./day-header";
 import { RevealWorkers } from "./reveal-workers";
 
@@ -41,7 +43,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
   const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
   if (!job || !visit) notFound();
-  const [lines, setups, scopes, materials, versions, samples, counts, sizes, minimumVersions, activities, changes, workers] = await Promise.all([
+  const [lines, setups, scopes, materials, versions, samples, counts, sizes, minimumVersions, activities, changes, workers, photos] = await Promise.all([
     listVisitLog(firmId, visitId),
     listVisitMorningSetup(firmId, visitId),
     listVisitScopes(firmId, visitId),
@@ -54,6 +56,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     listJobActivities(firmId, jobId),
     listJobMinimumChanges(firmId, jobId),
     listJobWorkers(firmId, jobId),
+    listVisitPhotos(firmId, visitId),
   ]);
   const minimums = visitMinimums({
     visit,
@@ -211,6 +214,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           canCount={visit.userId === user.id || me.role === "admin" || me.role === "reviewer"}
         />
       )}
+      <PhotosSection photos={photos} />
     </FieldPage>
   );
 }
