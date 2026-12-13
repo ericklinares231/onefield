@@ -23,14 +23,15 @@ const must = (r, what) => {
 
 const firm = must(await db.from("firms").select("id").eq("name", FIRM_NAME).single(), "find Test firm");
 
-const existing = must(await db.auth.admin.listUsers({ perPage: 1000 }), "list users").users;
 const ids = {};
 for (const p of PEOPLE) {
-  let user = existing.find((u) => u.email === p.email);
-  if (!user) user = must(await db.auth.admin.createUser({ email: p.email, email_confirm: true }), `create ${p.email}`).user;
-  ids[p.key] = user.id;
-  must(await db.from("profiles").update({ full_name: p.name }).eq("id", user.id), `name ${p.email}`);
-  must(await db.from("memberships").upsert({ firm_id: firm.id, user_id: user.id, role: p.role, active: true }, { onConflict: "firm_id,user_id" }), `membership ${p.email}`);
+  // Found by email in profiles (one row per auth user), so it works however many users the project has.
+  const found = must(await db.from("profiles").select("id").eq("email", p.email).maybeSingle(), `find ${p.email}`);
+  const id = found?.id ?? must(await db.auth.admin.createUser({ email: p.email, email_confirm: true }), `create ${p.email}`).user.id;
+  ids[p.key] = id;
+  const named = must(await db.from("profiles").upsert({ id, email: p.email, full_name: p.name }).select("id"), `name ${p.email}`);
+  if (named.length !== 1) throw new Error(`name ${p.email}: profile not saved`);
+  must(await db.from("memberships").upsert({ firm_id: firm.id, user_id: id, role: p.role, active: true }, { onConflict: "firm_id,user_id" }), `membership ${p.email}`);
 }
 
 let job = must(await db.from("jobs").select("id").eq("firm_id", firm.id).eq("address", JOB.address).maybeSingle(), "find job");

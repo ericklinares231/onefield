@@ -10,9 +10,8 @@ import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import type { VisitPhoto } from "@/lib/db/photos";
+import { fileSize } from "@/lib/db/photo-storage";
 
-/** "3.2 MB", or "40 KB" for a small file (never "0.0 MB"). */
-export const fileSize = (bytes: number) => (bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`);
 
 export function PhotosSection(props: {
   photos: VisitPhoto[];

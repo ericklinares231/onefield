@@ -20,11 +20,11 @@ import { cleanPhoto, photoTimeIso } from "@/lib/checks/photo-file";
 import { checkShortText } from "@/lib/checks/short-text";
 import type { FieldSaveRequest } from "@/lib/db/field-save-types";
 import { dropPhotoDraft, keepPhotoDraft, readPhotoDraft } from "@/lib/db/photo-draft";
-import { MAX_PHOTO_BYTES, photoContentType } from "@/lib/db/photo-storage";
+import { fileSize, MAX_PHOTO_BYTES, photoContentType } from "@/lib/db/photo-storage";
 import { deleteUnsavedPhoto, uploadVisitPhoto } from "@/lib/db/photo-upload";
 import { useDraft } from "@/lib/db/use-draft";
 import { NOT_SAVED, rememberFailedAttempt, useFieldSave } from "@/lib/db/use-field-save";
-import { FixProblem } from "@/components/fix-problem";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Draft = {
   photoId: string;
@@ -74,7 +74,7 @@ export function AddPhotoFlow(props: {
   const [file, setFile] = useState<Uint8Array | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [reading, setReading] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
   const [uploadFailed, setUploadFailed] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const busy = uploading || save.state.status === "saving";
@@ -188,13 +188,13 @@ export function AddPhotoFlow(props: {
             {/* eslint-disable-next-line @next/next/no-img-element -- a local preview of the phone's own photo */}
             <img src={preview} alt="The photo to add" style={{ width: "100%", borderRadius: 8 }} />
             <p className={styles.muted} style={{ margin: 0 }}>
-              Full size, {(d.bytes / (1024 * 1024)).toFixed(1)} MB. Location and other hidden details were removed on this phone.
+              Full size, {fileSize(d.bytes)}. Location and other hidden details were removed on this phone.
             </p>
           </>
         ) : (
           <p style={{ margin: 0 }}>Take a photo now, or pick one taken on this visit. It&apos;s kept full size; location and other hidden details are removed before it leaves the phone.</p>
         )}
-        {problem && <FixProblem>{problem}</FixProblem>}
+        <FixProblem problem={problem} />
         <label className={d.kind ? styles.secondary : styles.linkButton} style={{ textAlign: "center" }}>
           {reading ? "Reading the photo…" : d.kind ? "Pick a different photo" : "Take or pick a photo"}
           <input type="file" accept="image/*" hidden disabled={reading} onChange={(e) => void pick(e.target.files?.[0])} />
@@ -264,7 +264,7 @@ export function AddPhotoFlow(props: {
           </div>
         </>
       )}
-      {problem && <FixProblem>{problem}</FixProblem>}
+      <FixProblem problem={problem} />
       <SaveStatus message={failedMessage} onRetry={() => void submit()} />
       <BottomBar>
         <button type="button" className={styles.primary} disabled={busy} onClick={() => void submit()}>

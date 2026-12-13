@@ -22,3 +22,9 @@ export const incomingPrefix = (firmId: string, visitId: string) => `incoming/${f
 export function incomingPath(firmId: string, visitId: string, photoId: string, kind: "jpeg" | "png"): string {
   return `${incomingPrefix(firmId, visitId)}/${file(photoId, kind)}`;
 }
+
+/** "3.2 MB", or "40 KB" under 1 MB (never "0.0 MB" or "1024 KB"). */
+export function fileSize(bytes: number): string {
+  const kb = Math.max(1, Math.round(bytes / 1024));
+  return kb < 1024 ? `${kb} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}

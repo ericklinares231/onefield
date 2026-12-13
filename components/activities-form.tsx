@@ -5,14 +5,14 @@
 // The parent keys this form by the saved answer's id, so after a save it
 // starts again from the new answer (closed, showing it).
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+
 import { Flag } from "@/components/flag";
 import { SaveStatus } from "@/components/save-status";
 import styles from "@/components/ui.module.css";
 import { ACTIVITY_KEYS, ACTIVITY_LABEL, type Activities, activitiesText } from "@/lib/checks/minimums";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
-import { FixProblem } from "@/components/fix-problem";
+import { FixProblem, useProblem } from "@/components/fix-problem";
 
 type Draft = { open: boolean; activityId: string; picked: Activities };
 const NONE: Activities = { prep: false, abatement: false, clearance: false };
@@ -28,7 +28,7 @@ export function ActivitiesForm(props: { firmId: string; visitId: string; workAre
   }));
   const d = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useProblem();
 
   async function submit(chosen: Activities) {
     setProblem(null);
@@ -81,7 +81,7 @@ export function ActivitiesForm(props: { firmId: string; visitId: string; workAre
           </button>
         ))}
       </div>
-      {problem && <FixProblem>{problem}</FixProblem>}
+      <FixProblem problem={problem} />
       {failed ? (
         <SaveStatus message={save.state.status === "failed" ? save.state.message : ""} onRetry={() => void submit(d.picked)} onEdit={save.reset} />
       ) : (
