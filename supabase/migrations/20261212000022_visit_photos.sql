@@ -1,17 +1,21 @@
 -- Photos on a visit (owner, 2026-12-12): full size, JPEG or PNG, with every
--- piece of hidden detail (GPS, camera, thumbnails) cut out on the phone and
--- checked again by the server before the record saves. Only the "which way is
--- up" setting may stay.
+-- piece of hidden detail (GPS, camera, thumbnails) cut out on the phone. Only
+-- the "which way is up" setting and colour data may stay.
 --
--- visit_photos: one row per photo, added only to your own open visit, after
---   its file is in storage. Never edited. The person who took it may remove it
---   while the visit is open (remove_visit_photo): the row stays, marked
---   removed (who, when), and the file is deleted. A replacement is a new photo.
--- Storage: private bucket "visit-photos", files at
---   "<firm id>/<visit id>/<photo id>.jpg|png". Upload only into your own open
---   visit's folder; read by the firm's office or the person who uploaded;
---   deleted only by the uploader while the visit is open and only when no live
---   photo record points at the file.
+-- The phone can only put a photo in its open visit's holding folder
+-- ("incoming/<firm>/<visit>/<photo>.jpg|png", seen only by the uploader). The
+-- server checks the file there and alone writes the real photo
+-- ("<firm>/<visit>/<photo>.jpg|png") and its record, with the secret key, so
+-- the hidden-detail check can't be skipped (security review 2026-12-12). The
+-- holding folder is cleared on save and at check-out.
+--
+-- visit_photos: one row per photo, written only by the server, never edited.
+--   The database still checks the visit is the taker's own and open, and the
+--   file is in place. The person who took it may remove it while the visit is
+--   open (remove_visit_photo): the row stays, marked removed (who, when); the
+--   server then deletes the file. A replacement is a new photo.
+-- Storage reads: a real photo by whoever can see its record (the firm's office
+--   or the taker); a held file only by its uploader.
 
 -- PHOTOS ------------------------------------------------------------------------
 create table public.visit_photos (
@@ -33,7 +37,8 @@ create table public.visit_photos (
   bytes integer not null check (bytes between 1 and 52428800),
   storage_path text not null unique,
   saved_at timestamptz not null default now(),
-  created_by uuid not null default auth.uid() references public.profiles (id),
+  -- The tech who took it (set by the server, which checked the session).
+  created_by uuid not null references public.profiles (id),
   removed_at timestamptz,
   removed_by uuid references public.profiles (id),
   foreign key (visit_id, firm_id) references public.visits (id, firm_id) on delete restrict,
@@ -61,19 +66,12 @@ create policy "office sees firm photos, techs their own"
     or created_by = (select auth.uid())
   );
 
-create policy "tech adds a photo to their own open visit"
-  on public.visit_photos for insert to authenticated
-  with check (
-    created_by = (select auth.uid())
-    and (select private.is_member(firm_id))
-    and (select private.is_my_open_visit(visit_id))
-    and removed_at is null
-  );
+-- No insert, update or delete for signed-in people: only the server writes photos.
+revoke insert, update, delete on public.visit_photos from authenticated;
 
-revoke update, delete on public.visit_photos from authenticated;
-
--- The server's own save time, and the file must already be in storage,
--- uploaded by this same person.
+-- Even from the server: the visit is the taker's own and still open, the taker
+-- is an active member of the firm, a new photo isn't already removed, the file
+-- is in place, and the save time is the database's own.
 create function private.check_visit_photo()
 returns trigger
 language plpgsql
@@ -81,14 +79,17 @@ security definer
 set search_path = ''
 as $$
 begin
-  -- The insert policy's own rule, checked first (this runs as the database owner).
-  if not private.is_my_open_visit(new.visit_id) then
-    raise exception 'Photos are added only to your own open visit' using errcode = '42501';
-  end if;
   if not exists (
-    select 1 from storage.objects o
-    where o.bucket_id = 'visit-photos' and o.name = new.storage_path and o.owner_id = (select auth.uid())::text
+    select 1 from public.visits v
+    join public.memberships m on m.firm_id = v.firm_id and m.user_id = v.user_id and m.active
+    where v.id = new.visit_id and v.firm_id = new.firm_id and v.user_id = new.created_by and v.checked_out_at is null
   ) then
+    raise exception 'Photos are added only to the taker''s own open visit' using errcode = '42501';
+  end if;
+  if new.removed_at is not null or new.removed_by is not null then
+    raise exception 'A new photo can''t already be removed' using errcode = '23514';
+  end if;
+  if not exists (select 1 from storage.objects o where o.bucket_id = 'visit-photos' and o.name = new.storage_path) then
     raise exception 'The photo file is not uploaded' using errcode = '23503';
   end if;
   new.saved_at := now();
@@ -102,7 +103,7 @@ create trigger visit_photos_check
   for each row execute function private.check_visit_photo();
 
 -- Removing a photo: only the person who took it, only while their visit is
--- open. Safe to repeat. Returns the file to delete from storage.
+-- open. Safe to repeat. Returns the file for the server to delete.
 create function public.remove_visit_photo(p_photo uuid)
 returns text
 language plpgsql
@@ -127,49 +128,48 @@ revoke execute on function public.remove_visit_photo(uuid) from public, anon;
 grant execute on function public.remove_visit_photo(uuid) to authenticated;
 
 -- STORAGE -----------------------------------------------------------------------
--- Is this file path in the signed-in person's own open visit's folder?
+-- Is this a holding-folder path in the signed-in person's own open visit?
 -- (Compares as text, so an odd path is simply "no", never an error.)
-create function private.is_my_open_visit_path(object_name text)
+create function private.is_my_open_visit_incoming(object_name text)
 returns boolean
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select object_name ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png)$'
+  select object_name ~ '^incoming/[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.(jpg|png)$'
     and exists (
       select 1 from public.visits v
-      where v.firm_id::text = split_part(object_name, '/', 1)
-        and v.id::text = split_part(object_name, '/', 2)
+      where v.firm_id::text = split_part(object_name, '/', 2)
+        and v.id::text = split_part(object_name, '/', 3)
         and v.user_id = (select auth.uid())
         and v.checked_out_at is null
     );
 $$;
-revoke execute on function private.is_my_open_visit_path(text) from public, anon;
-grant execute on function private.is_my_open_visit_path(text) to authenticated;
+revoke execute on function private.is_my_open_visit_incoming(text) from public, anon;
+grant execute on function private.is_my_open_visit_incoming(text) to authenticated;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('visit-photos', 'visit-photos', false, 52428800, array['image/jpeg', 'image/png']);
 
-create policy "tech uploads photos to their own open visit"
+create policy "tech uploads photos to their open visit's holding folder"
   on storage.objects for insert to authenticated
-  with check (bucket_id = 'visit-photos' and private.is_my_open_visit_path(name));
+  with check (bucket_id = 'visit-photos' and private.is_my_open_visit_incoming(name));
 
-create policy "office and the uploader read photos"
+create policy "a held photo by its uploader; a saved photo by whoever sees its record"
   on storage.objects for select to authenticated
   using (
     bucket_id = 'visit-photos'
-    and (owner_id = (select auth.uid())::text or private.is_office_for_path(name))
+    and (
+      (name like 'incoming/%' and owner_id = (select auth.uid())::text)
+      or exists (select 1 from public.visit_photos p where p.storage_path = storage.objects.name)
+    )
   );
 
-create policy "uploader deletes a removed or unsaved photo while the visit is open"
+create policy "uploader deletes a held photo while the visit is open"
   on storage.objects for delete to authenticated
   using (
     bucket_id = 'visit-photos'
     and owner_id = (select auth.uid())::text
-    and private.is_my_open_visit_path(name)
-    and not exists (
-      select 1 from public.visit_photos p
-      where p.storage_path = storage.objects.name and p.removed_at is null
-    )
+    and private.is_my_open_visit_incoming(name)
   );

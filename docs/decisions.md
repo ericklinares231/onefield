@@ -306,8 +306,14 @@ deleting it when a decision changes.
   visit is open: the picture is deleted for good, the record stays ("removed by …,
   at …") for the reviewer. This is the one exception to "never drop saved field
   data". Photos aren't in the monitoring or clearance reports (the pilot firm's past
-  reports have none); mold and inspection reports use them later. Why: owner,
-  2026-12-12.
+  reports have none); mold and inspection reports use them later. A photo may be
+  taken before check-in (up to a day before; no flag: the tech arriving early).
+  **Only the server writes photos:** the phone uploads to a private holding
+  folder, the server checks the file and writes the real photo and its record
+  with the Supabase secret key (server-only, `lib/db/photo-secret.ts`), so the
+  location check can't be skipped; the holding folder is cleared at check-out.
+  Why: owner, 2026-12-12; the secret key after /security-review found a tech
+  could skip the server's check with their own login.
 - **2026-12-12: Sampling shortfalls on the dashboard.** "Needs attention" lists each
   visit checked out in the last 7 days that's short of its sampling minimums (first
   shortfall, "+n more"), linking to the visit; open visits aren't listed (the IH may

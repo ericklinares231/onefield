@@ -109,8 +109,9 @@ added, moved or removed.
 | `lib/db/dashboard-shortfalls.ts` | The sampling shortfalls of visits checked out in the last 7 days, worded by the same check as check-out (`visitShortfallLines`); a visit that can't be checked is listed as such instead of breaking the dashboard. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/photos.ts` | Reads a visit's photos with 10-minute links to open them; removed photos listed without a link. |
-| `lib/db/photo-storage.ts`, `photo-upload.ts`, `photo-draft.ts` | Where photos are stored (private bucket, firm/visit/photo); the phone's upload (and deleting an unsaved one); keeping an unsaved photo on the phone until it saves. |
-| `lib/db/field-save-photos.ts` | Saves a photo (after checking the stored file has nothing hidden left) or removes one. Called only by the one field-save function. |
+| `lib/db/photo-storage.ts`, `photo-upload.ts`, `photo-draft.ts` | Where photos are stored (private bucket: the phone's holding folder `incoming/…`, and the real photos, written only by the server); the phone's upload (and deleting an unsaved one); keeping an unsaved photo on the phone until it saves. |
+| `lib/db/field-save-photos.ts` | Saves a photo (after checking the held file has nothing hidden left) or removes one. Called only by the one field-save function. |
+| `lib/db/photo-secret.ts` | The only writes made with the Supabase secret key: a checked photo's file and record, deleting photo files, clearing the holding folder at check-out. |
 | `lib/db/samples.ts` | Reads the firm's sample types, a visit's air samples, their fiber counts and its containment sizes. |
 | `lib/db/field-save-samples.ts` | Saves air samples: start (or a field blank), stop, containment size. Called only by the one field-save function. |
 | `lib/db/minimums.ts` | Reads the firm's minimums (every version), a job's today's-work answers and on-site changes; saves a new version of the firm's minimums (admins). |
@@ -134,6 +135,7 @@ added, moved or removed.
 | `lib/db/invitations.ts` | Accepts any invitations waiting for your email when you sign in. |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
 | `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
+| `lib/supabase/secret.ts` | The Supabase connection with the secret key (skips the security rules). Server-only, used only by `lib/db/photo-secret.ts`. |
 | `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live or your Mac; previews get live links); invitations always open on the live app. |
 | `lib/ai/` | Report drafting with AI. Empty for now. Worker names and SSN last 4 are never sent to it. |
 | `lib/security/worker-identity.ts` | Encrypts a personal-sample worker's name and SSN last 4 on the server (AES-256-GCM, server secret key) and makes the keyed hash that finds the same worker on a job again. Server-only; values never logged. |
