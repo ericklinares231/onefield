@@ -15,6 +15,31 @@ Entry format:
 
 ---
 
+## 2026-12-12: PCM data sheet; first full browser test run
+- Built: the PCM data sheet as page 2 (landscape) of the visit's Word download, in
+  the firm's template layout (not Excel): every number from the app's calcs, flows
+  "pre / post", "Not counted yet", COMMENTS for drift, missing values, entered-later
+  times, below-blank and not-below-0.01 results. Browser test tools (tests/e2e:
+  Playwright with the Mac's Chrome, made-up @example.test people and a test job in
+  Test firm, one-time sign-in links, slow-4G timing). Owner confirmed the daily log
+  layout matches the firm's.
+- Test run (owner asked Claude to test itself): full fake visit at iPhone size passed
+  (setup, failing manometer → re-check, samples + counts, photo GPS removal verified
+  in storage, delete/replace, notes, check-out, visit details, Word download correct,
+  dashboard, reviewer view, other tech 404). Slow 4G: tap 0.05 s, save 0.8 s, screens
+  ~0.6 s. Found and fixed: "Before saving" problems hidden under the bottom buttons
+  (now scroll into view, every attempt, 16 forms); photo sizes "0.0 MB". Screenshots:
+  ~/Documents/OneField-reports/screenshots/2026-12-12 Test firm run/.
+- Commits / migrations: e7487e9, c81ed6b, 46eaa88, a78636c, 7548670; no migration.
+  New dev package @playwright/test 1.56.1.
+- Review routine: 433 unit tests pass/1 skip; lint and types OK. /security-review:
+  no findings (twice). /code-review: data sheet 8 fixed; test tools/forms 8 fixed.
+  Not re-run after the last fixes: the browser flow (the slow-4G script changed).
+- Live?: merged to main and pushed.
+- Left / next: a real iPhone photo (HEIC, camera); reviewer sign-off with a drawn
+  signature; PDF; AI rewording.
+- Questions: none.
+
 ## 2026-12-12: Daily log (step 1)
 - Built: "Download daily log (Word)" on the visit record after check-out and visit
   details, in the firm's layout (Test job F): firm name, "Asbestos Monitoring Project
