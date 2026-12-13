@@ -15,6 +15,24 @@ Entry format:
 
 ---
 
+## 2026-12-12: Easier field screens (jump around, plain words)
+- Built: from a first-timer walkthrough: quick actions always at the bottom of the
+  visit screen (Note, Photo, Sample, Check out); a stopped area has its own Fix and
+  check again button; every part of a work area's setup is tappable (folded into
+  "All parts of setup" on step screens); numbered jump-to-part and Finish later in
+  the briefing and inspection (saving opens the part to fix); unfinished briefings
+  listed; one tap starts a listed work area; plain words (− / + sign with why,
+  skip-items hint, today's work, counts can wait, HEIC with the setting fallback).
+  Manometer keeps no default sign (stored as typed).
+- Commits / migrations: 6294045, 74b69a1, dc1d31a; no migration.
+- Review routine: 436 unit tests pass/1 skip; lint and types OK; browser-checked at
+  iPhone size (screenshots in ~/Documents/OneField-reports/screenshots/2026-12-12
+  Easier field screens/). /security-review: no findings. /code-review: 9 findings,
+  all fixed.
+- Live?: merged to main and pushed.
+- Left / next: reviewer sign-off with a drawn signature; PDF; real iPhone photo test.
+- Questions: none.
+
 ## 2026-12-12: PCM data sheet; first full browser test run
 - Built: the PCM data sheet as page 2 (landscape) of the visit's Word download, in
   the firm's template layout (not Excel): every number from the app's calcs, flows
