@@ -303,6 +303,15 @@ deleting it when a decision changes.
   worked out, TEM not back, any listed problem). The server alone writes signatures
   and sign-offs (secret key, lib/db/signoff-secret.ts); the database checks the role,
   the check-out and that the signature is the signer's. Why: owner, 2026-12-12.
+- **2026-12-13: PDF, and sending a signed copy.** Every visit downloads as a PDF too,
+  the same pages as the Word file (draft until signed). "Send signed PDF" (reviewers
+  and admins, only when signed as the visit is now) opens the phone's share sheet
+  with the PDF attached; where files can't be shared, the PDF downloads and a new
+  email opens. No email service: the person's own app sends it, so OneField never
+  sees the address. OneField notes who sent which signed copy, how and when (add-only;
+  a closed share sheet notes nothing; choosing Mail then cancelling still counts).
+  A character the PDF font can't print stops the PDF rather than print a blank. Why:
+  owner, 2026-12-12/13.
 - **2026-12-13: The typed signature name isn't tied to the profile name.** The report
   prints the profile's full name; the cursive image is whatever the signer typed. Left
   as is: signers are assumed to use their own name; revisit after field testing (owner).

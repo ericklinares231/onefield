@@ -12,6 +12,7 @@ import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import type { SignStatus } from "@/lib/reports/signoff";
 import { signVisitLog } from "./actions";
+import { SendSignedCopy } from "./send-signed-copy";
 
 export function SignPanel(props: {
   firmId: string;
@@ -23,8 +24,12 @@ export function SignPanel(props: {
   hash: string;
   signer: { name: string | null; signature: string | null };
   signatureHref: string;
-  /** Every signed copy, newest first, each downloadable as it was signed. */
-  signedCopies: { id: string; signedAt: string; by: string; href: string }[];
+  /** Every signed copy, newest first, each downloadable as it was signed (Word and PDF). */
+  signedCopies: { id: string; signedAt: string; by: string; href: string; pdfHref: string }[];
+  /** The signed copy that matches the visit now, to send; null when not signed as it is. */
+  send: { signoffId: string; pdfHref: string; subject: string } | null;
+  /** When signed copies were sent, newest first (never to whom); null when the list couldn't load. */
+  sent: { id: string; at: string; by: string; how: "share_sheet" | "email_app" }[] | null;
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -97,15 +102,32 @@ export function SignPanel(props: {
         </>
       )}
       <FixProblem problem={problem} />
+      {props.send && <SendSignedCopy firmId={props.firmId} jobId={props.jobId} visitId={props.visitId} {...props.send} />}
+      {props.sent === null && <span className={styles.muted}>The list of sent copies couldn&apos;t load. Reload to try again.</span>}
+      {props.sent && props.sent.length > 0 && (
+        <div className={styles.stack}>
+          <span className={styles.muted}>Sent:</span>
+          {props.sent.map((x) => (
+            <span key={x.id}>
+              {x.by}, <LocalTime iso={x.at} withDate /> ({x.how === "share_sheet" ? "share sheet" : "PDF downloaded, email opened"})
+            </span>
+          ))}
+        </div>
+      )}
       {props.signedCopies.length > 0 && (
         <div className={styles.stack}>
           <span className={styles.muted}>Signed copies (each as it was signed):</span>
           {props.signedCopies.map((c) => (
-            <a key={c.id} href={c.href} download className={styles.back} style={{ margin: 0 }}>
-              <span>
-                {c.by}, <LocalTime iso={c.signedAt} withDate /> (Word)
-              </span>
-            </a>
+            <span key={c.id}>
+              {c.by}, <LocalTime iso={c.signedAt} withDate />:{" "}
+              <a href={c.href} download className={styles.back} style={{ margin: 0, display: "inline" }}>
+                Word
+              </a>
+              {" · "}
+              <a href={c.pdfHref} download className={styles.back} style={{ margin: 0, display: "inline" }}>
+                PDF
+              </a>
+            </span>
           ))}
         </div>
       )}

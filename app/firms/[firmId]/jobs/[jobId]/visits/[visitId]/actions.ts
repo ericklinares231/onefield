@@ -10,6 +10,7 @@ import { initialsOf, signBlockers, type SignedContent } from "@/lib/reports/sign
 import { listVisitSamples } from "@/lib/db/samples";
 import { requireUser } from "@/lib/db/session";
 import { getVisit } from "@/lib/db/visits";
+import { recordShare, type ShareMethod } from "@/lib/db/report-shares";
 import { listJobWorkers, revealWorkerIdentities } from "@/lib/db/workers";
 
 export type RevealedWorker =
@@ -98,4 +99,16 @@ export async function signVisitLog(firmId: string, jobId: string, visitId: strin
   }
   revalidatePath(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}`);
   return { ok: true };
+}
+
+/** Notes that a signed copy was sent (the phone's share sheet, or the email app); never to whom. */
+export async function recordSignedCopySent(firmId: string, jobId: string, visitId: string, signoffId: string, method: ShareMethod): Promise<{ ok: true } | { ok: false; message: string }> {
+  const user = await requireUser();
+  await requireFirmRole(user.id, firmId, ["admin", "reviewer"]);
+  if (method !== "share_sheet" && method !== "email_app") return { ok: false, message: "Something went wrong. Reload the page." };
+  if (!(await getVisit(firmId, jobId, visitId))) return { ok: false, message: "This visit wasn't found." };
+  if (!(await listSignoffs(firmId, visitId)).some((s) => s.id === signoffId)) return { ok: false, message: "That signed copy wasn't found. Reload the page." };
+  const r = await recordShare(firmId, signoffId, user.id, method);
+  if (r.ok) revalidatePath(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}`);
+  return r;
 }

@@ -6,7 +6,8 @@ const nextConfig: NextConfig = {
   // The PDF reader and the scanner (OCR) run on the server as plain Node
   // packages: they load helper files and a native drawing library at run time,
   // which bundling would break.
-  serverExternalPackages: ["pdfjs-dist", "tesseract.js", "tesseract.js-core", "@napi-rs/canvas"],
+  // The PDF writer (pdfmake, with pdfkit and fontkit) also reads its font files at run time.
+  serverExternalPackages: ["pdfjs-dist", "tesseract.js", "tesseract.js-core", "@napi-rs/canvas", "pdfmake", "fontkit"],
   // Files those packages load at run time, which the build can't detect on
   // its own: the English language data, the scanner's engine, its worker and
   // every package the worker loads, and the PDF reader's worker. Only the
@@ -33,6 +34,8 @@ const nextConfig: NextConfig = {
       ].map((pkg) => `./node_modules/${pkg}/**/*`),
       "./node_modules/pdfjs-dist/legacy/build/pdf.worker.mjs",
     ],
+    // The visit paperwork PDF: the font it prints with, and pdfkit's built-in font data.
+    "/firms/*/jobs/*/visits/*/daily-log": ["./node_modules/pdfmake/fonts/Roboto/*.ttf", "./node_modules/pdfkit/js/data/**/*"],
   },
 };
 

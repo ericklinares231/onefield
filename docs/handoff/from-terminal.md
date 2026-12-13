@@ -15,6 +15,29 @@ Entry format:
 
 ---
 
+## 2026-12-13: PDF and Send signed PDF
+- Built: every visit downloads as a PDF too (same pages as the Word file; draft until
+  signed; signed copies show Reviewed by, the signature and the time). "Send signed
+  PDF" (reviewers and admins, when signed as the visit is now) opens the phone's
+  share sheet with the PDF attached; on computers the PDF downloads and a new email
+  opens. OneField notes who sent which signed copy, how and when, never to whom.
+  Each signed copy has Word and PDF links. A character the PDF font can't print
+  stops the PDF with a message (the Word file still works).
+- Commits / migrations: 17039b3, 24b72fb, 423b8fa, 8685208, 9efa254; migration
+  20261213000024_report_shares applied live (Security Advisor: nothing new). New
+  packages: pdfmake 0.3.14, fontkit 2.0.4.
+- Review routine: 446 unit tests pass/1 skip; types and lint OK; rolled-back SQL test
+  passed; browser test at iPhone size (share sheet, cancel, computer download + email,
+  signed out, tech has no Send), screenshots in
+  ~/Documents/OneField-reports/screenshots/pdf-send/. /security-review: no findings.
+  /code-review: 7 findings, all fixed (main one: an expired sign-in could have
+  attached the sign-in page instead of the PDF). Browser re-test found a stuck
+  button label, fixed.
+- Live?: merged to main and pushed.
+- Left / next: real iPhone photo test (owner's phone); a real share-sheet send from
+  an iPhone. A visit with a TEM sample can't be signed until TEM results can be entered.
+- Questions: none.
+
 ## 2026-12-13: Reviewer sign-off
 - Built: reviewers and admins save a signature once (typed name written in cursive,
   or drawn) and sign a visit's daily log and data sheet with one tap after "Sign as
