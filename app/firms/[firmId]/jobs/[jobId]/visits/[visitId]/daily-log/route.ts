@@ -6,6 +6,9 @@ import { loadDailyLog } from "@/lib/db/daily-log";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { visitPaperworkDocx } from "@/lib/reports/daily-log-docx";
+import { readSignatureImage } from "@/lib/db/signoff-secret";
+import { contentHash, listSignoffs } from "@/lib/db/signoffs";
+import { signedText } from "@/lib/reports/signoff";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +21,22 @@ export async function GET(_request: Request, { params }: RouteContext<"/firms/[f
   if (!result.ok) {
     return new Response(result.problem, { status: 409, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "private, no-store" } });
   }
-  const file = await visitPaperworkDocx(result.log, result.sheet, firm.firmName);
+  // The signed copy when the newest sign-off still matches; otherwise the draft as it is now.
+  const signoffs = await listSignoffs(firmId, visitId);
+  const latest = signoffs[0];
+  const signedNow = latest && latest.contentHash === contentHash({ log: result.log, sheet: result.sheet }) ? latest : null;
+  const file = signedNow
+    ? await visitPaperworkDocx(signedNow.content.log, signedNow.content.sheet, firm.firmName, {
+        name: signedNow.signerName,
+        initials: signedNow.signerInitials,
+        signedAtText: signedText(signedNow.signedAt, result.utcOffsetMinutes),
+        signaturePng: await readSignatureImage(signedNow.signaturePath),
+      })
+    : await visitPaperworkDocx(result.log, result.sheet, firm.firmName);
   return new Response(new Uint8Array(file), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": `attachment; filename="Daily log ${result.reportDate}.docx"`,
+      "Content-Disposition": `attachment; filename="Daily log ${result.reportDate}${signedNow ? " (signed)" : " DRAFT"}.docx"`,
       "Cache-Control": "private, no-store",
     },
   });

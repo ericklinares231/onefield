@@ -294,6 +294,15 @@ deleting it when a decision changes.
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).
+- **2026-12-12: Reviewer sign-off.** Reviewers and admins sign a visit's daily log
+  and data sheet with a saved signature (drawn, or typed and written in cursive),
+  reused with one tap after "Sign as (name)?". Signing freezes a copy: the download is
+  that signed copy ("Reviewed by: initials", the signature, the date, no draft mark);
+  a later change shows "Changed since signed: sign again", and every sign-off is kept.
+  A log can't be signed while anything is missing (samples not counted, results not
+  worked out, TEM not back, any listed problem). The server alone writes signatures
+  and sign-offs (secret key, lib/db/signoff-secret.ts); the database checks the role,
+  the check-out and that the signature is the signer's. Why: owner, 2026-12-12.
 - **2026-12-12: Field screens: jump around, not one by one.** From a first-timer
   walkthrough: quick actions always at the bottom of the visit screen (Note, Photo,
   Sample, Check out); a stopped work area has its own Fix and check again button;

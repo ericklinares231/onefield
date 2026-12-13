@@ -270,3 +270,22 @@ describe("the Word file", () => {
     expect(head).toContain("Firm A (test)");
   });
 });
+
+describe("the signed Word file", () => {
+  it("no draft mark; Reviewed by with the initials, the signature image and the date", async () => {
+    const { visitPaperworkDocx } = await import("@/lib/reports/daily-log-docx");
+    const { buildDataSheet } = await import("@/lib/reports/data-sheet");
+    const { createCanvas } = await import("@napi-rs/canvas");
+    const JSZip = (await import("jszip")).default;
+    const log = buildDailyLog(input);
+    const sheet = buildDataSheet({ header: log.header, samples: input.samples, counts: new Map(), sampleTypes: [] });
+    const png = new Uint8Array(createCanvas(300, 100).toBuffer("image/png"));
+    const zip = await JSZip.loadAsync(await visitPaperworkDocx(log, sheet, "Firm A (test)", { name: "Test Reviewer", initials: "TR", signedAtText: "signed Oct 29, 2026 20:05", signaturePng: png }));
+    const parts = await Promise.all(Object.keys(zip.files).filter((n) => /word\/(header|footer)\d*\.xml/.test(n)).map((n) => zip.file(n)!.async("string")));
+    const head = parts.join("");
+    expect(head).not.toContain("Draft: not yet reviewed");
+    expect(head).toContain("Reviewed by: TR");
+    expect(head).toContain("Test Reviewer, signed Oct 29, 2026 20:05");
+    expect(Object.keys(zip.files).some((n) => n.startsWith("word/media/"))).toBe(true);
+  });
+});

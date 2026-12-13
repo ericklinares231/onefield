@@ -1,7 +1,12 @@
 "use server";
 
 import { workerLabel } from "@/lib/checks/worker";
+import { revalidatePath } from "next/cache";
+import { loadDailyLog } from "@/lib/db/daily-log";
 import { requireFirmRole } from "@/lib/db/memberships";
+import { writeSignoff } from "@/lib/db/signoff-secret";
+import { contentHash, myFullName, mySignature } from "@/lib/db/signoffs";
+import { initialsOf, signBlockers, type SignedContent } from "@/lib/reports/signoff";
 import { listVisitSamples } from "@/lib/db/samples";
 import { requireUser } from "@/lib/db/session";
 import { getVisit } from "@/lib/db/visits";
@@ -41,4 +46,43 @@ export async function revealVisitWorkers(firmId: string, jobId: string, visitId:
     console.error("Worker identities not shown:", e instanceof Error ? e.message : "unknown error");
     return { ok: false, message: "Worker names couldn't be shown right now. Try again; if it keeps failing, tell your admin." };
   }
+}
+
+/**
+ * Signs the visit's Daily Log and Data Sheet with the signer's saved signature
+ * (reviewers and admins). Signs exactly what was on screen: `shownHash` must
+ * match the log as it is now. Nothing missing is allowed (no samples not
+ * counted yet). The sign-off is written by the server only.
+ */
+export async function signVisitLog(firmId: string, jobId: string, visitId: string, shownHash: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const user = await requireUser();
+  const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer"]);
+  const [name, signature, daily] = await Promise.all([myFullName(user.id), mySignature(user.id), loadDailyLog(firmId, jobId, visitId)]);
+  if (!name) return { ok: false, message: "Add your full name first (Team page): it goes on the signed report." };
+  const initials = initialsOf(name);
+  if (!initials) return { ok: false, message: "Your name needs letters for your initials." };
+  if (!signature) return { ok: false, message: "Set up your signature first." };
+  if (!daily) return { ok: false, message: "This visit wasn't found." };
+  if (!daily.ok) return { ok: false, message: daily.problem };
+  const content: SignedContent = { log: daily.log, sheet: daily.sheet };
+  const blockers = signBlockers(content);
+  if (blockers.length) return { ok: false, message: `Not ready to sign:\n- ${blockers.join("\n- ")}` };
+  const hash = contentHash(content);
+  if (hash !== shownHash) return { ok: false, message: "The log changed while you were reading it. Reload the page and check it again." };
+  const saved = await writeSignoff({
+    id: crypto.randomUUID(),
+    firm_id: firmId,
+    job_id: jobId,
+    visit_id: visitId,
+    signed_by: user.id,
+    signer_name: name,
+    signer_initials: initials,
+    signer_role: me.role === "admin" ? "admin" : "reviewer",
+    signature_id: signature.id,
+    content,
+    content_hash: hash,
+  });
+  if (!saved.ok) return { ok: false, message: "Not signed. Try again." };
+  revalidatePath(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}`);
+  return { ok: true };
 }
