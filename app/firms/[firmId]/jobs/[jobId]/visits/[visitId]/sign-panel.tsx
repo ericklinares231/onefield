@@ -28,8 +28,8 @@ export function SignPanel(props: {
   signedCopies: { id: string; signedAt: string; by: string; href: string; pdfHref: string }[];
   /** The signed copy that matches the visit now, to send; null when not signed as it is. */
   send: { signoffId: string; pdfHref: string; subject: string } | null;
-  /** When signed copies were sent, newest first (never to whom). */
-  sent: { id: string; at: string; by: string; how: "share_sheet" | "email_app" }[];
+  /** When signed copies were sent, newest first (never to whom); null when the list couldn't load. */
+  sent: { id: string; at: string; by: string; how: "share_sheet" | "email_app" }[] | null;
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -103,7 +103,8 @@ export function SignPanel(props: {
       )}
       <FixProblem problem={problem} />
       {props.send && <SendSignedCopy firmId={props.firmId} jobId={props.jobId} visitId={props.visitId} {...props.send} />}
-      {props.sent.length > 0 && (
+      {props.sent === null && <span className={styles.muted}>The list of sent copies couldn&apos;t load. Reload to try again.</span>}
+      {props.sent && props.sent.length > 0 && (
         <div className={styles.stack}>
           <span className={styles.muted}>Sent:</span>
           {props.sent.map((x) => (

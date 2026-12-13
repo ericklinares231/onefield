@@ -26,11 +26,9 @@ import { SamplesSection } from "@/components/samples-section";
 import { PhotosSection } from "@/components/photos-section";
 import { listVisitPhotos } from "@/lib/db/photos";
 import { loadDailyLog } from "@/lib/db/daily-log";
-import { readSignatureImage } from "@/lib/db/signoff-secret";
-import { contentHash, listSignoffs, myFullName, mySignature } from "@/lib/db/signoffs";
-import { signBlockers, signStatus } from "@/lib/reports/signoff";
+import { signedText } from "@/lib/reports/signoff";
 import { SignPanel } from "./sign-panel";
-import { listShares } from "@/lib/db/report-shares";
+import { loadSigning } from "./signing";
 import { DayHeader } from "./day-header";
 import { RevealWorkers } from "./reveal-workers";
 
@@ -80,27 +78,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
   const daily = visit.checkedOutAt && versions.length > 0 ? await loadDailyLog(firmId, jobId, visitId) : null;
   // Review and sign (reviewers and admins), once the log can be made.
   const office = me.role === "admin" || me.role === "reviewer";
-  const signing =
-    office && daily?.ok
-      ? await (async () => {
-          const content = { log: daily.log, sheet: daily.sheet };
-          const hash = contentHash(content);
-          const [signoffs, name, sig] = await Promise.all([listSignoffs(firmId, visitId), myFullName(user.id), mySignature(user.id)]);
-          const blockers = signBlockers(content);
-          const status = signStatus(signoffs[0] ?? null, hash);
-          // The signature preview only when Sign will be offered; a missing image means "set it up again".
-          let preview: string | null = null;
-          if (sig && status.kind !== "signed" && blockers.length === 0) {
-            try {
-              preview = `data:image/png;base64,${Buffer.from(await readSignatureImage(sig.imagePath)).toString("base64")}`;
-            } catch (e) {
-              console.error(`Signature preview unavailable: ${String(e)}`);
-            }
-          }
-          const sent = await listShares(firmId, signoffs.map((x) => x.id));
-          return { hash, blockers, status, name, preview, signoffs, sent };
-        })()
-      : null;
+  const signing = office && daily?.ok ? await loadSigning(firmId, visitId, user.id, { log: daily.log, sheet: daily.sheet }) : null;
   const logHref = `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
   const rowsForCheck: ListRow[] = materials;
@@ -231,11 +209,11 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
               ? {
                   signoffId: signing.signoffs[0].id,
                   pdfHref: `${logHref}?signoff=${signing.signoffs[0].id}&format=pdf`,
-                  subject: `Signed daily log, ${signing.signoffs[0].content.log.header.find(([label]) => label === "Date")?.[1] ?? signing.signoffs[0].signedAt.slice(0, 10)}`,
+                  subject: `Signed daily log, ${signing.signoffs[0].content.log.header.find(([label]) => label === "Date")?.[1] ?? signedText(signing.signoffs[0].signedAt, signing.signoffs[0].signerUtcOffsetMinutes).replace("signed ", "")}`,
                 }
               : null
           }
-          sent={signing.sent.map((x) => ({ id: x.id, at: x.sharedAt, by: x.by, how: x.method }))}
+          sent={signing.sent?.map((x) => ({ id: x.id, at: x.sharedAt, by: x.by, how: x.method })) ?? null}
         />
       )}
       <section className={styles.card}>
