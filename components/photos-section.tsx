@@ -41,7 +41,17 @@ export function PhotosSection(props: {
                 <strong>Photo {p.number}</strong> · <LocalTime iso={p.takenAt} /> · {p.workArea ?? "Not in a work area"}
               </span>
               <span>{p.whereOnSite}</span>
-              {p.enteredLater && <span className={styles.muted}>Time entered later: {p.laterReason}</span>}
+              {p.enteredLater && (
+                <span className={styles.muted}>
+                  {p.fileTakenAt ? (
+                    <>
+                      Time changed by hand from <LocalTime iso={p.fileTakenAt} withDate /> (the photo&apos;s own time): {p.laterReason}
+                    </>
+                  ) : (
+                    <>Time entered by hand (the photo had none): {p.laterReason}</>
+                  )}
+                </span>
+              )}
               <span className={styles.muted}>Taken by {p.by}</span>
               {p.url ? (
                 <a href={p.url} target="_blank" rel="noopener noreferrer" className={`${styles.secondary} ${f.buttonLink}`}>

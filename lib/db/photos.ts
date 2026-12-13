@@ -16,6 +16,8 @@ export type VisitPhoto = {
   workArea: string | null;
   whereOnSite: string;
   takenAt: string;
+  /** The photo file's own time (null when it had none); differs from takenAt when the tech changed it. */
+  fileTakenAt: string | null;
   enteredLater: boolean;
   laterReason: string | null;
   bytes: number;
@@ -36,7 +38,7 @@ export async function listVisitPhotos(firmId: string, visitId: string): Promise<
   const { data, error } = await supabase
     .from("visit_photos")
     .select(
-      "id, work_area, where_on_site, taken_at, entered_later, later_reason, bytes, storage_path, created_by, removed_at, taker:profiles!visit_photos_created_by_fkey(email, full_name), remover:profiles!visit_photos_removed_by_fkey(email, full_name)",
+      "id, work_area, where_on_site, taken_at, file_taken_at, entered_later, later_reason, bytes, storage_path, created_by, removed_at, taker:profiles!visit_photos_created_by_fkey(email, full_name), remover:profiles!visit_photos_removed_by_fkey(email, full_name)",
     )
     .eq("firm_id", firmId)
     .eq("visit_id", visitId)
@@ -56,6 +58,7 @@ export async function listVisitPhotos(firmId: string, visitId: string): Promise<
     workArea: r.work_area as string | null,
     whereOnSite: r.where_on_site as string,
     takenAt: r.taken_at as string,
+    fileTakenAt: r.file_taken_at as string | null,
     enteredLater: r.entered_later as boolean,
     laterReason: r.later_reason as string | null,
     bytes: r.bytes as number,

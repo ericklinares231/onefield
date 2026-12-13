@@ -30,23 +30,33 @@ export async function savePhoto(supabase: Supabase, firmId: string, userId: stri
   if ("ok" in visit) return visit;
   const checkedInMs = Date.parse(visit.checked_in_at);
 
-  // When it was taken: from the photo file, or typed with a reason (never both, never neither).
+  // When it was taken: the photo file's own time, or a time the tech typed with a
+  // reason (required without a file time; allowed to change it). The file's
+  // own time is always kept for the reviewer.
+  let fileTakenAt: Date | null = null;
+  if (r.takenAt !== null) {
+    const ms = Date.parse(r.takenAt);
+    if (!Number.isFinite(ms)) return fail(BAD_REQUEST, "bad photo time");
+    fileTakenAt = new Date(ms);
+  }
   let takenAt: Date;
   let laterReason: string | null = null;
-  if (r.takenAt !== null && r.enteredLater === null) {
-    const t = checkLaterTime(r.takenAt, Date.now(), checkedInMs);
-    if ("problem" in t) {
-      if (t.problem === "before-check-in") return fail("This photo was taken before you checked in. Take a new one, or pick one taken on this visit.", t.problem);
-      return fail(TIME_PROBLEM_TEXT[t.problem], t.problem);
-    }
-    takenAt = t.at;
-  } else if (r.takenAt === null && r.enteredLater !== null) {
+  if (r.enteredLater !== null) {
     const t = entryTime(r.tappedAt, r.enteredLater, checkedInMs);
     if ("ok" in t) return t;
     takenAt = t.at;
     laterReason = t.laterReason;
+  } else if (r.takenAt !== null) {
+    const t = checkLaterTime(r.takenAt, Date.now(), checkedInMs);
+    if ("problem" in t) {
+      if (t.problem === "before-check-in") {
+        return fail("This photo's own time is before you checked in. If the camera's clock was wrong, tap Change the time; otherwise pick a photo taken on this visit.", t.problem);
+      }
+      return fail(TIME_PROBLEM_TEXT[t.problem], t.problem);
+    }
+    takenAt = t.at;
   } else {
-    return fail(BAD_REQUEST, "taken time and entered later both or neither");
+    return fail("Enter the time the photo was taken.", "no time");
   }
 
   const where = checkShortText(r.whereOnSite, "where on site this photo was taken");
@@ -81,6 +91,7 @@ export async function savePhoto(supabase: Supabase, firmId: string, userId: stri
     work_area: workArea,
     where_on_site: where.value,
     taken_at: takenAt.toISOString(),
+    file_taken_at: fileTakenAt?.toISOString() ?? null,
     entered_later: laterReason !== null,
     later_reason: laterReason,
     content_type: photoContentType(r.kind),

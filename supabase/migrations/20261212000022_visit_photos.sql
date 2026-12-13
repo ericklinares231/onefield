@@ -22,8 +22,11 @@ create table public.visit_photos (
   -- One of the visit's work areas, or null: not tied to a work area.
   work_area text check (work_area is null or length(trim(work_area)) between 1 and 200),
   where_on_site text not null check (length(trim(where_on_site)) between 1 and 200),
-  -- From the photo file, or typed by the tech (entered later, with a reason).
+  -- When it was taken: the photo file's own time, or a time the tech typed
+  -- (entered later, with a reason). file_taken_at keeps the file's own time
+  -- (null when the file has none), so a changed time is shown with the original.
   taken_at timestamptz not null,
+  file_taken_at timestamptz,
   entered_later boolean not null default false,
   later_reason text check (later_reason is null or length(later_reason) <= 500),
   content_type text not null check (content_type in ('image/jpeg', 'image/png')),
@@ -36,6 +39,7 @@ create table public.visit_photos (
   foreign key (visit_id, firm_id) references public.visits (id, firm_id) on delete restrict,
   foreign key (visit_id, job_id) references public.visits (id, job_id) on delete restrict,
   check (not entered_later or length(trim(coalesce(later_reason, ''))) > 0),
+  check (entered_later or (file_taken_at is not null and file_taken_at = taken_at)),
   check (storage_path = firm_id::text || '/' || visit_id::text || '/' || id::text
          || case content_type when 'image/png' then '.png' else '.jpg' end),
   check ((removed_at is null) = (removed_by is null))

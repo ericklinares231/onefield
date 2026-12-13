@@ -178,9 +178,10 @@ export type MinimumsRequest =
       /** One of the visit's work areas, or null: not tied to a work area. */
       workArea: string | null;
       whereOnSite: string;
-      /** The time read from the photo file; null when the file has none (then `enteredLater`). */
+      /** The time read from the photo file; null when the file has none. */
       takenAt: string | null;
       tappedAt: string;
+      /** A time typed by the tech, with a reason: required when the file has no time, optional to change it. */
       enteredLater: EnteredLater | null;
     }
   | { type: "remove-photo"; photoId: string; visitId: string }

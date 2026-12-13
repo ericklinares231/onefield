@@ -1,15 +1,16 @@
 "use client";
 // Add a photo, in two steps: (1) take or pick it: the phone cuts out every
 // hidden detail (GPS, camera, thumbnails) and reads the time it was taken,
-// keeping the picture full size; (2) where on site and the work area (and,
-// when the file has no time, the time and why it's entered later), then Save.
+// keeping the picture full size; (2) where on site and the work area, and the
+// time: the photo's own, or a time the tech types with a reason ("entered
+// later"; required when the file has none). Then Save.
 // The cleaned photo and the answers stay on the phone until the server
 // confirms, so an interruption never loses them.
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ChoiceButtons } from "@/components/choice-buttons";
-import { enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
+import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { BottomBar, FieldPage } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -59,7 +60,7 @@ export function AddPhotoFlow(props: {
     bytes: 0,
     whereOnSite: props.prefill.whereOnSite,
     workArea: props.prefill.workArea ?? "",
-    later: { ...NOT_LATER, earlier: true },
+    later: NOT_LATER,
     step: 1,
     tappedAt: null,
   }));
@@ -120,12 +121,10 @@ export function AddPhotoFlow(props: {
     const where = checkShortText(d.whereOnSite, "where on site this photo was taken");
     if (!where.ok) return { problem: where.problem };
     if (d.workArea === "") return { problem: "Pick the work area, or \"Not in a work area\"." };
-    let enteredLater = null;
-    if (d.takenAt === null) {
-      const later = enteredLaterFrom({ ...d.later, earlier: true }, "Enter the time the photo was taken.", "Say why the time is entered by hand.");
-      if (later && "problem" in later) return later;
-      enteredLater = later;
-    }
+    // No time in the file: the tech must type one. With one, they may change it.
+    const later = enteredLaterFrom({ ...d.later, earlier: d.takenAt === null || d.later.earlier }, "Enter the time the photo was taken.", "Say why the time is entered by hand.");
+    if (later && "problem" in later) return later;
+    const enteredLater = later;
     return {
       type: "save-photo",
       photoId: d.photoId,
@@ -217,9 +216,20 @@ export function AddPhotoFlow(props: {
         onChange={(v) => patch({ workArea: v === NO_AREA ? null : v })}
       />
       {d.takenAt ? (
-        <p style={{ margin: 0 }}>
-          Taken at <strong><LocalTime iso={d.takenAt} withDate /></strong> (from the photo).
-        </p>
+        <>
+          <p style={{ margin: 0 }}>
+            Taken at <strong><LocalTime iso={d.takenAt} withDate /></strong> (the photo&apos;s own time).
+          </p>
+          <EnteredLaterFields
+            id="photo"
+            value={d.later}
+            onChange={(later) => patch({ later })}
+            disabled={busy}
+            checkboxLabel="Change the time"
+            timeLabel="Time taken"
+            reasonPlaceholder="e.g. the camera's clock was off"
+          />
+        </>
       ) : (
         <>
           <Flag kind="review">This photo has no time in it (for example a screenshot). Enter when it was taken.</Flag>
@@ -228,13 +238,13 @@ export function AddPhotoFlow(props: {
               <label htmlFor="photoTime" className={styles.label}>
                 Time taken
               </label>
-              <input id="photoTime" type="time" value={d.later.time} disabled={busy} onChange={(e) => patch({ later: { ...d.later, earlier: true, time: e.target.value } })} className={styles.input} />
+              <input id="photoTime" type="time" value={d.later.time} disabled={busy} onChange={(e) => patch({ later: { ...d.later, time: e.target.value } })} className={styles.input} />
             </div>
             <div className={styles.field}>
               <label htmlFor="photoReason" className={styles.label}>
                 Why it&apos;s entered by hand
               </label>
-              <input id="photoReason" value={d.later.reason} disabled={busy} onChange={(e) => patch({ later: { ...d.later, earlier: true, reason: e.target.value } })} placeholder="e.g. screenshot of the manometer app" className={styles.input} />
+              <input id="photoReason" value={d.later.reason} disabled={busy} onChange={(e) => patch({ later: { ...d.later, reason: e.target.value } })} placeholder="e.g. screenshot of the manometer app" className={styles.input} />
             </div>
           </div>
         </>
