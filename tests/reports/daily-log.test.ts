@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildDailyLog, logDate, logTime } from "@/lib/reports/daily-log";
+import { buildDailyLog, type DailyLogInput, logDate, logTime } from "@/lib/reports/daily-log";
 import { EDT, input, sample, setup, t } from "./daily-log-fixture";
 
 
