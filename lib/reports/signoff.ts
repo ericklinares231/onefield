@@ -8,7 +8,7 @@ import type { DataSheet } from "./data-sheet";
 
 export type SignedContent = { log: DailyLog; sheet: DataSheet };
 
-/** "Erick Linares" → "EL"; "Ana María de la Cruz" → "AMDL" (up to 4 letters); null without letters. */
+/** "Pat Rivera" → "PR"; "Ana María de la Cruz" → "AMDL" (up to 4 letters); null without letters. */
 export function initialsOf(name: string): string | null {
   const letters = name
     .normalize("NFD")

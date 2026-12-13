@@ -9,7 +9,7 @@ const row = (code: string, fibers: string, result: string) => [code, "loc", "AB"
 
 describe("signing a daily log", () => {
   it("initials from the signer's name", () => {
-    expect(initialsOf("Erick Linares")).toBe("EL");
+    expect(initialsOf("Pat Rivera")).toBe("PR");
     expect(initialsOf("Ana María de la Cruz")).toBe("AMDL");
     expect(initialsOf("José-Luis Ñúñez")).toBe("JLN");
     expect(initialsOf("  ")).toBeNull();

@@ -111,7 +111,7 @@ export function SignatureForm(props: { name: string | null; backHref: string }) 
           <label htmlFor="sigName" className={styles.label}>
             Your name
           </label>
-          <input id="sigName" value={typed} maxLength={120} onChange={(e) => setTyped(e.target.value)} disabled={busy} className={styles.input} placeholder="e.g. Erick Linares" />
+          <input id="sigName" value={typed} maxLength={120} onChange={(e) => setTyped(e.target.value)} disabled={busy} className={styles.input} placeholder="e.g. Pat Rivera" />
         </div>
       )}
       <p className={styles.muted} style={{ margin: 0 }}>
