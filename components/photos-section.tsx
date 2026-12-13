@@ -66,7 +66,7 @@ export function PhotosSection(props: {
                   visitId={editable.visitId}
                   photoId={p.id}
                   label={`photo ${p.number}`}
-                  retakeHref={`${editable.newHref}?where=${encodeURIComponent(p.whereOnSite)}${p.workArea ? `&area=${encodeURIComponent(p.workArea)}` : ""}`}
+                  retakeHref={`${editable.newHref}?where=${encodeURIComponent(p.whereOnSite)}&area=${p.workArea === null ? "none" : encodeURIComponent(p.workArea)}`}
                 />
               )}
             </li>

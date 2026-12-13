@@ -22,7 +22,12 @@ export default async function NewPhotoPage({ params, searchParams }: PageProps<"
   const setups = await listVisitMorningSetup(firmId, open.id);
   const workAreas = [...new Set(setups.map((s) => s.briefing.workArea))];
   const text = (v: unknown) => (typeof v === "string" ? v.slice(0, 200) : "");
+  // A replacement: ?where= and ?area= (or ?area=none: not in a work area) from the deleted photo.
   const area = text(query.area);
+  const replacing = typeof query.where === "string";
+  const prefill = replacing
+    ? { whereOnSite: text(query.where), workArea: area === "none" ? null : workAreas.includes(area) ? area : ("" as const) }
+    : null;
 
   return (
     <AddPhotoFlow
@@ -31,7 +36,7 @@ export default async function NewPhotoPage({ params, searchParams }: PageProps<"
       visitHref={visitHref}
       address={job.address}
       workAreas={workAreas}
-      prefill={{ whereOnSite: text(query.where), workArea: workAreas.includes(area) ? area : null }}
+      prefill={prefill}
     />
   );
 }

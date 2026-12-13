@@ -35,14 +35,14 @@ function write<T>(key: string, value: T): void {
   }
 }
 
-/** Deletes every draft on this phone (after check-out and before sign-out). */
-export function clearAllDrafts(): void {
+/** Deletes every draft on this phone (after check-out and before sign-out), photos included; resolves when done. */
+export async function clearAllDrafts(): Promise<void> {
   try {
     for (const k of Object.keys(window.localStorage)) if (k.startsWith(PREFIX)) window.localStorage.removeItem(k);
   } catch {
     // Nothing to clear.
   }
-  void dropAllPhotoDrafts();
+  await dropAllPhotoDrafts();
 }
 
 /**

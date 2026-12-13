@@ -21,7 +21,7 @@ import { checkShortText } from "@/lib/checks/short-text";
 import type { FieldSaveRequest } from "@/lib/db/field-save-types";
 import { dropPhotoDraft, keepPhotoDraft, readPhotoDraft } from "@/lib/db/photo-draft";
 import { MAX_PHOTO_BYTES, photoContentType } from "@/lib/db/photo-storage";
-import { uploadVisitPhoto } from "@/lib/db/photo-upload";
+import { deleteUnsavedPhoto, uploadVisitPhoto } from "@/lib/db/photo-upload";
 import { useDraft } from "@/lib/db/use-draft";
 import { NOT_SAVED, rememberFailedAttempt, useFieldSave } from "@/lib/db/use-field-save";
 
@@ -38,6 +38,8 @@ type Draft = {
   step: 1 | 2;
   /** Fixed at the first Save tap, so a retry sends the same request. */
   tappedAt: string | null;
+  /** The file reached storage: a retry only re-sends the save, not the photo. */
+  uploaded: boolean;
 };
 
 const NO_AREA = "\u0000none";
@@ -49,20 +51,22 @@ export function AddPhotoFlow(props: {
   visitHref: string;
   address: string;
   workAreas: string[];
-  prefill: { whereOnSite: string; workArea: string | null };
+  /** A replacement for a deleted photo: its where and work area ("" = not picked). Kept in its own draft. */
+  prefill: { whereOnSite: string; workArea: string | null | "" } | null;
 }) {
   const router = useRouter();
   const save = useFieldSave(props.firmId);
-  const stored = useDraft<Draft>(`${props.visitId}:photo`, () => ({
+  const stored = useDraft<Draft>(`${props.visitId}:photo${props.prefill ? ":replace" : ""}`, () => ({
     photoId: crypto.randomUUID(),
     kind: null,
     takenAt: null,
     bytes: 0,
-    whereOnSite: props.prefill.whereOnSite,
-    workArea: props.prefill.workArea ?? "",
+    whereOnSite: props.prefill?.whereOnSite ?? "",
+    workArea: props.prefill ? props.prefill.workArea : "",
     later: NOT_LATER,
     step: 1,
     tappedAt: null,
+    uploaded: false,
   }));
   const d = stored.value;
   const patch = (p: Partial<Draft>) => stored.setValue((s) => ({ ...s, ...p }));
@@ -104,11 +108,13 @@ export function AddPhotoFlow(props: {
       const cleaned = cleanPhoto(new Uint8Array(await chosen.arrayBuffer()));
       if (!cleaned.ok) return setProblem(cleaned.problem);
       if (cleaned.bytes.length > MAX_PHOTO_BYTES) return setProblem("This photo is too large (over 50 MB).");
+      // The photo it replaces never saved: delete its file if it reached storage.
+      if (d.uploaded && d.kind) await deleteUnsavedPhoto(props.firmId, props.visitId, d.photoId, d.kind);
       await dropPhotoDraft(d.photoId);
       const photoId = crypto.randomUUID();
       await keepPhotoDraft(photoId, cleaned.bytes);
       setFile(cleaned.bytes);
-      patch({ photoId, kind: cleaned.kind, bytes: cleaned.bytes.length, takenAt: cleaned.takenAt ? photoTimeIso(cleaned.takenAt, phoneZone) : null, tappedAt: null });
+      patch({ photoId, kind: cleaned.kind, bytes: cleaned.bytes.length, takenAt: cleaned.takenAt ? photoTimeIso(cleaned.takenAt, phoneZone) : null, tappedAt: null, uploaded: false });
     } catch {
       setProblem("This photo couldn't be read. Take it again or pick another one.");
     } finally {
@@ -145,15 +151,23 @@ export function AddPhotoFlow(props: {
     if ("problem" in r) return setProblem(r.problem);
     if (r.type !== "save-photo" || !file || !d.kind) return;
     if (!d.tappedAt) patch({ tappedAt: r.tappedAt });
-    setUploading(true);
-    try {
-      await uploadVisitPhoto(props.firmId, props.visitId, d.photoId, d.kind, file);
-    } catch (e) {
-      rememberFailedAttempt(r, e);
-      setUploadFailed(NOT_SAVED);
-      return;
-    } finally {
-      setUploading(false);
+    if (!d.uploaded) {
+      setUploading(true);
+      let up: Awaited<ReturnType<typeof uploadVisitPhoto>>;
+      try {
+        up = await uploadVisitPhoto(props.firmId, props.visitId, d.photoId, d.kind, file);
+      } catch (e) {
+        up = { ok: false, retry: true, message: "", detail: String(e) };
+      } finally {
+        setUploading(false);
+      }
+      if (!up.ok) {
+        rememberFailedAttempt(r, up.detail);
+        if (up.retry) setUploadFailed(NOT_SAVED);
+        else setProblem(up.message);
+        return;
+      }
+      patch({ uploaded: true });
     }
     if (!(await save.run(r))) return;
     await dropPhotoDraft(d.photoId);

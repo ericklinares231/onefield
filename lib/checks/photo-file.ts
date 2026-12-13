@@ -1,10 +1,10 @@
 // Photo files: cut every piece of hidden detail (GPS, camera, thumbnails,
 // comments, text) out of a JPEG or PNG without re-drawing it, so the picture
 // stays full size and untouched. Only the "which way is up" setting is kept
-// (rewritten from scratch), plus the colour profile. The time the photo was
-// taken is read before the details are dropped. The phone runs cleanPhoto
-// before upload; the server runs hiddenDetailProblem on the stored file
-// before the record saves. Pure functions on bytes; nothing is guessed: a
+// (rewritten from scratch), plus the colour profile and Adobe colour flag.
+// The time the photo was taken is read before the details are dropped. The
+// phone runs cleanPhoto before upload; the server runs hiddenDetailProblem on
+// the stored file before the record saves. Pure functions on bytes; nothing is guessed: a
 // file that can't be read is refused, and a missing time is null.
 
 export type PhotoKind = "jpeg" | "png" | "heic";
@@ -102,7 +102,8 @@ function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
     const body = b.subarray(i + 2, i + len);
     i += len;
     if (m >= 0xe0 && m <= 0xef) {
-      if (m === 0xe2 && ascii(body, 0, ICC.length) === ICC) {
+      // The colour profile, and Adobe's colour-transform flag (without it some JPEGs show wrong colours).
+      if ((m === 0xe2 && ascii(body, 0, ICC.length) === ICC) || (m === 0xee && ascii(body, 0, 5) === "Adobe" && len === 14)) {
         walk.keep.push(seg);
         continue;
       }

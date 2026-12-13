@@ -60,6 +60,7 @@ function phoneJpeg(o: { orientation?: number; local?: string; offset?: string; e
     seg(0xe1, bytes("http://ns.adobe.com/xap/1.0/\0", `<x:xmpmeta>${SECRET}</x:xmpmeta>`)),
     seg(0xe2, bytes("ICC_PROFILE\0", [1, 1, 9, 9, 9])),
     seg(0xe2, bytes("MPF\0", [0, 0])),
+    seg(0xee, bytes("Adobe", [0, 100, 0, 0, 0, 0, 1])),
     seg(0xfe, bytes(`comment ${SECRET}`)),
     ...PICTURE,
     [0xff, 0xd9],
@@ -98,6 +99,7 @@ describe("cleaning a phone JPEG", () => {
   it("the picture data and colour profile are kept byte for byte (full size, not re-drawn)", () => {
     for (const p of PICTURE) expect(Buffer.from(r.bytes).includes(Buffer.from(p))).toBe(true);
     expect(has(r.bytes, "ICC_PROFILE")).toBe(true);
+    expect(has(r.bytes, "Adobe")).toBe(true); // colour-transform flag: dropping it can shift colours
   });
 
   it("the time taken is read before the details are dropped", () => {
