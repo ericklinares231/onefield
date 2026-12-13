@@ -52,7 +52,8 @@ export type FinalReportInput = {
   facts: LetterFacts | null;
   scope: { location: string; material: string }[];
   visits: SignedVisit[];
-  clearanceMinimum: number;
+  /** The firm's minimum for the job's containment; null when no containment size was recorded. */
+  clearanceMinimum: number | null;
   sections: Sections | null;
 };
 
@@ -126,8 +127,10 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
   let passes: boolean | null = null;
   if (fc.length) {
     const over = fc.filter((s) => !s.result.startsWith("<"));
-    passes = over.length === 0 && fc.length >= input.clearanceMinimum;
-    if (fc.length < input.clearanceMinimum) problems.push(`Final clearance: ${fc.length} sample${fc.length === 1 ? "" : "s"}, the firm's minimum is ${input.clearanceMinimum}.`);
+    const min = input.clearanceMinimum;
+    passes = over.length === 0 && min !== null && fc.length >= min;
+    if (min === null) problems.push("No containment size was recorded on this job, so the final clearance minimum can't be checked. Record it on the visit.");
+    else if (fc.length < min) problems.push(`Final clearance: ${fc.length} sample${fc.length === 1 ? "" : "s"}, the firm's minimum is ${min}.`);
     for (const s of over) problems.push(`Final clearance sample ${s.id} is ${s.result} f/cc, not below 0.01: the area doesn't pass, so no clearance letter.`);
   } else if (input.kind === "clearance") problems.push("No final clearance sample (FC) on the signed data sheets.");
 
