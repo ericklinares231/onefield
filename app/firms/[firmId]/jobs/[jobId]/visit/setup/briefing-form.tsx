@@ -96,6 +96,14 @@ export function BriefingForm(props: {
 
   async function submit() {
     setProblem(null);
+    // Parts may be skipped by jumping: open the first one still unanswered.
+    if (!previous) {
+      const open = groups.findIndex((g) => groupProblem(g, draft) !== null);
+      if (open !== -1) {
+        patch({ screen: open });
+        return setProblem(groupProblem(groups[open], draft));
+      }
+    }
     const answers = draftToAnswers(draft);
     if (!answers) return setProblem("Answer every question before saving.");
     const checked = checkBriefingAnswers(answers);

@@ -11,9 +11,10 @@ export const OPEN_CHECKOUT_EVENT = "onefield:open-checkout";
 
 export function VisitQuickActions(props: { photoHref: string; sampleHref: string }) {
   const note = () => {
-    const box = document.getElementById("note");
+    const box = document.getElementById("note") as HTMLTextAreaElement | null;
     box?.scrollIntoView({ block: "center", behavior: "smooth" });
-    box?.focus({ preventScroll: true });
+    // While a note is saving or waiting for "tap to retry", the box is locked: the message there says why.
+    if (box && !box.disabled) box.focus({ preventScroll: true });
   };
   return (
     <div className={f.quickRow} role="group" aria-label="Quick actions">

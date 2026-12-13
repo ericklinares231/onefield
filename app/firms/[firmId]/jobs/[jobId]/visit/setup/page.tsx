@@ -72,7 +72,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
     });
     return (
       <FieldPage back={back} eyebrow={job.address} title="Morning setup">
-        <WorkAreaPicker choices={choices} areas={done} />
+        <WorkAreaPicker choices={choices} areas={done} visitId={open.id} />
       </FieldPage>
     );
   }
@@ -97,7 +97,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
   const title = setup?.briefing.workArea ?? area;
   // Every part of this work area's setup, tappable (not one by one).
   const parts = (current: string) =>
-    setup ? <SetupStepsBar workArea={setup.briefing.workArea} progress={progress} work={setup.work} current={current} /> : null;
+    setup ? <SetupStepsBar workArea={setup.briefing.workArea} progress={progress} work={setup.work} current={current} folded={current !== "done"} /> : null;
 
   // A scope change for one item in today's scope.
   const changeItem = setup && scope ? scope.items.find((i) => i.id === one(query.change)) : undefined;
@@ -130,7 +130,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
           workArea={area}
           previous={previous ? { id: previous.id, at: previous.at, answers: previous.answers } : null}
           supervisorNames={names}
-          laterHref={visitHref}
+          laterHref={`${visitHref}/setup`}
         />
       </FieldPage>
     );

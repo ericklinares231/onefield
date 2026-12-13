@@ -165,7 +165,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   const parts = [
     { label: "Crew", done: crewProblem(d) === null },
     ...chunks.map((chunk, i) => ({ label: `Checklist ${i + 1} of ${chunks.length}`, done: chunk.some((item) => d.items[item]?.result) && screenProblem(first + i) === null })),
-    ...(hasManometer ? [{ label: "Manometer", done: d.noManometer || (reading?.ok ?? false) }] : []),
+    ...(hasManometer ? [{ label: "Manometer", done: (d.noManometer || reading?.ok === true) && screenProblem(manometerScreen) === null }] : []),
     { label: "Authorize work", done: false },
   ];
   const position = (

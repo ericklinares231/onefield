@@ -23,7 +23,11 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
   const section = useRef<HTMLElement>(null);
   // The quick-action "Check out" opens this step and brings it into view.
   useEffect(() => {
-    const show = () => setOpen(true);
+    const show = () => {
+      setOpen(true);
+      // Already open: bring it back into view (opening scrolls by itself).
+      section.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    };
     window.addEventListener(OPEN_CHECKOUT_EVENT, show);
     return () => window.removeEventListener(OPEN_CHECKOUT_EVENT, show);
   }, []);

@@ -189,6 +189,9 @@
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
+  /* Also used on buttons: same 17 px text as the links. */
+  font: inherit;
+  cursor: pointer;
 }
 
 .rowLink:active {
