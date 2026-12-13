@@ -1,0 +1,211 @@
+// A job's final report in the pilot firm's layout (Test job F's "Asbestos Final
+// Report"; Test jobs D and E for a final clearance): letter with the firm's own
+// standard paragraphs, the scope table, the description sections Claude drafts
+// from the records, air sampling, the final clearance result, the signature
+// block, Table I (every sample's result), then every signed daily log and data
+// sheet in date order (owner, 2026-12-13). Built only from the signed daily
+// logs (what was signed never changes), the job, the firm's wording and the
+// facts the office types for the letter (date, recipient, greeting, area).
+// Every number comes from the signed data sheets; the description's sentences
+// are checked against the records (lib/checks/report-sentences). Anything
+// missing is a problem to fix before signing, never a blank or a guess. Pure.
+
+import { checkSentence, type Sentence } from "@/lib/checks/report-sentences";
+import { logDate } from "./daily-log";
+import type { SignedContent } from "./signoff";
+
+export type ReportKind = "monitoring" | "clearance";
+
+/** The firm's own wording. Placeholders: {dates} {firm} {short} {client} {area} {address} {ih} {samples} {blanks}. */
+export type FirmWording = {
+  firmName: string;
+  shortName: string;
+  contactLine: string;
+  monitoring: { re: string; intro: string; responsibilities: string; airSampling: string };
+  clearance: { re: string; intro: string; visual: string; sampling: string };
+  scopeLeadIn: string;
+  /** Printed only when the final clearance passes. */
+  resultPass: string;
+  states: Record<string, { reoccupancy: string; regulation: string }>;
+};
+
+/** What the office (or whoever finishes the report) types for the letter. */
+export type LetterFacts = { reportDate: string; recipient: string[]; greeting: string; area: string };
+
+export const AI_SECTIONS = [
+  { id: "work_practices", heading: "Removal of Asbestos-Containing Materials (ACMs)" },
+  { id: "observations", heading: "Project Monitoring Observations" },
+  { id: "final_visual", heading: "Final Visual Inspection" },
+] as const;
+export type SectionId = (typeof AI_SECTIONS)[number]["id"];
+export type Sections = Record<SectionId, Sentence[]>;
+
+export type SignedVisit = { signoffId: string; reportDate: string; content: SignedContent };
+export type ReportRecord = { id: string; date: string; time: string; text: string };
+
+export type FinalReportInput = {
+  kind: ReportKind;
+  state: string;
+  clientName: string;
+  address: string;
+  wording: FirmWording | null;
+  facts: LetterFacts | null;
+  scope: { location: string; material: string }[];
+  visits: SignedVisit[];
+  clearanceMinimum: number;
+  sections: Sections | null;
+};
+
+export type CheckedSentence = Sentence & { problems: string[] };
+export type Block =
+  | { kind: "letterhead"; firmName: string; contactLine: string }
+  | { kind: "lines"; lines: string[] }
+  | { kind: "heading"; text: string }
+  | { kind: "para"; text: string }
+  | { kind: "table"; columns: string[]; rows: string[][] }
+  | { kind: "section"; id: SectionId; heading: string; sentences: CheckedSentence[] }
+  | { kind: "signature" }
+  | { kind: "pagebreak" };
+
+export type FinalReport = { title: string; problems: string[]; blocks: Block[]; passes: boolean | null };
+
+/** The visits in date order, as the report appends them. */
+export const inDateOrder = (visits: SignedVisit[]) => [...visits].sort((a, b) => a.reportDate.localeCompare(b.reportDate) || a.signoffId.localeCompare(b.signoffId));
+
+/** Every line of every signed daily log, with an id ("D2-5.1": day 2, row 5, line 1) for Claude to name. */
+export function reportRecords(visits: SignedVisit[]): ReportRecord[] {
+  return inDateOrder(visits).flatMap((v, d) =>
+    v.content.log.rows.flatMap((r, i) => r.lines.map((text, j) => ({ id: `D${d + 1}-${i + 1}.${j + 1}`, date: logDate(v.reportDate), time: r.time, text }))),
+  );
+}
+
+/** The job's own facts, the record Claude names "JOB". */
+export function jobRecord(input: Pick<FinalReportInput, "clientName" | "address" | "state" | "scope" | "visits">): string {
+  const ihs = [...new Set(input.visits.map((v) => v.content.log.header.find(([k]) => k === "Industrial Hygienist")?.[1]).filter(Boolean))];
+  return [
+    `Client (abatement contractor): ${input.clientName}`,
+    `Site: ${input.address} (${input.state})`,
+    `Scope: ${input.scope.map((s) => `${s.location}: ${s.material}`).join("; ")}`,
+    `Industrial Hygienist: ${ihs.join(", ")}`,
+    `Visit dates: ${inDateOrder(input.visits).map((v) => logDate(v.reportDate)).join("; ")}`,
+  ].join("\n");
+}
+
+/** Each record id → the text the sentence check reads (date, time and words). */
+export function recordTexts(input: Pick<FinalReportInput, "clientName" | "address" | "state" | "scope" | "visits">): Map<string, string> {
+  const m = new Map(reportRecords(input.visits).map((r) => [r.id, `${r.date} ${r.time} ${r.text}`]));
+  m.set("JOB", jobRecord(input));
+  return m;
+}
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+/** "three (3)", as the firm writes counts. */
+export const counted = (n: number) => `${NUMBER_WORDS[n] ?? String(n)} (${n})`;
+
+/** "October 29, 2026", or "October 27 to October 29, 2026" over several days. */
+function datesText(ymds: string[]): string {
+  const long = (ymd: string) => logDate(ymd).replace(/^\w+ /, "");
+  const sorted = [...new Set(ymds)].sort();
+  if (sorted.length === 0) return "";
+  if (sorted.length === 1) return long(sorted[0]);
+  const first = long(sorted[0]);
+  const last = long(sorted.at(-1)!);
+  return sorted[0].slice(0, 4) === sorted.at(-1)!.slice(0, 4) ? `${first.replace(/, \d{4}$/, "")} to ${last}` : `${first} to ${last}`;
+}
+
+export function buildFinalReport(input: FinalReportInput): FinalReport {
+  const problems: string[] = [];
+  const visits = inDateOrder(input.visits);
+  if (visits.length === 0) problems.push("No signed daily log yet: the final report is built from the signed daily logs.");
+  if (input.scope.length === 0) problems.push("The job's material list is empty: the scope table needs at least one row.");
+
+  // Table I: every sample of every signed data sheet. Columns of a data sheet row: see DATA_SHEET_COLUMNS.
+  const samples = visits.flatMap((v) => v.content.sheet.rows.map((r) => ({ date: logDate(v.reportDate).replace(/^\w+ /, ""), id: r[0], location: r[1], type: r[2], result: r[9] })));
+  const fc = samples.filter((s) => s.type === "FC");
+  const blanks = samples.filter((s) => s.type === "FB").length;
+  let passes: boolean | null = null;
+  if (fc.length) {
+    const over = fc.filter((s) => !s.result.startsWith("<"));
+    passes = over.length === 0 && fc.length >= input.clearanceMinimum;
+    if (fc.length < input.clearanceMinimum) problems.push(`Final clearance: ${fc.length} sample${fc.length === 1 ? "" : "s"}, the firm's minimum is ${input.clearanceMinimum}.`);
+    for (const s of over) problems.push(`Final clearance sample ${s.id} is ${s.result} f/cc, not below 0.01: the area doesn't pass, so no clearance letter.`);
+  } else if (input.kind === "clearance") problems.push("No final clearance sample (FC) on the signed data sheets.");
+
+  const w = input.wording;
+  const f = input.facts;
+  if (!w) problems.push("The firm's report wording isn't filled in yet (Settings → Report wording).");
+  if (!f) problems.push("Fill in the letter: report date, who it goes to and the greeting.");
+  else {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.reportDate)) problems.push("The letter needs a report date.");
+    if (f.recipient.filter((l) => l.trim()).length === 0) problems.push("The letter needs who it goes to (name and address lines).");
+    if (!f.greeting.trim()) problems.push("The letter needs a greeting (e.g. Dear CRS:).");
+    if (!f.area.trim()) problems.push("The letter needs the area (e.g. the residence).");
+  }
+  const stateWords = w?.states[input.state];
+  if (w && !stateWords) problems.push(`The firm's report wording has no sentences for ${input.state} yet (Settings → Report wording).`);
+
+  const ihs = [...new Set(visits.map((v) => v.content.log.header.find(([k]) => k === "Industrial Hygienist")?.[1] ?? "").filter(Boolean))];
+  const values: Record<string, string> = {
+    dates: datesText(visits.map((v) => v.reportDate)),
+    firm: w?.firmName ?? "",
+    short: w?.shortName ?? "",
+    client: input.clientName,
+    area: f?.area.trim() ?? "",
+    address: input.address,
+    ih: ihs.join(", "),
+    // A final clearance letter counts the clearance samples; a monitoring report, every air sample.
+    samples: counted(input.kind === "clearance" ? fc.length : samples.length - blanks),
+    blanks: counted(blanks),
+  };
+  const fill = (template: string, what: string) =>
+    template.replace(/\{(\w+)\}/g, (all, key: string) => {
+      if (key in values) return values[key];
+      problems.push(`The firm's wording for "${what}" has {${key}}, which the app doesn't fill in.`);
+      return all;
+    });
+
+  const records = recordTexts(input);
+  const blocks: Block[] = [];
+  if (w && f) {
+    const k = input.kind === "monitoring" ? w.monitoring : w.clearance;
+    blocks.push(
+      { kind: "letterhead", firmName: w.firmName, contactLine: w.contactLine },
+      { kind: "lines", lines: [logDate(f.reportDate).replace(/^\w+ /, "")] },
+      { kind: "lines", lines: f.recipient.filter((l) => l.trim()) },
+      { kind: "para", text: `Re: ${fill(k.re, "Re line")}` },
+      { kind: "para", text: f.greeting.trim() },
+      { kind: "para", text: fill(k.intro, "first paragraph") },
+      { kind: "para", text: w.scopeLeadIn },
+      { kind: "table", columns: ["Location", "Material"], rows: input.scope.map((s) => [s.location, s.material]) },
+    );
+    if (input.kind === "monitoring") blocks.push({ kind: "para", text: fill(w.monitoring.responsibilities, "responsibilities") });
+    for (const s of AI_SECTIONS) {
+      const sentences = (input.sections?.[s.id] ?? []).map((x) => ({ ...x, problems: checkSentence(x, records) }));
+      if (sentences.length) blocks.push({ kind: "section", id: s.id, heading: s.heading, sentences });
+    }
+    if (input.kind === "clearance") blocks.push({ kind: "para", text: fill(w.clearance.visual, "final visual") });
+    blocks.push(
+      { kind: "heading", text: input.kind === "monitoring" ? "Air Sampling and Analysis for Asbestos Fiber Concentrations" : "Final Clearance Air Sampling" },
+      { kind: "para", text: fill(input.kind === "monitoring" ? w.monitoring.airSampling : w.clearance.sampling, "air sampling") },
+    );
+    if (stateWords) blocks.push({ kind: "para", text: stateWords.reoccupancy });
+    if (fc.length) {
+      if (input.kind === "monitoring") blocks.push({ kind: "heading", text: "Final Clearance Air Sampling" });
+      if (stateWords) blocks.push({ kind: "para", text: stateWords.regulation });
+      if (passes) blocks.push({ kind: "para", text: fill(w.resultPass, "passing result") });
+    }
+    blocks.push(
+      { kind: "signature" },
+      { kind: "pagebreak" },
+      { kind: "heading", text: "TABLE I: PCM Air Sampling Results" },
+      { kind: "para", text: input.address },
+      { kind: "table", columns: ["Sample Number", "Date", "Type", "Location", "Results (f/cc)"], rows: samples.map((s) => [s.id, s.date, s.type, s.location, s.result]) },
+    );
+  }
+  if (!input.sections) problems.push("The description isn't drafted yet.");
+  const bad = blocks.flatMap((b) => (b.kind === "section" ? b.sentences.filter((s) => s.problems.length) : []));
+  if (bad.length) problems.push(`${bad.length} sentence${bad.length === 1 ? "" : "s"} in the description ${bad.length === 1 ? "needs" : "need"} fixing (shown in red).`);
+
+  const title = input.kind === "monitoring" ? "Project Monitoring" : "PCM Final Clearance";
+  return { title, problems, blocks, passes };
+}

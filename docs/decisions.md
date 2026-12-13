@@ -55,6 +55,26 @@ deleting it when a decision changes.
   deleted); such a job will be marked cancelled instead. Why: clean up jobs entered by
   mistake without risking real records.
 
+- **2026-12-13: Final report: hybrid (code for facts, AI for the description).**
+  Code builds the tables, every number, pass/fail and the firm's standard paragraphs
+  (locked in the editor). Claude writes only the description sections, from the
+  signed daily logs, and every sentence names the records it came from. Code checks
+  each sentence: a sentence naming an unknown record, or with a number that isn't in
+  the records it names, shows red and the report can't be signed until it's fixed.
+  Why: the owner's test (invented Test job F, 3 runs): the code-only text was
+  accurate but read like a pasted log; the AI text was correct, invented nothing and
+  covered every problem, for about 5 cents and 20 seconds a report.
+- **2026-12-13: Editing the final report.** Anyone on the job (techs too) can edit the
+  text before signing, one box per section, and can type a request to Claude
+  ("shorten this", "put the manometer problem first"); Claude rewords but never adds
+  a fact, and the change is shown before it's kept. Nobody types a number the
+  records don't have: add a note to the visit first. A wrong record is fixed in the
+  visit (add-only correction with a reason), then the section is redrafted. Every
+  version is kept (Claude's draft, each edit, each Claude change: who and when).
+  Only a reviewer or admin signs; export (Word, PDF, Send) is of the signed copy.
+  Why: the owner wants whoever finishes the report to fix it in the app, while the
+  report never says something the records don't.
+
 ## Field work
 
 - **2026-11-28: Two final clearance job types, "Asbestos final clearance (PCM) (VA)"
