@@ -15,6 +15,25 @@ Entry format:
 
 ---
 
+## 2026-12-12: Daily log (step 1)
+- Built: "Download daily log (Word)" on the visit record after check-out and visit
+  details, in the firm's layout (Test job F): firm name, "Asbestos Monitoring Project
+  Daily Log", Date, Client, Project, Work Location, Industrial Hygienist; Time | Notes
+  ("1500"); Reviewed by; Page x of y; "Draft: not yet reviewed". Rows only from
+  recorded data (arrival/departure from the visit details' on-site times, briefing,
+  scope, inspection with tapped items only, re-checks, sample starts/stops, notes
+  word for word, entered-later marked). Lunch, hours, mileage, expenses stay in the
+  app (owner). Missing things (full name, pump stop, material row, reason) are listed
+  to fix instead of the download.
+- Commits / migrations: b918528, d6ab8ca; no migration. New package docx 9.5.1.
+- Review routine: 421 unit tests pass/1 skip; lint and types OK. /security-review: no
+  findings. /code-review: 10 findings, all fixed. NOT run: screenshot, slow-4G
+  (Test-firm run).
+- Live?: merged to main and pushed.
+- Left / next: Test-firm run; then the Excel PCM data sheet, PDF, AI rewording
+  (wording only), reviewer sign-off with a drawn signature.
+- Questions: does the sample Word file match the firm's real log closely enough?
+
 ## 2026-12-12: Photos on a visit
 - Built: "Add photo" on the visit screen (2 steps: take or pick; where on site, work
   area, time). Full size; GPS and every other hidden detail cut out on the phone
