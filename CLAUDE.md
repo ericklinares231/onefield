@@ -24,6 +24,8 @@ changes in plain language, keep steps small, and say what to test after each cha
 - `lib/db/`: all reading and saving of data. Screens never query the database directly.
 - `lib/extract/`: reading job details and material lists out of uploaded documents with
   code (text layer or OCR). Copies what is printed; never guesses.
+- `lib/reports/`: building reports from stored data (daily log rows, Word files). Pure
+  except the file writers.
 - `lib/ai/`: report drafting prompts and calls.
 - `supabase/migrations/`: database changes, one file per change. Every change to
   tables, policies or functions goes through a migration file; never change them by
@@ -98,16 +100,18 @@ changes in plain language, keep steps small, and say what to test after each cha
   sample. In apartment buildings over 4 units each unit is its own containment with
   its own clearance. The IH chooses the count and locations; the app only flags
   shortfalls.
-- Every visit produces a Daily Report in the firm's own template (Word .docx plus PDF),
-  matching the firm's existing layout exactly: letterhead; header (client, job number,
-  project name, date, on-site from/to, lunch, expenses, total hours, mileage, employee);
-  scope of work for that work area, taken from the material list; a Summary of
-  Activities table (Time | Activity/Observation/Discussion/Comment) built from the log
-  entries, with inspection bullets only from checklist items tapped; footer "Reviewed
-  by: <initials>" and "Page x of y". The final report appends every daily report in
-  date order. The daily PCM data sheet is produced the same way in the firm's Excel
-  layout. Reference: the pilot firm's blank template and the daily logs and data
-  sheets of Test jobs B and F (one-day jobs).
+- Every visit produces a Daily Log in the firm's own template (Word .docx; PDF later),
+  matching the firm's existing layout: letterhead; title "Asbestos Monitoring Project
+  Daily Log"; header lines Date, Client, Project (address), Work Location, Industrial
+  Hygienist; a Time | Notes table (times like "1500") built only from what was
+  recorded (arrival, briefing, today's scope from the material list, inspection
+  bullets only from checklist items tapped, re-checks, sample starts and stops, the
+  tech's notes word for word, departure; entered-later marked); footer "Reviewed by"
+  and "Page x of y"; marked draft until a reviewer signs. Lunch, hours, mileage and
+  expenses are logged in the app after each day and don't print (owner, 2026-12-12).
+  The final report appends every daily log in date order. The daily PCM data sheet is
+  produced the same way in the firm's Excel layout. Reference: the pilot firm's blank
+  template and the daily logs and data sheets of Test jobs B and F (one-day jobs).
 - See the "job setup" and "project monitoring day" sections of the product plan:
   morning setup, timed checks every 1-2 hours, samples, end-of-day close-out.
 

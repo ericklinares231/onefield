@@ -1,6 +1,7 @@
-// The daily report preview's header: the visit details as they'll print
-// (date, address, on site, lunch, total hours with the working, mileage,
-// expenses, employee), what the reviewer should notice, and every edit.
+// The visit details (date, address, on site, lunch, total hours with the
+// working, mileage, expenses, employee), what the reviewer should notice, and
+// every edit. Date and address print on the daily log; lunch, hours, mileage
+// and expenses stay in the app (owner, 2026-12-12).
 import Link from "next/link";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -22,7 +23,7 @@ export function DayHeader(props: { visit: VisitSummary; jobAddress: string; vers
     return (
       <section className={`${styles.card} ${styles.stack}`}>
         <Flag kind="review">
-          <strong>Visit details missing.</strong> The daily report header (hours, lunch, mileage, expenses) isn&apos;t filled in yet.
+          <strong>Visit details missing.</strong> The daily log needs them (date, address), and the office uses the hours, lunch, mileage and expenses.
         </Flag>
         {editHref && (
           <Link href={editHref} className={`${styles.primary} ${f.buttonLink}`}>
@@ -45,7 +46,7 @@ export function DayHeader(props: { visit: VisitSummary; jobAddress: string; vers
   const flags = detailFlags(d, visit, props.jobAddress);
   return (
     <section className={`${styles.card} ${styles.stack}`}>
-      <h2 className={styles.h2}>Daily report preview</h2>
+      <h2 className={styles.h2}>Visit details</h2>
       <table className={styles.table}>
         <tbody>
           {rows.map(([k, v]) => (

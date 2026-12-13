@@ -6,6 +6,7 @@ import { InspectionSummary, RecheckSummary } from "@/components/inspection-summa
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import { ScopeSummary } from "@/components/scope-summary";
+import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import type { ListRow } from "@/lib/checks/scope";
 import { getJob } from "@/lib/db/jobs";
@@ -160,6 +161,17 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
         versions={versions}
         editHref={own ? `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/details` : null}
       />
+      {visit.checkedOutAt && versions.length > 0 && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <h2 className={styles.h2}>Daily log</h2>
+          <p className={styles.muted} style={{ margin: 0 }}>
+            In the firm&apos;s layout, from what was recorded below. A draft until a reviewer signs it. Lunch, hours, mileage and expenses stay in the app.
+          </p>
+          <a href={`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`} className={`${styles.primary} ${f.buttonLink}`} download>
+            Download daily log (Word)
+          </a>
+        </section>
+      )}
       <section className={styles.card}>
         <h2 className={styles.h2}>Summary of activities</h2>
         <table className={styles.table}>
