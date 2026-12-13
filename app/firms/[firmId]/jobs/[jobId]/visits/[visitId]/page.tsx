@@ -25,6 +25,7 @@ import { getVisit, listVisitLog } from "@/lib/db/visits";
 import { SamplesSection } from "@/components/samples-section";
 import { PhotosSection } from "@/components/photos-section";
 import { listVisitPhotos } from "@/lib/db/photos";
+import { loadDailyLog } from "@/lib/db/daily-log";
 import { DayHeader } from "./day-header";
 import { RevealWorkers } from "./reveal-workers";
 
@@ -70,6 +71,8 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
     workers,
   });
   const own = visit.userId === user.id && visit.checkedOutAt !== null;
+  // The Daily Log (after check-out and visit details): the download, or what to fix first.
+  const daily = visit.checkedOutAt && versions.length > 0 ? await loadDailyLog(firmId, jobId, visitId) : null;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
   const rowsForCheck: ListRow[] = materials;
   const areaOf = (briefingId: string) => setups.find((s) => s.briefing.id === briefingId)?.briefing.workArea ?? "";
@@ -161,15 +164,21 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
         versions={versions}
         editHref={own ? `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/details` : null}
       />
-      {visit.checkedOutAt && versions.length > 0 && (
+      {daily && (
         <section className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Daily log</h2>
           <p className={styles.muted} style={{ margin: 0 }}>
             In the firm&apos;s layout, from what was recorded below. A draft until a reviewer signs it. Lunch, hours, mileage and expenses stay in the app.
           </p>
-          <a href={`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`} className={`${styles.primary} ${f.buttonLink}`} download>
-            Download daily log (Word)
-          </a>
+          {daily.ok ? (
+            <a href={`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`} className={`${styles.primary} ${f.buttonLink}`} download>
+              Download daily log (Word)
+            </a>
+          ) : (
+            <Flag kind="review">
+              <span style={{ whiteSpace: "pre-wrap" }}>{daily.problem}</span>
+            </Flag>
+          )}
         </section>
       )}
       <section className={styles.card}>

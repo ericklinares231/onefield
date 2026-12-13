@@ -21,11 +21,12 @@ import {
   TextRun,
   WidthType,
 } from "docx";
-import type { DailyLog } from "./daily-log";
+import { type DailyLog, printable } from "./daily-log";
 
 const FONT = "Times New Roman";
+// Characters XML forbids are removed (a pasted note can carry them; Word would refuse the file).
 const run = (text: string, o: { bold?: boolean; size?: number; color?: string } = {}) =>
-  new TextRun({ text, bold: o.bold, size: o.size ?? 22, color: o.color, font: FONT });
+  new TextRun({ text: printable(text), bold: o.bold, size: o.size ?? 22, color: o.color, font: FONT });
 const W = 9360; // 6.5 in of text width
 const TIME_W = 1200;
 

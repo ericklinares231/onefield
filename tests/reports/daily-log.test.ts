@@ -96,6 +96,7 @@ const input: DailyLogInput = {
   reportDate: "2026-10-29",
   utcOffsetMinutes: EDT,
   ih: "IH One",
+  onSite: { from: "15:00", to: "19:30" },
   visit: { checkedInAt: t("15:00"), checkedOutAt: t("19:30"), checkoutEnteredLater: false, checkoutReason: null },
   setups: [setup],
   scopes: [],
@@ -171,6 +172,66 @@ describe("the daily log as it prints", () => {
     const quiet = buildDailyLog({ ...input, setups: [{ ...setup, inspection: { ...setup.inspection!, items: [] } }] });
     const insp = quiet.rows.find((r) => r.lines[0].startsWith("Pre-work inspection"))!;
     expect(insp.lines).not.toContain("The IH observed the following:");
+  });
+});
+
+describe("nothing missing is printed as a blank or a guess", () => {
+  it("no full name, a sample with no stop, a material gone from the list: problems to fix, listed", () => {
+    const log = buildDailyLog({
+      ...input,
+      ih: null,
+      samples: [sample({ id: "s9", code: "102926-09", stoppedAt: null, flowPostLpm: null })],
+      scopes: [
+        {
+          id: "sc1", briefingId: "b1", visitId: "v1", at: t("15:10"), savedAt: t("15:10"), enteredLater: false, laterReason: null,
+          noRemoval: false, carriedFrom: null, changes: [],
+          items: [{ id: "it1", scopeId: "sc1", materialId: "m-gone", typedMaterial: null, typedLocation: null, removalMethod: "wet_removal", removalOther: null, at: t("15:10"), savedAt: t("15:10"), enteredLater: false, laterReason: null }],
+        } as unknown as DailyLogInput["scopes"][number],
+      ],
+    });
+    expect(log.problems).toEqual([
+      expect.stringContaining("no full name"),
+      expect.stringContaining("no longer on the job's material list"),
+      expect.stringContaining("102926-09 has no stop recorded"),
+    ]);
+    expect(JSON.stringify(log.rows)).not.toContain("null");
+  });
+
+  it("a complete visit has no problems", () => {
+    expect(buildDailyLog(input).problems).toEqual([]);
+  });
+
+  it("work location also from samples when there's no briefing", () => {
+    const log = buildDailyLog({ ...input, setups: [], samples: [sample({ workArea: "Unit 2B" })] });
+    expect(log.header[3]).toEqual(["Work Location", "Unit 2B"]);
+    expect(buildDailyLog({ ...input, setups: [], samples: [] }).problems).toContain("No work area was recorded on this visit (no briefing or sample).");
+  });
+});
+
+describe("printed as recorded", () => {
+  it("arrival and departure use the on-site times confirmed in the visit details, and say when they differ from the taps", () => {
+    const log = buildDailyLog({ ...input, onSite: { from: "14:30", to: "19:30" } });
+    expect(log.rows[0]).toMatchObject({ time: "1430", lines: ["IH One arrived on site.", "(Arrival time corrected in the visit details; the check-in tap said 1500.)"] });
+    expect(log.rows.at(-1)).toMatchObject({ time: "1930", lines: ["IH One left the site."] });
+  });
+
+  it("arrival stays first and departure last, even with an entry timed outside the taps", () => {
+    const early = { id: "l0", at: t("14:45"), savedAt: t("16:00"), body: "Walked the site before checking in.", enteredLater: true, laterReason: "Late check-in" };
+    const log = buildDailyLog({ ...input, lines: [early, ...input.lines] });
+    expect(log.rows[0].lines[0]).toBe("IH One arrived on site.");
+    expect(log.rows[1].lines[0]).toBe("Walked the site before checking in.");
+  });
+
+  it("flows print as recorded (2.25 stays 2.25)", () => {
+    const log = buildDailyLog({ ...input, samples: [sample({ flowPreLpm: 2.25, flowPostLpm: 2.5 })] });
+    expect(JSON.stringify(log.rows)).toContain("Pump at 2.25 LPM.");
+    expect(JSON.stringify(log.rows)).toContain("Pump at 2.5 LPM.");
+  });
+
+  it("a note's own line breaks are kept; characters Word can't hold are removed", () => {
+    const note = { ...input.lines[0], body: "Pump 3 faulted\nReplaced with pump 5\u000B\u0001\r\nRestarted 13:10" };
+    const log = buildDailyLog({ ...input, lines: [note] });
+    expect(log.rows.find((r) => r.time === "1700")?.lines).toEqual(["Pump 3 faulted", "Replaced with pump 5", "Restarted 13:10"]);
   });
 });
 

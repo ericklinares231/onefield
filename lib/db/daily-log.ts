@@ -34,7 +34,8 @@ export async function loadDailyLog(firmId: string, jobId: string, visitId: strin
     address: details.address,
     reportDate: details.reportDate,
     utcOffsetMinutes: details.utcOffsetMinutes,
-    ih: visit.who,
+    ih: visit.fullName,
+    onSite: { from: details.from, to: details.to },
     visit,
     setups,
     scopes,
@@ -42,5 +43,6 @@ export async function loadDailyLog(firmId: string, jobId: string, visitId: strin
     samples,
     lines,
   });
+  if (log.problems.length) return { ok: false, problem: `The daily log can't be made yet:\n${log.problems.map((p) => `- ${p}`).join("\n")}` };
   return { ok: true, log, reportDate: details.reportDate };
 }

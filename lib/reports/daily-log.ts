@@ -7,7 +7,10 @@
 // departure. Anything entered later says so. Nothing is invented or reworded
 // here (AI rewording comes later and may change only the wording). Lunch,
 // hours, mileage and expenses stay in the app, not on the log (owner,
-// 2026-12-12). Pure: the screen and the Word file both use these rows.
+// 2026-12-12). Pure. The visit record page keeps its own review timeline with
+// flags for the reviewer; this is the plain printed log. Anything the log needs
+// that's missing (a full name, a pump stop, a material row) is a problem to
+// fix, never a blank or a guess.
 
 import { BRIEFING_GROUPS, describeGroup, GROUP_LABEL } from "@/lib/checks/briefing";
 import { crewText } from "@/lib/checks/crew";
@@ -24,6 +27,8 @@ import type { LogLine } from "@/lib/db/visits";
 export type DailyLogRow = { at: string; time: string; lines: string[] };
 
 export type DailyLog = {
+  /** What must be fixed before the log can be made; empty when it's complete. */
+  problems: string[];
   title: string;
   /** Date, Client, Project, Work Location, Industrial Hygienist, in that order. */
   header: [label: string, value: string][];
@@ -38,7 +43,10 @@ export type DailyLogInput = {
   reportDate: string;
   /** The phone's time zone at the visit (from the visit details). */
   utcOffsetMinutes: number;
-  ih: string;
+  /** The IH's full name from their profile; null when it has none. */
+  ih: string | null;
+  /** On site from / to ("HH:MM", the visit's own time), as confirmed in the visit details. */
+  onSite: { from: string; to: string };
   visit: { checkedInAt: string; checkedOutAt: string | null; checkoutEnteredLater: boolean; checkoutReason: string | null };
   setups: MorningSetup[];
   scopes: ScopeRecord[];
@@ -59,24 +67,40 @@ export function logDate(ymd: string): string {
 /** "15:00" in the visit's time zone, written "1500" as on the firm's log. */
 export const logTime = (iso: string, utcOffsetMinutes: number) => localClock(iso, utcOffsetMinutes).replace(":", "");
 
-const later = (enteredLater: boolean, reason: string | null) => (enteredLater ? [`(Entered later: ${reason ?? "no reason given"})`] : []);
+/** XML 1.0 forbids these; a pasted note can carry them and would make the Word file unreadable. */
+const ILLEGAL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+/** Removes the characters a Word file can't hold. */
+export const printable = (text: string) => text.replace(ILLEGAL, "");
+/** A typed text as printed lines: its own line breaks kept. */
+export const printedLines = (text: string) => printable(text).split(/\r?\n/);
+
+/** A flow as recorded (2.25 stays 2.25; 10 prints 10.0). */
+const flow = (n: number) => (Number.isInteger(n) ? n.toFixed(1) : String(n));
 
 export function buildDailyLog(input: DailyLogInput): DailyLog {
   const tz = input.utcOffsetMinutes;
+  const problems: string[] = [];
   const rows: Omit<DailyLogRow, "time">[] = [];
-  const add = (at: string | null, lines: string[]) => {
-    if (at) rows.push({ at, lines });
+  const add = (at: string, lines: string[]) => rows.push({ at, lines });
+  const later = (enteredLater: boolean, reason: string | null, what: string) => {
+    if (!enteredLater) return [];
+    if (!reason?.trim()) problems.push(`${what} was entered later with no reason.`);
+    return [`(Entered later: ${reason ?? ""})`];
   };
-  const areaOf = (briefingId: string) => input.setups.find((s) => s.briefing.id === briefingId)?.briefing.workArea ?? "";
-
-  add(input.visit.checkedInAt, [`${input.ih} arrived on site.`]);
+  const areaOf = (briefingId: string) => {
+    const area = input.setups.find((s) => s.briefing.id === briefingId)?.briefing.workArea;
+    if (!area) problems.push("A scope has no briefing for its work area on this visit.");
+    return area ?? "";
+  };
+  const ih = input.ih ?? "";
+  if (!input.ih) problems.push("The technician's profile has no full name. Add it (Team page) so the log can name the Industrial Hygienist.");
 
   for (const { briefing, inspection } of input.setups) {
     const a = briefing.answers;
     add(briefing.at, [
       `Supervisor briefing, ${briefing.workArea}:`,
       ...BRIEFING_GROUPS.map((g) => `${GROUP_LABEL[g]}: ${describeGroup(a, g)}.`),
-      ...later(briefing.enteredLater, briefing.laterReason),
+      ...later(briefing.enteredLater, briefing.laterReason, "A briefing"),
     ]);
     if (inspection) {
       const bullets = inspectionBullets(inspection.items, a, briefing.workArea);
@@ -88,13 +112,14 @@ export function buildDailyLog(input: DailyLogInput): DailyLog {
           : pressure.status === "no-manometer"
             ? ["No manometer on site, so containment pressure could not be checked."]
             : [`Manometer ${formatReading(pressure.reading)}: ${pressure.status === "pass" ? "passes (-0.020 or more negative)." : "does not meet -0.020 in. w.c."}`];
+      if (!inspection.workAuthorized && !inspection.notAuthorizedReason?.trim()) problems.push(`The pre-work inspection in ${briefing.workArea} has no reason work wasn't authorized.`);
       add(inspection.at, [
         `Pre-work inspection, ${briefing.workArea}:`,
         ...(crew ? [crew] : []),
         ...(bullets.length ? ["The IH observed the following:", ...bullets.map((b) => `• ${b.text}`)] : []),
         ...manometer,
-        inspection.workAuthorized ? "Work authorized to start." : (inspection.notAuthorizedReason ?? "Work not authorized yet."),
-        ...later(inspection.enteredLater, inspection.laterReason),
+        inspection.workAuthorized ? "Work authorized to start." : (inspection.notAuthorizedReason ?? ""),
+        ...later(inspection.enteredLater, inspection.laterReason, "A pre-work inspection"),
       ]);
       for (const r of inspection.rechecks) {
         const p = r.reading === null ? null : checkPressure({ reading: r.reading });
@@ -102,7 +127,7 @@ export function buildDailyLog(input: DailyLogInput): DailyLog {
           `Re-check, ${briefing.workArea}: cause: ${r.cause}. Fixed: ${r.fix}.`,
           ...(p && p.status !== "no-manometer" ? [`Manometer ${formatReading(p.reading)}: ${p.status === "pass" ? "passes" : "still fails"}.`] : []),
           r.workAuthorized ? "Work authorized." : "Work still stopped.",
-          ...later(r.enteredLater, r.laterReason),
+          ...later(r.enteredLater, r.laterReason, "A re-check"),
         ]);
       }
     }
@@ -122,20 +147,21 @@ export function buildDailyLog(input: DailyLogInput): DailyLog {
           input.materials,
           area,
         );
-        const name = "row" in status ? describeRow(status.row) : `${item.typedMaterial} · ${item.typedLocation}`;
+        if (status.kind === "missing") problems.push(`A material picked for today's scope in ${area} is no longer on the job's material list. Check the list with the office.`);
+        const name = "row" in status ? describeRow(status.row) : status.kind === "missing" ? "" : `${item.typedMaterial} · ${item.typedLocation}`;
         return `• ${name}: ${describeRemoval(item.removalMethod, item.removalOther)}`;
       });
       add(at, [
         `${first ? "Today's scope" : "Added to today's scope"}, ${area}:`,
         ...(first && scope.noRemoval ? ["No removal today (prep / setup only)."] : []),
         ...itemLines,
-        ...(first ? later(scope.enteredLater, scope.laterReason) : items.flatMap((i) => later(i.enteredLater, i.laterReason))),
+        ...(first ? later(scope.enteredLater, scope.laterReason, "Today's scope") : items.flatMap((i) => later(i.enteredLater, i.laterReason, "A scope item"))),
       ]);
     }
     for (const c of scope.changes) {
       add(c.at, [
         `Scope change, ${area}: ${c.material} (${c.location}), approved by ${c.approvedBy}, ${c.basis}.${c.basisNote ? ` ${c.basisNote}` : ""}`,
-        ...later(c.enteredLater, c.laterReason),
+        ...later(c.enteredLater, c.laterReason, "A scope change"),
       ]);
     }
   }
@@ -143,34 +169,61 @@ export function buildDailyLog(input: DailyLogInput): DailyLog {
   for (const s of input.samples) {
     if (s.purpose === "blank") continue; // field blanks have no pump times; they're on the data sheet
     const what = `sample ${s.code} (${s.sampleType}, ${s.method})`;
+    if (!s.startedAt) {
+      problems.push(`Sample ${s.code} has no start recorded.`);
+      continue;
+    }
     add(s.startedAt, [
-      `Started ${what}, ${s.workArea}: ${s.location}.${s.flowPreLpm !== null ? ` Pump at ${s.flowPreLpm.toFixed(1)} LPM.` : ""}`,
-      ...later(s.startEnteredLater, s.startReason),
+      `Started ${what}, ${s.workArea}: ${s.location}.${s.flowPreLpm !== null ? ` Pump at ${flow(s.flowPreLpm)} LPM.` : ""}`,
+      ...later(s.startEnteredLater, s.startReason, `Sample ${s.code}'s start`),
     ]);
+    if (!s.stoppedAt) {
+      problems.push(`Sample ${s.code} has no stop recorded. Record the pump stop first.`);
+      continue;
+    }
     add(s.stoppedAt, [
-      `Stopped ${what}.${s.flowPostLpm !== null ? ` Pump at ${s.flowPostLpm.toFixed(1)} LPM.` : ""}`,
-      ...later(s.stopEnteredLater, s.stopReason),
+      `Stopped ${what}.${s.flowPostLpm !== null ? ` Pump at ${flow(s.flowPostLpm)} LPM.` : ""}`,
+      ...later(s.stopEnteredLater, s.stopReason, `Sample ${s.code}'s stop`),
     ]);
   }
 
-  for (const l of input.lines) add(l.at, [l.body, ...later(l.enteredLater, l.laterReason)]);
+  for (const l of input.lines) add(l.at, [...printedLines(l.body), ...later(l.enteredLater, l.laterReason, "A log entry")]);
 
-  add(input.visit.checkedOutAt, [`${input.ih} left the site.`, ...later(input.visit.checkoutEnteredLater, input.visit.checkoutReason)]);
+  // Arrival and departure: the on-site times confirmed in the visit details, first and last.
+  const tapIn = logTime(input.visit.checkedInAt, tz);
+  const arrived = [`${ih} arrived on site.`];
+  if (input.onSite.from.replace(":", "") !== tapIn) arrived.push(`(Arrival time corrected in the visit details; the check-in tap said ${tapIn}.)`);
+  const left = [`${ih} left the site.`];
+  if (!input.visit.checkedOutAt) problems.push("The visit isn't checked out yet.");
+  else {
+    const tapOut = logTime(input.visit.checkedOutAt, tz);
+    if (input.onSite.to.replace(":", "") !== tapOut) left.push(`(Departure time corrected in the visit details; the check-out tap said ${tapOut}.)`);
+  }
+  left.push(...later(input.visit.checkoutEnteredLater, input.visit.checkoutReason, "The check-out"));
 
-  const workAreas = [...new Set(input.setups.map((s) => s.briefing.workArea))];
+  const workAreas = [
+    ...new Set([...input.setups.map((s) => s.briefing.workArea), ...input.samples.map((s) => s.workArea)].map((a) => a.trim()).filter(Boolean)),
+  ];
+  if (workAreas.length === 0) problems.push("No work area was recorded on this visit (no briefing or sample).");
+
+  const middle = rows
+    .map((r, i) => ({ ...r, i }))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.i - b.i)
+    .map(({ at, lines }) => ({ at, time: logTime(at, tz), lines }));
   return {
+    problems,
     title: "Asbestos Monitoring Project Daily Log",
     header: [
       ["Date", logDate(input.reportDate)],
       ["Client", input.clientName],
       ["Project", input.address],
-      ["Work Location", workAreas.length ? workAreas.join("; ") : "Not recorded"],
-      ["Industrial Hygienist", input.ih],
+      ["Work Location", workAreas.join("; ")],
+      ["Industrial Hygienist", ih],
     ],
-    // Arrival first and departure last; everything else by its own time (stable for ties).
-    rows: rows
-      .map((r, i) => ({ ...r, i }))
-      .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.i - b.i)
-      .map(({ at, lines }) => ({ at, time: logTime(at, tz), lines })),
+    rows: [
+      { at: input.visit.checkedInAt, time: input.onSite.from.replace(":", ""), lines: arrived },
+      ...middle,
+      { at: input.visit.checkedOutAt ?? input.visit.checkedInAt, time: input.onSite.to.replace(":", ""), lines: left },
+    ],
   };
 }
