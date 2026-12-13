@@ -30,6 +30,7 @@ import { readSignatureImage } from "@/lib/db/signoff-secret";
 import { contentHash, listSignoffs, myFullName, mySignature } from "@/lib/db/signoffs";
 import { signBlockers, signStatus } from "@/lib/reports/signoff";
 import { SignPanel } from "./sign-panel";
+import { listShares } from "@/lib/db/report-shares";
 import { DayHeader } from "./day-header";
 import { RevealWorkers } from "./reveal-workers";
 
@@ -96,9 +97,11 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
               console.error(`Signature preview unavailable: ${String(e)}`);
             }
           }
-          return { hash, blockers, status, name, preview, signoffs };
+          const sent = await listShares(firmId, signoffs.map((x) => x.id));
+          return { hash, blockers, status, name, preview, signoffs, sent };
         })()
       : null;
+  const logHref = `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`;
   const message = typeof msg === "string" ? MESSAGES[msg] : undefined;
   const rowsForCheck: ListRow[] = materials;
   const areaOf = (briefingId: string) => setups.find((s) => s.briefing.id === briefingId)?.briefing.workArea ?? "";
@@ -194,12 +197,17 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
         <section className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Daily log and data sheet</h2>
           <p className={styles.muted} style={{ margin: 0 }}>
-            One Word file in the firm&apos;s layout, from what was recorded below: the daily log, then the PCM data sheet. A draft until a reviewer signs it. Lunch, hours, mileage and expenses stay in the app.
+            One Word file (or PDF) in the firm&apos;s layout, from what was recorded below: the daily log, then the PCM data sheet. A draft until a reviewer signs it. Lunch, hours, mileage and expenses stay in the app.
           </p>
           {daily.ok ? (
-            <a href={`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`} className={`${styles.primary} ${f.buttonLink}`} download>
-              Download daily log and data sheet (Word)
-            </a>
+            <>
+              <a href={`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log`} className={`${styles.primary} ${f.buttonLink}`} download>
+                Download daily log and data sheet (Word)
+              </a>
+              <a href={`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log?format=pdf`} className={`${styles.secondary} ${f.buttonLink}`} download>
+                Download as PDF
+              </a>
+            </>
           ) : (
             <Flag kind="review">
               <span style={{ whiteSpace: "pre-wrap" }}>{daily.problem}</span>
@@ -217,7 +225,17 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           hash={signing.hash}
           signer={{ name: signing.name, signature: signing.preview }}
           signatureHref={`/signature?back=${encodeURIComponent(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}`)}`}
-          signedCopies={signing.signoffs.map((x) => ({ id: x.id, signedAt: x.signedAt, by: x.signerName, href: `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/daily-log?signoff=${x.id}` }))}
+          signedCopies={signing.signoffs.map((x) => ({ id: x.id, signedAt: x.signedAt, by: x.signerName, href: `${logHref}?signoff=${x.id}`, pdfHref: `${logHref}?signoff=${x.id}&format=pdf` }))}
+          send={
+            signing.status.kind === "signed"
+              ? {
+                  signoffId: signing.signoffs[0].id,
+                  pdfHref: `${logHref}?signoff=${signing.signoffs[0].id}&format=pdf`,
+                  subject: `Signed daily log, ${signing.signoffs[0].content.log.header.find(([label]) => label === "Date")?.[1] ?? signing.signoffs[0].signedAt.slice(0, 10)}`,
+                }
+              : null
+          }
+          sent={signing.sent.map((x) => ({ id: x.id, at: x.sharedAt, by: x.by, how: x.method }))}
         />
       )}
       <section className={styles.card}>
