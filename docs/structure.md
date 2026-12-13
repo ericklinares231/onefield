@@ -14,7 +14,7 @@ added, moved or removed.
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
 | `docs/launch/` | What must be true before real data: data rules, sign-in rules, threat map, launch checklist, and the "what users will try" test list. |
-| `docs/` | Notes like this one; `decisions.md`: every product decision with its date and reason; `open-questions.md`: questions still waiting on an answer, what the app does meanwhile and where to change it; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
+| `docs/` | Notes like this one; `build-plan.md`: what's left before the first field test, in order; `decisions.md`: every product decision with its date and reason; `open-questions.md`: questions still waiting on an answer, what the app does meanwhile and where to change it; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
 | `proxy.ts` | Runs before every page: keeps you signed in and sends signed-out visitors to the login page. |
 | `scripts/cleanup-orphan-documents.mjs` | Lists uploaded PDFs that no job document points to and deletes them only when you type yes for each. You run it; it asks for the Supabase secret key and never saves it. |
 | `.env.example` | The names of the settings the app needs (no real values). |
