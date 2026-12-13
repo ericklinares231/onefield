@@ -235,3 +235,30 @@ tr > th.rowLabel {
   width: 38%;
   vertical-align: top;
 }
+
+/* Jump-to-part numbers (PartPicker): 60 px targets, 12 px apart, wrapping. */
+.partRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.partButton {
+  min-width: 60px;
+  min-height: 60px;
+  padding: 0 12px;
+  flex: 0 0 auto;
+}
+
+/* The visit screen's quick actions: four equal buttons, 60 px tall, 12 px apart. */
+.quickRow {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.quickRow > * {
+  min-height: 60px;
+  margin: 0;
+  padding: 0 4px;
+}

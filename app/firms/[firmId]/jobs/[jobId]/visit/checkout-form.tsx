@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { clearAllDrafts } from "@/lib/db/use-draft";
@@ -9,6 +9,7 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { OPEN_CHECKOUT_EVENT } from "@/components/visit-quick-actions";
 
 /** Check out now, or "I left earlier" with the time and a reason. */
 /** `running`: samples still running; check-out warns (pumps can't be stopped from the phone after it). */
@@ -19,6 +20,16 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
   const save = useFieldSave(firmId);
   const [open, setOpen] = useState(false);
   const [later, setLater] = useState(NOT_LATER);
+  const section = useRef<HTMLElement>(null);
+  // The quick-action "Check out" opens this step and brings it into view.
+  useEffect(() => {
+    const show = () => setOpen(true);
+    window.addEventListener(OPEN_CHECKOUT_EVENT, show);
+    return () => window.removeEventListener(OPEN_CHECKOUT_EVENT, show);
+  }, []);
+  useEffect(() => {
+    if (open) section.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [open]);
   const [problem, setProblem] = useProblem();
 
   const done = () => {
@@ -47,7 +58,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
   const failed = save.state.status === "failed";
 
   return (
-    <section className={`${styles.card} ${styles.stack}`}>
+    <section ref={section} className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>End of day · step 1 of 2: check out</h2>
       <p className={styles.muted}>Once you check out, this visit can&apos;t take new log entries. Next: the visit details for the daily report.</p>
       {running > 0 && (

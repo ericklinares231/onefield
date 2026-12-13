@@ -28,6 +28,7 @@ import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from
 import { SaveStatus } from "@/components/save-status";
 import { blankDraft, type Draft, draftFrom, draftToAnswers, GroupEditor, groupProblem } from "./briefing-editors";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { PartPicker } from "@/components/part-picker";
 
 export type PreviousBriefing = { id: string; at: string; answers: BriefingAnswers };
 
@@ -46,6 +47,8 @@ export function BriefingForm(props: {
   workArea: string;
   previous: PreviousBriefing | null;
   supervisorNames: string[];
+  /** "Finish later" goes here (answers stay on this phone). */
+  laterHref: string;
 }) {
   const { firmId, visitId, workArea, previous } = props;
   const router = useRouter();
@@ -130,9 +133,13 @@ export function BriefingForm(props: {
           Carried over from <LocalTime iso={previous.at} withDate />. Tap Same or Change on each line; changes go in the log.
         </Flag>
       ) : (
-        <p className={styles.muted}>
-          First briefing for this work area · question {onScreen + 1} of {groups.length}
-        </p>
+        <PartPicker
+          parts={groups.map((g) => ({ label: GROUP_LABEL[g], done: groupProblem(g, draft) === null }))}
+          current={onScreen}
+          onPick={(n) => (setProblem(null), patch({ screen: n }))}
+          disabled={locked}
+          laterHref={props.laterHref}
+        />
       )}
 
       {(previous ? groups : [groups[onScreen]]).map((group) => {

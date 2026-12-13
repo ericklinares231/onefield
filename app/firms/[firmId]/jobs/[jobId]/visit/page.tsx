@@ -23,6 +23,7 @@ import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInButton } from "./check-in-button";
 import { CheckOutForm } from "./checkout-form";
 import { NoteForm } from "./note-form";
+import { VisitQuickActions } from "@/components/visit-quick-actions";
 import { SamplesSection } from "@/components/samples-section";
 import { PhotosSection } from "@/components/photos-section";
 import { listVisitPhotos } from "@/lib/db/photos";
@@ -115,9 +116,14 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
               ))
             )}
             {areas.flatMap((a) => (a.stopped ? [a] : [])).map((a) => (
-              <Flag key={a.workArea} kind="review" role="alert">
-                <strong>{a.stopped}</strong> No work until a re-check passes: open the work area and tap Fix and check again.
-              </Flag>
+              <div key={a.workArea} className={styles.stack}>
+                <Flag kind="review" role="alert">
+                  <strong>{a.stopped}</strong> No work until a re-check passes.
+                </Flag>
+                <Link href={`${setupHref}?area=${encodeURIComponent(a.workArea)}&step=recheck`} className={styles.linkButton}>
+                  Fix and check again · {a.workArea}
+                </Link>
+              </div>
             ))}
             {areas.some((a) => a.notAuthorized && !a.stopped) && <Flag kind="review">Work isn&apos;t authorized yet in one work area.</Flag>}
             <p className={styles.muted}>
@@ -161,16 +167,17 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             shortfalls={shortfalls(minimums.areas, minimums.workerLines)}
           />
 
-          {(areas.length === 0 || unfinished) && (
-            <BottomBar>
+          <BottomBar>
+            {(areas.length === 0 || unfinished) && (
               <Link
                 href={unfinished ? `${setupHref}?area=${encodeURIComponent(unfinished.workArea)}` : setupHref}
                 className={styles.linkButton}
               >
                 {areas.length === 0 ? "Start morning setup" : `Continue morning setup · ${unfinished?.workArea}`}
               </Link>
-            </BottomBar>
-          )}
+            )}
+            <VisitQuickActions photoHref={`/firms/${firmId}/jobs/${jobId}/visit/photos/new`} sampleHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} />
+          </BottomBar>
         </>
       )}
     </FieldPage>

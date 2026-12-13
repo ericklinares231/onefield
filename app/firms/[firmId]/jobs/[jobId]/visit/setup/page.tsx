@@ -19,6 +19,7 @@ import { ScopeChangeForm } from "./scope-change-form";
 import { ScopeEntryForm } from "./scope-entry-form";
 import { ScopeForm } from "./scope-form";
 import { WorkAreaPicker } from "./work-area-picker";
+import { SetupStepsBar } from "@/components/setup-steps-bar";
 
 /** What the tech is reminded of on "Fix and check again": the inspection's reason, then the last attempt worked out. */
 function lastAttempt(inspection: { notAuthorizedReason: string | null; rechecks: { reading: number | null; workAuthorized: boolean }[] }): string | null {
@@ -94,6 +95,9 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
   }));
   const frame = (s: "briefing" | "scope" | "inspection") => ({ n: stepNumber(s), of: 3, label: STEP_LABEL[s] });
   const title = setup?.briefing.workArea ?? area;
+  // Every part of this work area's setup, tappable (not one by one).
+  const parts = (current: string) =>
+    setup ? <SetupStepsBar workArea={setup.briefing.workArea} progress={progress} work={setup.work} current={current} /> : null;
 
   // A scope change for one item in today's scope.
   const changeItem = setup && scope ? scope.items.find((i) => i.id === one(query.change)) : undefined;
@@ -126,6 +130,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
           workArea={area}
           previous={previous ? { id: previous.id, at: previous.at, answers: previous.answers } : null}
           supervisorNames={names}
+          laterHref={visitHref}
         />
       </FieldPage>
     );
@@ -152,6 +157,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
     };
     return (
       <FieldPage back={back} eyebrow={job.address} title={title} step={frame("scope")}>
+        {parts("scope")}
         {jobHasList(rows) ? <ScopeForm {...common} /> : <ScopeEntryForm {...common} />}
       </FieldPage>
     );
@@ -161,6 +167,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
   if (setup.inspection && setup.work && !setup.work.authorized && one(query.step) === "recheck") {
     return (
       <FieldPage back={{ href: areaHref, label: title }} eyebrow="Fix and check again" title={title}>
+        {parts("recheck")}
         <RecheckForm
           firmId={firmId}
           visitId={open.id}
@@ -177,14 +184,16 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
   if (step === "inspection") {
     return (
       <FieldPage back={back} eyebrow={job.address} title={title} step={frame("inspection")}>
+        {parts("inspection")}
         {!scope && <Flag kind="info">Today&apos;s scope isn&apos;t entered yet. You can add it after the inspection.</Flag>}
-        <InspectionForm firmId={firmId} visitId={open.id} briefingId={setup.briefing.id} workArea={setup.briefing.workArea} briefing={setup.briefing.answers} />
+        <InspectionForm firmId={firmId} visitId={open.id} briefingId={setup.briefing.id} workArea={setup.briefing.workArea} briefing={setup.briefing.answers} laterHref={visitHref} />
       </FieldPage>
     );
   }
 
   return (
     <FieldPage back={back} eyebrow={job.address} title={title}>
+      {parts("done")}
       <AreaDone setup={setup} scope={scope} rows={rows} areaHref={areaHref} visitHref={visitHref} />
     </FieldPage>
   );
