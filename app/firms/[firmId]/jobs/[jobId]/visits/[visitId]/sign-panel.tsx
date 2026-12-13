@@ -23,6 +23,8 @@ export function SignPanel(props: {
   hash: string;
   signer: { name: string | null; signature: string | null };
   signatureHref: string;
+  /** Every signed copy, newest first, each downloadable as it was signed. */
+  signedCopies: { id: string; signedAt: string; by: string; href: string }[];
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -34,7 +36,7 @@ export function SignPanel(props: {
     setProblem(null);
     setBusy(true);
     try {
-      const r = await signVisitLog(props.firmId, props.jobId, props.visitId, props.hash);
+      const r = await signVisitLog(props.firmId, props.jobId, props.visitId, props.hash, -new Date().getTimezoneOffset());
       if (!r.ok) return setProblem(r.message);
       setAsking(false);
       router.refresh();
@@ -95,6 +97,16 @@ export function SignPanel(props: {
         </>
       )}
       <FixProblem problem={problem} />
+      {props.signedCopies.length > 0 && (
+        <div className={styles.stack}>
+          <span className={styles.muted}>Signed copies (each as it was signed):</span>
+          {props.signedCopies.map((c) => (
+            <a key={c.id} href={c.href} download className={styles.back} style={{ margin: 0 }}>
+              {c.by}, <LocalTime iso={c.signedAt} withDate /> (Word)
+            </a>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

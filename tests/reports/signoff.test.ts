@@ -13,6 +13,9 @@ describe("signing a daily log", () => {
     expect(initialsOf("Ana María de la Cruz")).toBe("AMDL");
     expect(initialsOf("José-Luis Ñúñez")).toBe("JLN");
     expect(initialsOf("  ")).toBeNull();
+    expect(initialsOf("Łukasz Ødegaard")).toBe("LO");
+    expect(initialsOf("Æsa Strauß")).toBe("AS");
+    expect(initialsOf("李 Wei")).toBeNull(); // no Latin form here: the signer is asked to fix their name
   });
 
   it("can't be signed while a sample isn't counted, a result isn't worked out, a TEM result is out, or anything is missing", () => {

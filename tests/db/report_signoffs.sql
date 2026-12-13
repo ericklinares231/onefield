@@ -40,9 +40,9 @@ begin
   exception when insufficient_privilege then null;
   end;
   begin
-    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, content, content_hash) values
+    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, signer_utc_offset_minutes, content, content_hash) values
       ('00000000-0000-0000-0000-0000000005f1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a1', '{}', repeat('a', 64));
+       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a1', -300, '{}', repeat('a', 64));
     raise exception 'FAIL 1b: a sign-off was written directly';
   exception when insufficient_privilege then null;
   end;
@@ -63,9 +63,9 @@ begin
   end if;
   -- the visit is still open
   begin
-    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, content, content_hash) values
+    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, signer_utc_offset_minutes, content, content_hash) values
       ('00000000-0000-0000-0000-0000000005f1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a1', '{}', repeat('a', 64));
+       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a1', -300, '{}', repeat('a', 64));
     raise exception 'FAIL 2b: an open visit was signed';
   exception when check_violation then null;
   end;
@@ -75,32 +75,32 @@ do $$
 begin
   -- a tech can't sign
   begin
-    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, content, content_hash) values
+    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, signer_utc_offset_minutes, content, content_hash) values
       ('00000000-0000-0000-0000-0000000005f1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       'daily_log', '00000000-0000-0000-0000-0000000000a2', 'Tech T', 'TT', 'reviewer', '00000000-0000-0000-0000-0000000005a2', '{}', repeat('a', 64));
+       'daily_log', '00000000-0000-0000-0000-0000000000a2', 'Tech T', 'TT', 'reviewer', '00000000-0000-0000-0000-0000000005a2', -300, '{}', repeat('a', 64));
     raise exception 'FAIL 2c: a tech signed';
   exception when insufficient_privilege then null;
   end;
   -- a reviewer recorded as admin
   begin
-    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, content, content_hash) values
+    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, signer_utc_offset_minutes, content, content_hash) values
       ('00000000-0000-0000-0000-0000000005f1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'admin', '00000000-0000-0000-0000-0000000005a1', '{}', repeat('a', 64));
+       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'admin', '00000000-0000-0000-0000-0000000005a1', -300, '{}', repeat('a', 64));
     raise exception 'FAIL 2d: a wrong role was recorded';
   exception when insufficient_privilege then null;
   end;
   -- someone else's signature
   begin
-    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, content, content_hash) values
+    insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, signer_utc_offset_minutes, content, content_hash) values
       ('00000000-0000-0000-0000-0000000005f1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a2', '{}', repeat('a', 64));
+       'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a2', -300, '{}', repeat('a', 64));
     raise exception 'FAIL 2e: signed with someone else''s signature';
   exception when insufficient_privilege then null;
   end;
 end $$;
-insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, content, content_hash, signed_at) values
+insert into public.report_signoffs (id, firm_id, job_id, visit_id, kind, signed_by, signer_name, signer_initials, signer_role, signature_id, signer_utc_offset_minutes, content, content_hash, signed_at) values
   ('00000000-0000-0000-0000-0000000005f1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000a151',
-   'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a1', '{"log":{}}', repeat('a', 64), '2000-01-01');
+   'daily_log', '00000000-0000-0000-0000-0000000000a1', 'Reviewer R', 'RR', 'reviewer', '00000000-0000-0000-0000-0000000005a1', -300, '{"log":{}}', repeat('a', 64), '2000-01-01');
 do $$
 begin
   if (select signed_at from public.report_signoffs where id = '00000000-0000-0000-0000-0000000005f1') < now() - interval '1 minute' then

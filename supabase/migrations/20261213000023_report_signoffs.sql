@@ -49,6 +49,8 @@ create table public.report_signoffs (
   signer_role text not null check (signer_role in ('admin', 'reviewer')),
   signature_id uuid not null references public.user_signatures (id),
   signed_at timestamptz not null default now(),
+  -- The signer's phone/computer time zone at signing, minutes east of UTC, to print the signed time.
+  signer_utc_offset_minutes integer not null check (signer_utc_offset_minutes between -840 and 840),
   -- The daily log and data sheet exactly as signed, and their SHA-256.
   content jsonb not null,
   content_hash text not null check (content_hash ~ '^[0-9a-f]{64}$'),

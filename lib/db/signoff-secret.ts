@@ -10,13 +10,17 @@ import { createSupabaseSecretClient } from "@/lib/supabase/secret";
 
 export const SIGNATURE_BUCKET = "signatures";
 
-export async function writeSignature(row: { id: string; user_id: string; method: "drawn" | "typed"; typed_name: string | null }, png: Uint8Array): Promise<void> {
+export async function writeSignature(row: { id: string; user_id: string; method: "drawn" | "typed"; typed_name: string | null }, png: Uint8Array): Promise<{ ok: true } | { ok: false; message: string }> {
   const secret = createSupabaseSecretClient();
   const path = `${row.user_id}/${row.id}.png`;
   const up = await secret.storage.from(SIGNATURE_BUCKET).upload(path, new Blob([png as BlobPart], { type: "image/png" }), { contentType: "image/png", upsert: false });
-  if (up.error) throw new Error(`Could not store the signature: ${up.error.message}`);
+  if (up.error) return { ok: false, message: `signature file: ${up.error.message}` };
   const { error } = await secret.from("user_signatures").insert({ ...row, image_path: path, bytes: png.length });
-  if (error) throw new Error(`Could not save the signature: ${error.message}`);
+  if (error) {
+    await secret.storage.from(SIGNATURE_BUCKET).remove([path]);
+    return { ok: false, message: `signature record: ${error.message}` };
+  }
+  return { ok: true };
 }
 
 export async function writeSignoff(row: {
@@ -29,11 +33,12 @@ export async function writeSignoff(row: {
   signer_initials: string;
   signer_role: "admin" | "reviewer";
   signature_id: string;
+  signer_utc_offset_minutes: number;
   content: unknown;
   content_hash: string;
-}): Promise<{ ok: true } | { ok: false; message: string }> {
+}): Promise<{ ok: true } | { ok: false; code: string | null; message: string }> {
   const { error } = await createSupabaseSecretClient().from("report_signoffs").insert({ ...row, kind: "daily_log" });
-  return error ? { ok: false, message: error.message } : { ok: true };
+  return error ? { ok: false, code: error.code, message: error.message } : { ok: true };
 }
 
 /** A saved signature's image, to put in the signed file. */

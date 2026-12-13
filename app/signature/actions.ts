@@ -30,6 +30,10 @@ export async function saveMySignature(input: { png: string; method: "drawn" | "t
   const cleaned = cleanPhoto(bytes);
   if (!cleaned.ok) return { ok: false, message: "The signature couldn't be read. Try again." };
 
-  await writeSignature({ id: crypto.randomUUID(), user_id: user.id, method: input.method, typed_name: typedName }, cleaned.bytes);
+  const saved = await writeSignature({ id: crypto.randomUUID(), user_id: user.id, method: input.method, typed_name: typedName }, cleaned.bytes);
+  if (!saved.ok) {
+    console.error(`Could not save a signature: ${saved.message}`);
+    return { ok: false, message: "Not saved. Try again in a moment." };
+  }
   return { ok: true };
 }

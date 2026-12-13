@@ -138,7 +138,8 @@ export function buildDailyLog(input: DailyLogInput): DailyLog {
     const times = [...new Set([scope.at, ...scope.items.map((i) => i.at)])];
     for (const at of times) {
       const first = at === scope.at;
-      const items = scope.items.filter((i) => i.at === at);
+      // Items saved together share a time: by id, so the content (and its hash) never depends on query order.
+      const items = scope.items.filter((i) => i.at === at).sort((a, b) => a.id.localeCompare(b.id));
       const itemLines = items.map((item) => {
         const status = scopeStatus(
           item.materialId
@@ -206,9 +207,10 @@ export function buildDailyLog(input: DailyLogInput): DailyLog {
   ];
   if (workAreas.length === 0) problems.push("No work area was recorded on this visit (no briefing or sample).");
 
+  // By time; rows at the same time by their words, so the order (and the sign-off hash) never depends on query order.
   const middle = rows
-    .map((r, i) => ({ ...r, i }))
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || a.i - b.i)
+    .map((r) => ({ ...r, key: r.lines.join("\n") }))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
     .map(({ at, lines }) => ({ at, time: logTime(at, tz), lines }));
   return {
     problems,

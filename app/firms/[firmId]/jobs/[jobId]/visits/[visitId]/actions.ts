@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { loadDailyLog } from "@/lib/db/daily-log";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { writeSignoff } from "@/lib/db/signoff-secret";
-import { contentHash, myFullName, mySignature } from "@/lib/db/signoffs";
+import { contentHash, listSignoffs, myFullName, mySignature } from "@/lib/db/signoffs";
 import { initialsOf, signBlockers, type SignedContent } from "@/lib/reports/signoff";
 import { listVisitSamples } from "@/lib/db/samples";
 import { requireUser } from "@/lib/db/session";
@@ -54,13 +54,14 @@ export async function revealVisitWorkers(firmId: string, jobId: string, visitId:
  * match the log as it is now. Nothing missing is allowed (no samples not
  * counted yet). The sign-off is written by the server only.
  */
-export async function signVisitLog(firmId: string, jobId: string, visitId: string, shownHash: string): Promise<{ ok: true } | { ok: false; message: string }> {
+export async function signVisitLog(firmId: string, jobId: string, visitId: string, shownHash: string, utcOffsetMinutes: number): Promise<{ ok: true } | { ok: false; message: string }> {
   const user = await requireUser();
   const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer"]);
   const [name, signature, daily] = await Promise.all([myFullName(user.id), mySignature(user.id), loadDailyLog(firmId, jobId, visitId)]);
   if (!name) return { ok: false, message: "Add your full name first (Team page): it goes on the signed report." };
   const initials = initialsOf(name);
-  if (!initials) return { ok: false, message: "Your name needs letters for your initials." };
+  if (!initials) return { ok: false, message: "Initials can't be made from your name. Write your name in Latin letters (Team page)." };
+  if (!Number.isInteger(utcOffsetMinutes) || utcOffsetMinutes < -840 || utcOffsetMinutes > 840) return { ok: false, message: "Something went wrong. Reload the page." };
   if (!signature) return { ok: false, message: "Set up your signature first." };
   if (!daily) return { ok: false, message: "This visit wasn't found." };
   if (!daily.ok) return { ok: false, message: daily.problem };
@@ -69,6 +70,12 @@ export async function signVisitLog(firmId: string, jobId: string, visitId: strin
   if (blockers.length) return { ok: false, message: `Not ready to sign:\n- ${blockers.join("\n- ")}` };
   const hash = contentHash(content);
   if (hash !== shownHash) return { ok: false, message: "The log changed while you were reading it. Reload the page and check it again." };
+  // Already signed as it is (another tab, a second tap): nothing new to sign.
+  const latest = (await listSignoffs(firmId, visitId))[0];
+  if (latest?.contentHash === hash) {
+    revalidatePath(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}`);
+    return { ok: true };
+  }
   const saved = await writeSignoff({
     id: crypto.randomUUID(),
     firm_id: firmId,
@@ -79,10 +86,16 @@ export async function signVisitLog(firmId: string, jobId: string, visitId: strin
     signer_initials: initials,
     signer_role: me.role === "admin" ? "admin" : "reviewer",
     signature_id: signature.id,
+    signer_utc_offset_minutes: utcOffsetMinutes,
     content,
     content_hash: hash,
   });
-  if (!saved.ok) return { ok: false, message: "Not signed. Try again." };
+  if (!saved.ok) {
+    if (saved.code === "42501") return { ok: false, message: "You can't sign for this firm (only its reviewers and admins can). Ask your admin." };
+    if (saved.code === "23514") return { ok: false, message: "This visit isn't checked out yet." };
+    console.error(`Could not save a sign-off: ${saved.message}`);
+    return { ok: false, message: "Not signed. Try again in a moment." };
+  }
   revalidatePath(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}`);
   return { ok: true };
 }

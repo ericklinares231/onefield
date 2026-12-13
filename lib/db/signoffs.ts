@@ -32,6 +32,8 @@ export type Signoff = {
   signerName: string;
   signerInitials: string;
   signerRole: "admin" | "reviewer";
+  /** The signer's time zone at signing (minutes east of UTC). */
+  signerUtcOffsetMinutes: number;
   contentHash: string;
   content: SignedContent;
   signaturePath: string;
@@ -42,7 +44,7 @@ export async function listSignoffs(firmId: string, visitId: string): Promise<Sig
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("report_signoffs")
-    .select("id, signed_at, signer_name, signer_initials, signer_role, content_hash, content, signed_by, signature_id")
+    .select("id, signed_at, signer_name, signer_initials, signer_role, signer_utc_offset_minutes, content_hash, content, signed_by, signature_id")
     .eq("firm_id", firmId)
     .eq("visit_id", visitId)
     .order("signed_at", { ascending: false });
@@ -53,6 +55,7 @@ export async function listSignoffs(firmId: string, visitId: string): Promise<Sig
     signerName: r.signer_name,
     signerInitials: r.signer_initials,
     signerRole: r.signer_role,
+    signerUtcOffsetMinutes: r.signer_utc_offset_minutes,
     contentHash: r.content_hash,
     content: r.content as SignedContent,
     // The image's place is fixed by the signer and the signature (migration check), so
