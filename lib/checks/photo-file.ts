@@ -24,7 +24,7 @@ export type Cleaned = { ok: true; bytes: Uint8Array; kind: "jpeg" | "png"; taken
 
 export const UNREADABLE = "This photo file couldn't be read. Take it again or pick another one.";
 export const HEIC_PROBLEM =
-  "This photo is in Apple's HEIC format, which can't be read here. Pick it from the phone's photo library, or in iPhone Settings > Camera > Formats choose Most Compatible.";
+  "This photo can't be read here. Tap \"Take or pick a photo\" and take it with the camera. If it keeps happening: iPhone Settings > Camera > Formats > Most Compatible.";
 
 export function cleanPhoto(b: Uint8Array): Cleaned {
   const kind = photoKind(b);

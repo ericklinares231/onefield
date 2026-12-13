@@ -42,3 +42,23 @@ describe("morning setup steps", () => {
     );
   });
 });
+
+describe("every part of a work area's setup, tappable", () => {
+  it("before the briefing: scope and inspection wait for it", async () => {
+    const { setupLinks } = await import("@/lib/checks/setup-steps");
+    const links = setupLinks({ briefing: false, scope: false, inspection: false }, null);
+    expect(links.map((l) => [l.key, l.state])).toEqual([["briefing", "open"], ["scope", "locked"], ["inspection", "locked"]]);
+  });
+  it("after the briefing: the inspection can be opened before the scope", async () => {
+    const { setupLinks } = await import("@/lib/checks/setup-steps");
+    const links = setupLinks({ briefing: true, scope: false, inspection: false }, null);
+    expect(links.find((l) => l.key === "inspection")).toMatchObject({ state: "open", step: "inspection" });
+    expect(links.find((l) => l.key === "scope")).toMatchObject({ state: "open", step: "scope" });
+  });
+  it("work stopped: Fix and check again is offered", async () => {
+    const { setupLinks } = await import("@/lib/checks/setup-steps");
+    const links = setupLinks({ briefing: true, scope: true, inspection: true }, { authorized: false, stop: "fail" });
+    expect(links.at(-1)).toMatchObject({ key: "recheck", step: "recheck", note: "Work is stopped" });
+    expect(setupLinks({ briefing: true, scope: true, inspection: true }, { authorized: true, at: "", byRecheck: false })).toHaveLength(3);
+  });
+});

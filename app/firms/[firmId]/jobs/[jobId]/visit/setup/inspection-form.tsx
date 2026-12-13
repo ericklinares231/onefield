@@ -22,6 +22,7 @@ import { CrewScreen, crewProblem } from "./crew-screen";
 import { InspectionReviewCard } from "./inspection-review-card";
 import { ManometerScreen } from "./manometer-screen";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { PartPicker } from "@/components/part-picker";
 
 type Saved = {
   inspectionId: string;
@@ -48,7 +49,7 @@ function upgrade(s: Saved): Saved {
   return typeof (s as Partial<Saved>).workers === "string" ? s : { ...s, crewLicensed: null, workers: "", screen: 0 };
 }
 
-export function InspectionForm(props: { firmId: string; visitId: string; briefingId: string; workArea: string; briefing: BriefingAnswers }) {
+export function InspectionForm(props: { firmId: string; visitId: string; briefingId: string; workArea: string; briefing: BriefingAnswers; /** "Finish later" goes here. */ laterHref: string }) {
   const { firmId, visitId, briefingId, workArea } = props;
   const router = useRouter();
   const save = useFieldSave(firmId);
@@ -160,7 +161,22 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       Back
     </button>
   );
-  const position = <p className={styles.muted}>Part {screen + 1} of {screens}</p>;
+  // Jump to any part; saving still checks every part and opens the one to fix.
+  const parts = [
+    { label: "Crew", done: crewProblem(d) === null },
+    ...chunks.map((chunk, i) => ({ label: `Checklist ${i + 1} of ${chunks.length}`, done: chunk.some((item) => d.items[item]?.result) && screenProblem(first + i) === null })),
+    ...(hasManometer ? [{ label: "Manometer", done: (d.noManometer || reading?.ok === true) && screenProblem(manometerScreen) === null }] : []),
+    { label: "Authorize work", done: false },
+  ];
+  const position = (
+    <PartPicker
+      parts={parts}
+      current={screen}
+      onPick={(n) => (setProblem(null), patch({ screen: n }))}
+      disabled={busy || failed}
+      laterHref={props.laterHref}
+    />
+  );
 
   // --- Crew -------------------------------------------------------------------
   if (screen === 0) {
@@ -191,7 +207,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       <>
         {position}
         <p style={{ margin: 0 }}>
-          Tap what you checked. Only tapped items go in the report ({tappedCount} of {items.length} tapped so far).
+          Tap what you checked. You can leave items you didn&apos;t check: only tapped items go in the report ({tappedCount} of {items.length} tapped so far).
         </p>
         <ChecklistItems items={chunks[screen - first]} state={d.items} onChange={setItem} disabled={locked} />
         <FixProblem problem={problem} />

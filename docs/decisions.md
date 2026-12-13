@@ -294,6 +294,16 @@ deleting it when a decision changes.
   firm, not a firm setting. Why: the match check let a tech confirm a guessed SSN
   last 4 by trying values; the cap makes that take years and leaves every wrong
   guess visible as a worker (step 4 /security-review; owner's yes).
+- **2026-12-12: Field screens: jump around, not one by one.** From a first-timer
+  walkthrough: quick actions always at the bottom of the visit screen (Note, Photo,
+  Sample, Check out); a stopped work area has its own Fix and check again button;
+  every part of a work area's setup is listed and tappable (scope and inspection wait
+  for the briefing, whose answers they depend on); the briefing and inspection have
+  numbered parts to jump to and Finish later (saving still checks every part). One
+  tap starts a listed work area. The manometer keeps no default sign (raw entries as
+  typed): the button now says − / + with why. Plain words for today's work, counts
+  that can wait and HEIC. Why: owner, 2026-12-12 ("access other parts so it's not one
+  by one").
 - **2026-12-12: The PCM data sheet is page 2 of the daily log's Word file.** The
   firm's template has it there (not Excel), landscape, with its columns. Every number
   from the app's tested calculations (minutes and litres from the pump taps, f/cc with

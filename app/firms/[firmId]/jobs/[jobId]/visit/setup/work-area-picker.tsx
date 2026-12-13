@@ -1,12 +1,12 @@
 "use client";
 // Morning setup's first screen: the work areas already set up today (tap to
-// open where you left off), and a new one to start: picked from the job's
-// material list or earlier briefings, or typed.
+// open where you left off), and a new one to start: one tap on a work area from
+// the job's material list or earlier briefings, or type one and tap Start.
 
 import type { WorkStatus } from "@/lib/checks/work-status";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BottomBar } from "@/components/field-page";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
@@ -15,17 +15,52 @@ import { type AreaProgress, progressText } from "@/lib/checks/setup-steps";
 
 type Area = { workArea: string; progress: AreaProgress; work: WorkStatus | null };
 
-export function WorkAreaPicker({ choices, areas }: { choices: string[]; areas: Area[] }) {
+/** Briefings started on this phone and not saved yet (Finish later), by their draft key. */
+function unfinishedBriefings(visitId: string): string[] {
+  try {
+    const prefix = `onefield.draft.${visitId}:`;
+    return Object.keys(window.localStorage)
+      .filter((k) => k.startsWith(prefix) && k.endsWith(":briefing"))
+      .map((k) => k.slice(prefix.length, -":briefing".length));
+  } catch {
+    return [];
+  }
+}
+
+export function WorkAreaPicker({ choices, areas, visitId }: { choices: string[]; areas: Area[]; visitId: string }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
-  const [picked, setPicked] = useState<string | null>(null);
+  const [unfinished, setUnfinished] = useState<string[]>([]);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from this phone's storage after load
+    setUnfinished(unfinishedBriefings(visitId));
+  }, [visitId]);
   const isDone = (area: string) => areas.some((d) => d.workArea.trim().toLowerCase() === area.trim().toLowerCase());
-  const open = choices.filter((c) => !isDone(c));
+  const open = choices.filter((c) => !isDone(c) && !unfinished.includes(c.trim().toLowerCase()));
   const start = (area: string) => router.push(`?area=${encodeURIComponent(area.trim())}`);
-  const chosen = picked ?? (typed.trim() || null);
+  const chosen = typed.trim() || null;
+
+  // The draft key is lower case: show the name as listed when it's one of the choices.
+  const named = (key: string) => choices.find((c) => c.trim().toLowerCase() === key) ?? key;
+  const half = unfinished.filter((k) => !isDone(k));
 
   return (
     <>
+      {half.length > 0 && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <h2 className={styles.h2}>Unfinished briefings</h2>
+          <p className={styles.muted} style={{ margin: 0 }}>Your answers are kept on this phone.</p>
+          {half.map((k) => (
+            <button key={k} type="button" onClick={() => start(named(k))} className={f.rowLink} style={{ textAlign: "left", width: "100%" }}>
+              <span className={f.toggleText}>
+                <strong>{named(k)}</strong>
+                <span className={f.toggleHint}>Continue the briefing</span>
+              </span>
+              <span aria-hidden="true">›</span>
+            </button>
+          ))}
+        </section>
+      )}
       {areas.length > 0 && (
         <section className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Today</h2>
@@ -50,15 +85,15 @@ export function WorkAreaPicker({ choices, areas }: { choices: string[]; areas: A
               <button
                 key={area}
                 type="button"
-                aria-pressed={picked === area}
-                onClick={() => {
-                  setPicked(picked === area ? null : area);
-                  setTyped("");
-                }}
-                className={styles.choice}
-                style={{ textAlign: "left" }}
+                onClick={() => start(area)}
+                className={f.rowLink}
+                style={{ textAlign: "left", width: "100%" }}
               >
-                {area}
+                <span className={f.toggleText}>
+                  <strong>{area}</strong>
+                  <span className={f.toggleHint}>Tap to start</span>
+                </span>
+                <span aria-hidden="true">›</span>
               </button>
             ))}
           </div>
@@ -69,10 +104,7 @@ export function WorkAreaPicker({ choices, areas }: { choices: string[]; areas: A
         <input
           id="newArea"
           value={typed}
-          onChange={(e) => {
-            setTyped(e.target.value);
-            setPicked(null);
-          }}
+          onChange={(e) => setTyped(e.target.value)}
           placeholder="e.g. 3rd floor"
           maxLength={120}
           className={styles.input}
@@ -80,11 +112,13 @@ export function WorkAreaPicker({ choices, areas }: { choices: string[]; areas: A
         {typed.trim() && isDone(typed) && <Flag kind="info">That work area is already set up on this visit. Tap it above to open it.</Flag>}
       </section>
 
-      <BottomBar>
-        <button type="button" onClick={() => chosen && start(chosen)} disabled={!chosen || isDone(chosen)} className={styles.primary}>
-          {chosen ? `Start: ${chosen}` : "Pick a work area"}
-        </button>
-      </BottomBar>
+      {chosen && (
+        <BottomBar>
+          <button type="button" onClick={() => start(chosen)} disabled={isDone(chosen)} className={styles.primary}>
+            Start: {chosen}
+          </button>
+        </BottomBar>
+      )}
     </>
   );
 }
