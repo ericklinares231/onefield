@@ -16,6 +16,7 @@ import { checkPressure, readTypedManometer } from "@/lib/checks/pressure";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { ManometerScreen } from "./manometer-screen";
+import { FixProblem } from "@/components/fix-problem";
 
 type Saved = { recheckId: string; cause: string; fix: string; typed: string; positiveOk: boolean; later: LaterState; screen: number };
 
@@ -136,7 +137,7 @@ export function RecheckForm(props: {
         {props.reason && <Flag kind="review">{props.reason}</Flag>}
         {field("cause", "What caused it", "e.g. Exhaust hose came off the machine")}
         {field("fix", "What was fixed", "e.g. Hose reattached and taped")}
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
             Next
@@ -159,7 +160,7 @@ export function RecheckForm(props: {
           disabled={locked}
           allowNone={false}
         />
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
             Next
@@ -192,7 +193,7 @@ export function RecheckForm(props: {
         timeLabel="Time of the re-check"
         reasonPlaceholder="e.g. No signal in the basement"
       />
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       <BottomBar>
         {failed && save.state.status === "failed" ? (
           <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && done())} onEdit={save.reset} />

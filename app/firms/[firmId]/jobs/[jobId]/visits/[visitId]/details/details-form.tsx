@@ -14,6 +14,7 @@ import { checkDetails, describeHours, type DetailsInput } from "@/lib/checks/vis
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { SaveStatus } from "@/components/save-status";
+import { FixProblem } from "@/components/fix-problem";
 
 type Saved = { detailsId: string; input: DetailsInput; lunchOther: boolean };
 
@@ -171,7 +172,7 @@ export function DetailsForm(props: {
       ) : (
         <Flag kind="info">Total hours appear here once the times and lunch are filled in.</Flag>
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
 
       <BottomBar>
         {failed && save.state.status === "failed" ? (

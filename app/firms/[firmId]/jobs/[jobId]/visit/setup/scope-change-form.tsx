@@ -22,6 +22,7 @@ import type { ScopeChangeRecord, ScopeItemRecord } from "@/lib/db/visit-scope";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import { ListRecordsBox } from "./list-records-box";
+import { FixProblem } from "@/components/fix-problem";
 
 type Saved = {
   changeId: string;
@@ -165,7 +166,7 @@ export function ScopeChangeForm(props: {
             ))}
           </div>
         </section>
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           <button type="button" onClick={toPart2} className={styles.primary}>
             Next: who approved it
@@ -217,7 +218,7 @@ export function ScopeChangeForm(props: {
       </section>
       <EnteredLaterFields id="change" value={d.later} onChange={(v) => patch({ later: v })} disabled={locked} checkboxLabel="This was approved earlier" timeLabel="Time" reasonPlaceholder="e.g. Approved by phone before check-in" />
       <Flag kind="info">Saving adds it to the {workArea} list as entered by tech. The reviewer sees the change in the report.</Flag>
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       <BottomBar>
         {failed && save.state.status === "failed" ? (
           <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />

@@ -12,6 +12,7 @@ import { readMinimum, type Rule, RULE_LABEL, RULES } from "@/lib/checks/minimums
 import { checkShortText } from "@/lib/checks/short-text";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
+import { FixProblem } from "@/components/fix-problem";
 
 type Draft = { open: boolean; changeId: string; rule: Rule | null; minimum: string; appliesTo: "today" | "job" | null; reason: string };
 
@@ -90,7 +91,7 @@ export function ChangeMinimumForm(props: { firmId: string; visitId: string; work
       </label>
       <input id={`why-min-${workArea}`} value={d.reason} onChange={(e) => set({ reason: e.target.value })} maxLength={500} placeholder="e.g. Small glovebag area, IH's call" disabled={off} className={styles.input} />
       <p className={styles.muted}>The reviewer sees this change and your reason.</p>
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       {failed ? (
         <SaveStatus message={save.state.status === "failed" ? save.state.message : ""} onRetry={() => void submit()} onEdit={save.reset} />
       ) : (

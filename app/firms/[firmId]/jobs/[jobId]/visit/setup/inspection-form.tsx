@@ -21,6 +21,7 @@ import { type ItemState, ChecklistItems } from "./checklist-items";
 import { CrewScreen, crewProblem } from "./crew-screen";
 import { InspectionReviewCard } from "./inspection-review-card";
 import { ManometerScreen } from "./manometer-screen";
+import { FixProblem } from "@/components/fix-problem";
 
 type Saved = {
   inspectionId: string;
@@ -174,7 +175,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
           onChange={(p) => patch(p)}
           disabled={locked}
         />
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
             Next
@@ -193,7 +194,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
           Tap what you checked. Only tapped items go in the report ({tappedCount} of {items.length} tapped so far).
         </p>
         <ChecklistItems items={chunks[screen - first]} state={d.items} onChange={setItem} disabled={locked} />
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
             Next
@@ -217,7 +218,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
           onChange={(p) => patch(p)}
           disabled={locked}
         />
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           <button type="button" onClick={next} className={styles.primary}>
             Next
@@ -268,7 +269,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
           />
         </div>
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       <BottomBar>
         {failed && save.state.status === "failed" ? (
           <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />

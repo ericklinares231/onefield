@@ -24,6 +24,7 @@ import { SaveStatus } from "@/components/save-status";
 import { ListRecordsBox } from "./list-records-box";
 import { NO_REMOVAL_YET, RemovalPicker, removalProblem } from "./removal-picker";
 import { type CarriedScope, carriedPicks, type Pick, rowHint } from "./scope-picks";
+import { FixProblem } from "@/components/fix-problem";
 
 type Screen = "pick" | "typed" | number;
 type Saved = { scopeId: string; picks: Pick[]; screen: Screen; typed: { material: string; location: string }; more: boolean; later: LaterState };
@@ -145,7 +146,7 @@ export function ScopeForm(props: {
             reasonPlaceholder="e.g. No signal in the basement"
           />
         )}
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           {failure || (
             <button
@@ -268,7 +269,7 @@ export function ScopeForm(props: {
           {split.noArea.map(rowToggle)}
         </section>
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       <div className={styles.stack}>
         {!existing && !failed && (
           <button type="button" onClick={() => void send(true)} disabled={busy} className={styles.secondary}>

@@ -25,6 +25,7 @@ import { SaveStatus } from "@/components/save-status";
 import { NO_REMOVAL_YET, RemovalPicker, removalProblem } from "./removal-picker";
 import { BLANK, type NewRow, SiteMaterialForm } from "./site-material-form";
 import { type CarriedScope, carriedPicks, type Pick, rowHint } from "./scope-picks";
+import { FixProblem } from "@/components/fix-problem";
 
 type Screen = "list" | "source" | "add" | number;
 type Saved = {
@@ -187,7 +188,7 @@ export function ScopeEntryForm(props: {
         {last && (
           <EnteredLaterFields id="scope" value={later} onChange={(v) => patch({ later: v })} disabled={locked} checkboxLabel="This was decided earlier" timeLabel="Time" reasonPlaceholder="e.g. No signal in the basement" />
         )}
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <BottomBar>
           {failure || (
             <button
@@ -268,7 +269,7 @@ export function ScopeEntryForm(props: {
           + Add a material
         </button>
       </section>
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       <div className={styles.stack}>
         {!existing && !failed && (
           <button type="button" onClick={() => void send(true)} disabled={busy} className={styles.secondary}>

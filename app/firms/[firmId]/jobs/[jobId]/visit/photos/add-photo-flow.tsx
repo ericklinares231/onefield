@@ -24,6 +24,7 @@ import { MAX_PHOTO_BYTES, photoContentType } from "@/lib/db/photo-storage";
 import { deleteUnsavedPhoto, uploadVisitPhoto } from "@/lib/db/photo-upload";
 import { useDraft } from "@/lib/db/use-draft";
 import { NOT_SAVED, rememberFailedAttempt, useFieldSave } from "@/lib/db/use-field-save";
+import { FixProblem } from "@/components/fix-problem";
 
 type Draft = {
   photoId: string;
@@ -193,7 +194,7 @@ export function AddPhotoFlow(props: {
         ) : (
           <p style={{ margin: 0 }}>Take a photo now, or pick one taken on this visit. It&apos;s kept full size; location and other hidden details are removed before it leaves the phone.</p>
         )}
-        {problem && <Flag kind="fix">{problem}</Flag>}
+        {problem && <FixProblem>{problem}</FixProblem>}
         <label className={d.kind ? styles.secondary : styles.linkButton} style={{ textAlign: "center" }}>
           {reading ? "Reading the photo…" : d.kind ? "Pick a different photo" : "Take or pick a photo"}
           <input type="file" accept="image/*" hidden disabled={reading} onChange={(e) => void pick(e.target.files?.[0])} />
@@ -263,7 +264,7 @@ export function AddPhotoFlow(props: {
           </div>
         </>
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       <SaveStatus message={failedMessage} onRetry={() => void submit()} />
       <BottomBar>
         <button type="button" className={styles.primary} disabled={busy} onClick={() => void submit()}>

@@ -8,6 +8,7 @@ import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SavedNote, SaveStatus } from "@/components/save-status";
+import { FixProblem } from "@/components/fix-problem";
 
 type NoteDraft = { lineId: string; body: string; later: LaterState };
 
@@ -73,7 +74,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
         timeLabel="Time it happened"
         reasonPlaceholder="e.g. No signal in the basement"
       />
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       {save.state.status === "failed" ? (
         <SaveStatus
           message={save.state.message}

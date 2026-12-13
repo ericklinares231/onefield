@@ -11,6 +11,7 @@ import { DEFAULT_FIELDS, readFibers, readFields } from "@/lib/checks/counts";
 import { checkShortText } from "@/lib/checks/short-text";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
+import { FixProblem } from "@/components/fix-problem";
 
 type Draft = { open: boolean; countId: string; fibers: string; fields: string; reason: string };
 
@@ -87,7 +88,7 @@ export function CountSampleForm(props: { firmId: string; visitId: string; sample
           <input id={`why-${sampleId}`} value={d.reason} onChange={(e) => set({ reason: e.target.value })} maxLength={500} placeholder="e.g. Second analyst check" disabled={busy || failed} className={styles.input} />
         </>
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       {failed ? (
         <SaveStatus message={save.state.status === "failed" ? save.state.message : ""} onRetry={() => void submit()} onEdit={save.reset} />
       ) : (

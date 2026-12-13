@@ -6,13 +6,13 @@
 import { useState } from "react";
 import { BottomBar } from "@/components/field-page";
 import f from "@/components/field.module.css";
-import { Flag } from "@/components/flag";
 import { CATEGORY_LABEL, UNIT_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import type { MaterialCategory } from "@/lib/checks/job-setup";
 import { readQuantity } from "@/lib/checks/quantity";
 import type { MaterialUnit } from "@/lib/db/materials";
 import { AsbestosTypeInput } from "@/components/asbestos-type-input";
+import { FixProblem } from "@/components/fix-problem";
 
 export type NewRow = { material: string; location: string; quantity: string; unit: MaterialUnit | null; asbestos: string; category: MaterialCategory | null };
 export const BLANK: NewRow = { material: "", location: "", quantity: "", unit: null, asbestos: "", category: null };
@@ -72,7 +72,7 @@ export function SiteMaterialForm(props: {
           </>
         )}
       </section>
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       <BottomBar>
         <button type="button" onClick={add} className={styles.primary}>
           Add to today&apos;s scope

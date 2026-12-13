@@ -10,6 +10,7 @@ import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { FixProblem } from "@/components/fix-problem";
 
 /** tappedAt: the first Stop pump tap; every retry sends this same time. */
 type Draft = { open: boolean; flow: string; later: LaterState; tappedAt: string | null };
@@ -75,7 +76,7 @@ export function StopSampleForm(props: { firmId: string; visitId: string; sampleI
         timeLabel="Time the pump stopped"
         reasonPlaceholder="e.g. Forgot to tap Stop"
       />
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       {failed ? (
         <SaveStatus message={save.state.status === "failed" ? save.state.message : null} onRetry={() => void stop()} onEdit={save.reset} />
       ) : (

@@ -12,6 +12,7 @@ import styles from "@/components/ui.module.css";
 import { ACTIVITY_KEYS, ACTIVITY_LABEL, type Activities, activitiesText } from "@/lib/checks/minimums";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
+import { FixProblem } from "@/components/fix-problem";
 
 type Draft = { open: boolean; activityId: string; picked: Activities };
 const NONE: Activities = { prep: false, abatement: false, clearance: false };
@@ -80,7 +81,7 @@ export function ActivitiesForm(props: { firmId: string; visitId: string; workAre
           </button>
         ))}
       </div>
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
       {failed ? (
         <SaveStatus message={save.state.status === "failed" ? save.state.message : ""} onRetry={() => void submit(d.picked)} onEdit={save.reset} />
       ) : (

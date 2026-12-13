@@ -27,6 +27,7 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import { blankDraft, type Draft, draftFrom, draftToAnswers, GroupEditor, groupProblem } from "./briefing-editors";
+import { FixProblem } from "@/components/fix-problem";
 
 export type PreviousBriefing = { id: string; at: string; answers: BriefingAnswers };
 
@@ -185,7 +186,7 @@ export function BriefingForm(props: {
           reasonPlaceholder="e.g. Met the supervisor before signing in"
         />
       )}
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
 
       <BottomBar>
         {failed ? (

@@ -24,6 +24,7 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import type { SampleType } from "@/lib/db/samples";
 import { enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { FixProblem } from "@/components/fix-problem";
 
 type Screen = "type" | "worker" | "where" | "size" | "pump" | "start";
 /** A typed worker's name and last 4 are dropped from the phone after this long. */
@@ -268,7 +269,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
         />
       )}
 
-      {problem && <Flag kind="fix">{problem}</Flag>}
+      {problem && <FixProblem>{problem}</FixProblem>}
 
       <BottomBar>
         {failed ? (
