@@ -102,7 +102,9 @@ export function SignPanel(props: {
           <span className={styles.muted}>Signed copies (each as it was signed):</span>
           {props.signedCopies.map((c) => (
             <a key={c.id} href={c.href} download className={styles.back} style={{ margin: 0 }}>
-              {c.by}, <LocalTime iso={c.signedAt} withDate /> (Word)
+              <span>
+                {c.by}, <LocalTime iso={c.signedAt} withDate /> (Word)
+              </span>
             </a>
           ))}
         </div>
