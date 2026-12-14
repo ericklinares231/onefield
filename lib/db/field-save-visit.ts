@@ -7,7 +7,7 @@ import { checkTapTime, TIME_PROBLEM_TEXT } from "@/lib/checks/tap-time";
 import { isUuid } from "@/lib/checks/uuid";
 import type { FieldSaveRequest } from "./field-save-types";
 import { entryTime, fail, loadMyOpenVisit, loadMyVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
-import { clearIncoming } from "./photo-secret";
+import { clearIncoming, clearUnusedPhotoFiles } from "./photo-secret";
 
 const MAX_NOTE = 4000;
 
@@ -84,12 +84,15 @@ export async function checkOut(supabase: Supabase, firmId: string, userId: strin
     .select("id");
   if (error) return fail(NOT_SAVED_RETRY, error.message);
   if (data.length !== 1) return fail("Not saved. Reload the page and try again.", "no row updated");
-  // Photos picked on this visit but never saved: deleted from the holding folder.
-  // The check-out is already saved; a failure here is only logged.
-  try {
-    await clearIncoming(firmId, visit.id);
-  } catch (e) {
-    console.error(`Could not clear unsaved photos at check-out: ${String(e)}`);
+  // Photos picked on this visit but never saved (the holding folder), and photo files no
+  // saved photo uses (removed, or left by a failed save). The check-out is already saved:
+  // a failure here is only logged, and one doesn't stop the other.
+  for (const [what, clear] of [["unsaved photos", clearIncoming], ["unused photo files", clearUnusedPhotoFiles]] as const) {
+    try {
+      await clear(firmId, visit.id);
+    } catch (e) {
+      console.error(`Could not clear ${what} at check-out: ${String(e)}`);
+    }
   }
   return { ok: true };
 }

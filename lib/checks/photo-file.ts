@@ -4,8 +4,15 @@
 // (rewritten from scratch), plus the colour profile and Adobe colour flag.
 // The time the photo was taken is read before the details are dropped. The
 // phone runs cleanPhoto before upload; the server runs hiddenDetailProblem on
-// the stored file before the record saves. Pure functions on bytes; nothing is guessed: a
+// the stored file before the record saves. What's left by design (only a file
+// deliberately crafted to hide data could use it; a phone never does): the
+// picture data itself, a real colour profile's own tag text, and the values of
+// fixed-size PNG colour chunks (security reviews 2026-12-13). Pure functions on bytes; nothing is guessed: a
 // file that can't be read is refused, and a missing time is null.
+
+import { ascii } from "./photo-bytes";
+import { cleanJpeg, jpegSegments } from "./photo-jpeg";
+import { cleanPng, pngChunks } from "./photo-png";
 
 export type PhotoKind = "jpeg" | "png" | "heic";
 
@@ -22,7 +29,7 @@ export type PhotoTime = { local: string; offset: string | null };
 
 export type Cleaned = { ok: true; bytes: Uint8Array; kind: "jpeg" | "png"; takenAt: PhotoTime | null } | { ok: false; problem: string };
 
-export const UNREADABLE = "This photo file couldn't be read. Take it again or pick another one.";
+export { UNREADABLE } from "./photo-bytes";
 export const HEIC_PROBLEM =
   "This photo can't be read here. Tap \"Take or pick a photo\" and take it with the camera. If it keeps happening: iPhone Settings > Camera > Formats > Most Compatible.";
 
@@ -56,190 +63,4 @@ export function photoTimeIso(t: PhotoTime, localToMs: (y: number, mo: number, d:
   }
   const ms = localToMs(y, mo, d, h, mi, s);
   return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
-}
-
-// --- JPEG ---------------------------------------------------------------------
-
-const ICC = "ICC_PROFILE\0";
-
-function cleanJpeg(b: Uint8Array): Cleaned {
-  const r = jpegSegments(b, false);
-  if (r.problem) return { ok: false, problem: UNREADABLE };
-  const out: Uint8Array[] = [new Uint8Array([0xff, 0xd8])];
-  if (r.orientation && r.orientation !== 1) out.push(orientationSegment(r.orientation));
-  out.push(...r.keep, new Uint8Array([0xff, 0xd9]));
-  return { ok: true, bytes: concat(out), kind: "jpeg", takenAt: r.takenAt };
-}
-
-type JpegWalk = { problem: string | null; keep: Uint8Array[]; orientation: number | null; takenAt: PhotoTime | null };
-
-/**
- * Walks a JPEG's segments. Keeps the picture data and the colour profile, drops
- * every other APPn segment and comments, and stops at the end-of-image marker
- * (anything after it is dropped). In `strict` mode (the server check) any
- * dropped piece is a problem, except the orientation-only segment this file writes.
- */
-function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
-  const walk: JpegWalk = { problem: null, keep: [], orientation: null, takenAt: null };
-  const bad = (p: string): JpegWalk => ({ ...walk, problem: p });
-  let i = 2;
-  let sawImage = false;
-  while (i < b.length) {
-    if (b[i] !== 0xff) return bad("bytes between segments");
-    while (b[i] === 0xff) i++;
-    const m = b[i++];
-    if (m === undefined) return bad("cut off");
-    if (m === 0xd9) {
-      if (!sawImage) return bad("no picture data");
-      if (strict && i !== b.length) return bad("data after the end of the picture");
-      return walk;
-    }
-    if ((m >= 0xd0 && m <= 0xd7) || m === 0x01 || m === 0xd8) return bad("unexpected marker");
-    if (i + 2 > b.length) return bad("cut off");
-    const len = (b[i] << 8) | b[i + 1];
-    if (len < 2 || i + len > b.length) return bad("bad segment length");
-    const seg = b.subarray(i - 2, i + len);
-    const body = b.subarray(i + 2, i + len);
-    i += len;
-    if (m >= 0xe0 && m <= 0xef) {
-      // The colour profile, and Adobe's colour-transform flag (without it some JPEGs show wrong colours).
-      if ((m === 0xe2 && ascii(body, 0, ICC.length) === ICC) || (m === 0xee && ascii(body, 0, 5) === "Adobe" && len === 14)) {
-        walk.keep.push(seg);
-        continue;
-      }
-      if (m === 0xe1 && ascii(body, 0, 6) === "Exif\0\0") {
-        const exif = readExif(body.subarray(6));
-        if (strict) {
-          if (!exif.onlyOrientation) return bad("hidden details (Exif)");
-          walk.keep.push(seg);
-          continue;
-        }
-        walk.orientation ??= exif.orientation;
-        walk.takenAt ??= exif.takenAt;
-        continue;
-      }
-      if (strict) return bad(`hidden details (APP${m - 0xe0})`);
-      continue;
-    }
-    if (m === 0xfe) {
-      if (strict) return bad("a comment");
-      continue;
-    }
-    walk.keep.push(seg);
-    if (m === 0xda) {
-      // Picture data runs until the next marker that isn't a stuffed byte or a restart.
-      sawImage = true;
-      const start = i;
-      while (i < b.length && !(b[i] === 0xff && i + 1 < b.length && b[i + 1] !== 0x00 && !(b[i + 1] >= 0xd0 && b[i + 1] <= 0xd7))) i++;
-      if (i >= b.length) return bad("cut off");
-      walk.keep.push(b.subarray(start, i));
-    }
-  }
-  return bad("no end of picture");
-}
-
-/** A minimal Exif segment holding only the orientation (big-endian TIFF, one entry). */
-function orientationSegment(orientation: number): Uint8Array {
-  // Header (8) + entry count (2) + one entry: tag 0x0112, SHORT, count 1, value (12) + next-IFD 0 (4) = 26 bytes.
-  const tiff = [0x4d, 0x4d, 0x00, 0x2a, 0, 0, 0, 8, 0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0];
-  const payload = [...Array.from("Exif\0\0", (c) => c.charCodeAt(0)), ...tiff];
-  const len = payload.length + 2;
-  return new Uint8Array([0xff, 0xe1, len >> 8, len & 0xff, ...payload]);
-}
-
-type Exif = { orientation: number | null; takenAt: PhotoTime | null; onlyOrientation: boolean };
-
-/** Reads the orientation and the time taken from a TIFF block; anything unreadable is null. */
-function readExif(t: Uint8Array): Exif {
-  const none: Exif = { orientation: null, takenAt: null, onlyOrientation: false };
-  if (t.length < 8) return none;
-  const order = ascii(t, 0, 2);
-  if (order !== "II" && order !== "MM") return none;
-  const le = order === "II";
-  const u16 = (o: number) => (o + 2 > t.length ? -1 : le ? t[o] | (t[o + 1] << 8) : (t[o] << 8) | t[o + 1]);
-  const u32 = (o: number) => (o + 4 > t.length ? -1 : le ? (t[o] | (t[o + 1] << 8) | (t[o + 2] << 16) | (t[o + 3] << 24)) >>> 0 : ((t[o] << 24) | (t[o + 1] << 16) | (t[o + 2] << 8) | t[o + 3]) >>> 0);
-  if (u16(2) !== 42) return none;
-
-  const entries = (ifd: number) => {
-    const n = u16(ifd);
-    if (n < 0 || n > 500) return [];
-    const list: { tag: number; type: number; count: number; at: number }[] = [];
-    for (let k = 0; k < n; k++) {
-      const e = ifd + 2 + k * 12;
-      if (e + 12 > t.length) return [];
-      list.push({ tag: u16(e), type: u16(e + 2), count: u32(e + 4), at: e + 8 });
-    }
-    return list;
-  };
-  const text = (e: { type: number; count: number; at: number }) => {
-    if (e.type !== 2 || e.count < 1 || e.count > 64) return null;
-    const o = e.count <= 4 ? e.at : u32(e.at);
-    if (o < 0 || o + e.count > t.length) return null;
-    return ascii(t, o, e.count).replace(/\0+$/, "");
-  };
-
-  const ifd0 = entries(u32(4));
-  const orient = ifd0.find((e) => e.tag === 0x0112 && e.type === 3 && e.count === 1);
-  const orientation = orient ? u16(orient.at) : null;
-  const pointer = ifd0.find((e) => e.tag === 0x8769);
-  let takenAt: PhotoTime | null = null;
-  if (pointer) {
-    const sub = entries(u32(pointer.at));
-    const local = sub.find((e) => e.tag === 0x9003);
-    const offset = sub.find((e) => e.tag === 0x9011);
-    const l = local ? text(local) : null;
-    const off = offset ? text(offset) : null;
-    if (l) takenAt = { local: l, offset: off && /^[+-]\d{2}:\d{2}$/.test(off) ? off : null };
-  }
-  const onlyOrientation = ifd0.length === 1 && orient !== undefined && u32(u32(4) + 2 + 12) === 0 && t.length === 26;
-  return { orientation: orientation !== null && orientation >= 1 && orientation <= 8 ? orientation : null, takenAt, onlyOrientation };
-}
-
-// --- PNG ----------------------------------------------------------------------
-
-/** Chunks that are picture or colour data; every other one (text, Exif, time) is dropped. */
-const PNG_KEEP = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP", "sBIT", "sRGB", "pHYs", "bKGD"]);
-
-function cleanPng(b: Uint8Array): Cleaned {
-  const r = pngChunks(b, false);
-  if (r.problem) return { ok: false, problem: UNREADABLE };
-  return { ok: true, bytes: concat([b.subarray(0, 8), ...r.keep]), kind: "png", takenAt: null };
-}
-
-function pngChunks(b: Uint8Array, strict: boolean): { problem: string | null; keep: Uint8Array[] } {
-  const keep: Uint8Array[] = [];
-  let i = 8;
-  while (i + 12 <= b.length) {
-    const len = ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0;
-    const type = ascii(b, i + 4, 4);
-    const end = i + 12 + len;
-    if (!/^[A-Za-z]{4}$/.test(type) || end > b.length) return { problem: "bad chunk", keep };
-    if (PNG_KEEP.has(type)) keep.push(b.subarray(i, end));
-    else if (type[0] === type[0].toUpperCase()) return { problem: `unknown required chunk ${type}`, keep };
-    else if (strict) return { problem: `hidden details (${type})`, keep };
-    i = end;
-    if (type === "IEND") {
-      if (strict && i !== b.length) return { problem: "data after the end of the picture", keep };
-      return { problem: null, keep };
-    }
-  }
-  return { problem: "no end of picture", keep };
-}
-
-// --- helpers ------------------------------------------------------------------
-
-function ascii(b: Uint8Array, at: number, n: number): string {
-  let s = "";
-  for (let k = at; k < at + n && k < b.length; k++) s += String.fromCharCode(b[k]);
-  return s;
-}
-
-function concat(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let o = 0;
-  for (const p of parts) {
-    out.set(p, o);
-    o += p.length;
-  }
-  return out;
 }

@@ -113,6 +113,7 @@ export async function savePhoto(supabase: Supabase, firmId: string, userId: stri
   );
   if (!written.ok && written.code !== "23505") {
     if (written.code === "42501") return fail("You've checked out of this visit, so it can't take new entries.", written.message);
+    if (written.code === "conflict") return fail("This photo was already saved with a different picture. Reload the page and add it as a new photo.", written.message);
     return fail(NOT_SAVED_RETRY, written.message);
   }
   await deletePhotoFiles([held]); // a leftover is cleared at check-out
