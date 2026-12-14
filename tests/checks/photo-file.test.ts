@@ -44,6 +44,14 @@ function tiff(o: { orientation?: number; local?: string; offset?: string }): Uin
   return new Uint8Array(b);
 }
 
+/** A minimal real-shaped colour profile: 128-byte header (size, "acsp" at 36) and no tags. */
+function iccProfile(): Uint8Array {
+  const p = new Uint8Array(132);
+  p[3] = 132; // size, big-endian
+  p.set([...("acsp")].map((c) => c.charCodeAt(0)), 36);
+  return p;
+}
+
 const PICTURE = [
   seg(0xdb, bytes(Array(65).fill(1))), // quantization table
   seg(0xc0, bytes([8, 0, 2, 0, 2, 1, 1, 0x11, 0])), // frame
@@ -58,7 +66,7 @@ function phoneJpeg(o: { orientation?: number; local?: string; offset?: string; e
     seg(0xe0, bytes("JFIF\0", [1, 1, 0, 0, 1, 0, 1, 0, 0])),
     ...(o.exif === false ? [] : [seg(0xe1, bytes("Exif\0\0", tiff(o)))]),
     seg(0xe1, bytes("http://ns.adobe.com/xap/1.0/\0", `<x:xmpmeta>${SECRET}</x:xmpmeta>`)),
-    seg(0xe2, bytes("ICC_PROFILE\0", [1, 1, 9, 9, 9])),
+    seg(0xe2, bytes("ICC_PROFILE\0", [1, 1], iccProfile())),
     seg(0xe2, bytes("MPF\0", [0, 0])),
     seg(0xee, bytes("Adobe", [0, 100, 0, 0, 0, 0, 1])),
     seg(0xfe, bytes(`comment ${SECRET}`)),
@@ -186,5 +194,75 @@ describe("the photo's time as an exact moment", () => {
     for (const local of ["", "2026-12-12 14:03:22", "2026:13:12 14:03:22", "0000:00:00 00:00:00"]) {
       expect(photoTimeIso({ local, offset: "-05:00" }, phoneZone), local).toBeNull();
     }
+  });
+});
+
+// Security audit (2026-12-13): pieces a crafted file could use to carry hidden detail
+// past both the phone's cleaning and the server's check.
+describe("crafted files can't carry hidden detail", () => {
+  const jpegWith = (...extra: Uint8Array[]) => bytes([0xff, 0xd8], ...extra, ...PICTURE, [0xff, 0xd9]);
+  const cleanJ = (b: Uint8Array) => {
+    const r = cleanPhoto(b);
+    if (!r.ok) throw new Error(r.problem);
+    return r.bytes;
+  };
+
+  it("a rare JPEG marker block (JPG7, reserved) is dropped, and refused by the server", () => {
+    for (const m of [0xf7, 0xf0, 0xfd, 0xc8, 0xde, 0xdf]) {
+      const f = jpegWith(seg(m, bytes(SECRET)));
+      expect(has(cleanJ(f), SECRET)).toBe(false);
+      expect(hiddenDetailProblem(f, "image/jpeg")).not.toBeNull();
+    }
+  });
+
+  it("a fake colour profile (APP2 'ICC_PROFILE' without a real profile) is dropped, and refused by the server", () => {
+    const fake = jpegWith(seg(0xe2, bytes("ICC_PROFILE\0", [1, 1], SECRET)));
+    expect(has(cleanJ(fake), SECRET)).toBe(false);
+    expect(hiddenDetailProblem(fake, "image/jpeg")).toMatch(/hidden details/);
+    // A real one split in two parts is kept, and passes.
+    const icc = iccProfile();
+    const split = jpegWith(seg(0xe2, bytes("ICC_PROFILE\0", [1, 2], icc.subarray(0, 70))), seg(0xe2, bytes("ICC_PROFILE\0", [2, 2], icc.subarray(70))));
+    expect(hiddenDetailProblem(split, "image/jpeg")).toBeNull();
+    expect(has(cleanJ(split), "acsp")).toBe(true);
+    // Text added after a real profile is refused too.
+    expect(hiddenDetailProblem(jpegWith(seg(0xe2, bytes("ICC_PROFILE\0", [1, 1], icc, SECRET))), "image/jpeg")).toMatch(/hidden details/);
+  });
+
+  it("IPTC (APP13) and a JFIF thumbnail (APP0 JFXX) are dropped, and refused by the server", () => {
+    for (const f of [jpegWith(seg(0xed, bytes("Photoshop 3.0\0", SECRET))), jpegWith(seg(0xe0, bytes("JFXX\0", [0x10], SECRET)))]) {
+      expect(has(cleanJ(f), SECRET)).toBe(false);
+      expect(hiddenDetailProblem(f, "image/jpeg")).toMatch(/hidden details/);
+    }
+  });
+
+  const chunk = (type: string, data: Uint8Array) => bytes([0, 0, data.length >> 8, data.length & 0xff], type, data, [0, 0, 0, 0]);
+  const pngWith = (...extra: Uint8Array[]) => bytes([0x89], "PNG\r\n\x1a\n", chunk("IHDR", bytes(Array(13).fill(0))), ...extra, chunk("IDAT", bytes([7, 7, 7])), chunk("IEND", bytes([])));
+
+  it("a PNG chunk longer than the standard size (text after pHYs, gAMA, sRGB, cHRM, bKGD, sBIT) is dropped, and refused by the server", () => {
+    for (const [type, size] of [["pHYs", 9], ["gAMA", 4], ["sRGB", 1], ["cHRM", 32], ["bKGD", 6], ["sBIT", 4]] as const) {
+      const f = pngWith(chunk(type, bytes(Array(size).fill(1), SECRET)));
+      const r = cleanPhoto(f);
+      expect(r.ok && has(r.bytes, SECRET)).toBe(false);
+      expect(hiddenDetailProblem(f, "image/png")).toMatch(/hidden details|bad chunk/);
+      // The right size is kept and passes.
+      const ok = pngWith(chunk(type, bytes(Array(size).fill(1))));
+      expect(hiddenDetailProblem(ok, "image/png")).toBeNull();
+    }
+    // A wrong-size header can't be fixed: refused.
+    expect(cleanPhoto(bytes([0x89], "PNG\r\n\x1a\n", chunk("IHDR", bytes(Array(13).fill(0), SECRET)), chunk("IEND", bytes([]))))).toEqual({ ok: false, problem: UNREADABLE });
+  });
+
+  it("PNG text, XMP, time and content-credential chunks are dropped, and refused by the server", () => {
+    for (const type of ["zTXt", "iTXt", "tIME", "caBX"]) {
+      const f = pngWith(chunk(type, bytes(SECRET)));
+      const r = cleanPhoto(f);
+      expect(r.ok && has(r.bytes, SECRET)).toBe(false);
+      expect(hiddenDetailProblem(f, "image/png")).toMatch(/hidden details/);
+    }
+  });
+
+  it("AVIF and WebP are refused (only JPEG or PNG)", () => {
+    expect(cleanPhoto(bytes([0, 0, 0, 0x1c], "ftypavif", Array(20).fill(0)))).toEqual({ ok: false, problem: "Only photos (JPEG or PNG) can be added." });
+    expect(cleanPhoto(bytes("RIFF", [0, 0, 0, 0], "WEBPVP8 ", Array(20).fill(0)))).toEqual({ ok: false, problem: "Only photos (JPEG or PNG) can be added." });
   });
 });

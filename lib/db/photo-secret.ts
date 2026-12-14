@@ -39,7 +39,17 @@ export async function writePhoto(row: PhotoRow, bytes: Uint8Array): Promise<{ ok
   const up = await secret.storage
     .from(PHOTO_BUCKET)
     .upload(row.storage_path, new Blob([bytes as BlobPart], { type: row.content_type }), { contentType: row.content_type, upsert: false });
-  if (up.error && !/already exists|duplicate/i.test(up.error.message)) return { ok: false, code: null, message: `file: ${up.error.message}` };
+  if (up.error) {
+    if (!/already exists|duplicate/i.test(up.error.message)) return { ok: false, code: null, message: `file: ${up.error.message}` };
+    // A retry: an earlier attempt wrote the file but not the record. Make sure the stored
+    // file is exactly the one just checked (the tech may have picked again in between).
+    const { data: stored, error: readError } = await secret.storage.from(PHOTO_BUCKET).download(row.storage_path);
+    if (readError || !stored) return { ok: false, code: null, message: `file: ${readError?.message ?? "missing"}` };
+    if (!Buffer.from(await stored.arrayBuffer()).equals(Buffer.from(bytes))) {
+      const re = await secret.storage.from(PHOTO_BUCKET).update(row.storage_path, new Blob([bytes as BlobPart], { type: row.content_type }), { contentType: row.content_type });
+      if (re.error) return { ok: false, code: null, message: `file: ${re.error.message}` };
+    }
+  }
   const { error } = await secret.from("visit_photos").insert(row);
   if (error) return { ok: false, code: error.code, message: error.message };
   return { ok: true };
@@ -59,4 +69,20 @@ export async function clearIncoming(firmId: string, visitId: string): Promise<vo
   const { data, error } = await createSupabaseSecretClient().storage.from(PHOTO_BUCKET).list(prefix, { limit: 1000 });
   if (error) return console.error(`Could not list unsaved photos: ${error.message}`);
   await deletePhotoFiles(data.map((f) => `${prefix}/${f.name}`));
+}
+
+/**
+ * At check-out: deletes the files of photos marked removed on this visit. The app deletes
+ * them right away; this also covers a photo marked removed some other way (the database
+ * lets the taker mark it, never delete files).
+ */
+export async function clearRemovedPhotoFiles(firmId: string, visitId: string): Promise<void> {
+  const { data, error } = await createSupabaseSecretClient()
+    .from("visit_photos")
+    .select("storage_path")
+    .eq("firm_id", firmId)
+    .eq("visit_id", visitId)
+    .not("removed_at", "is", null);
+  if (error) return console.error(`Could not list removed photos: ${error.message}`);
+  await deletePhotoFiles(data.map((r) => r.storage_path as string));
 }

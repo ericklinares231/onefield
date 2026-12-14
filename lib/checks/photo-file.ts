@@ -73,6 +73,28 @@ function cleanJpeg(b: Uint8Array): Cleaned {
 
 type JpegWalk = { problem: string | null; keep: Uint8Array[]; orientation: number | null; takenAt: PhotoTime | null };
 
+/** The markers a picture needs: frames (SOF0-15), Huffman and arithmetic tables, quantization, restart interval, scan, line count. */
+const PICTURE_MARKERS = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc4, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcc, 0xcd, 0xce, 0xcf, 0xda, 0xdb, 0xdc, 0xdd]);
+
+type IccPart = { seg: Uint8Array; seq: number; count: number; data: Uint8Array };
+
+/**
+ * A colour profile (possibly split over several APP2 segments) is kept only if it is a
+ * real one: parts 1..N all present once, the header's size equal to the data, and
+ * "acsp" where the ICC standard puts it. Anything else could carry text.
+ */
+function realIcc(parts: IccPart[]): boolean {
+  if (parts.length === 0) return true;
+  const n = parts[0].count;
+  if (n < 1 || parts.length !== n || parts.some((p) => p.count !== n)) return false;
+  const sorted = [...parts].sort((a, b) => a.seq - b.seq);
+  if (sorted.some((p, k) => p.seq !== k + 1)) return false;
+  const data = concat(sorted.map((p) => p.data));
+  if (data.length < 132) return false;
+  const size = ((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]) >>> 0;
+  return size === data.length && ascii(data, 36, 4) === "acsp";
+}
+
 /**
  * Walks a JPEG's segments. Keeps the picture data and the colour profile, drops
  * every other APPn segment and comments, and stops at the end-of-image marker
@@ -84,6 +106,7 @@ function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
   const bad = (p: string): JpegWalk => ({ ...walk, problem: p });
   let i = 2;
   let sawImage = false;
+  const icc: IccPart[] = [];
   while (i < b.length) {
     if (b[i] !== 0xff) return bad("bytes between segments");
     while (b[i] === 0xff) i++;
@@ -92,6 +115,11 @@ function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
     if (m === 0xd9) {
       if (!sawImage) return bad("no picture data");
       if (strict && i !== b.length) return bad("data after the end of the picture");
+      if (!realIcc(icc)) {
+        if (strict) return bad("hidden details (not a real colour profile)");
+        const fake = new Set(icc.map((p) => p.seg));
+        walk.keep = walk.keep.filter((k) => !fake.has(k));
+      }
       return walk;
     }
     if ((m >= 0xd0 && m <= 0xd7) || m === 0x01 || m === 0xd8) return bad("unexpected marker");
@@ -103,7 +131,12 @@ function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
     i += len;
     if (m >= 0xe0 && m <= 0xef) {
       // The colour profile, and Adobe's colour-transform flag (without it some JPEGs show wrong colours).
-      if ((m === 0xe2 && ascii(body, 0, ICC.length) === ICC) || (m === 0xee && ascii(body, 0, 5) === "Adobe" && len === 14)) {
+      if (m === 0xe2 && ascii(body, 0, ICC.length) === ICC && body.length > ICC.length + 2) {
+        icc.push({ seg, seq: body[ICC.length], count: body[ICC.length + 1], data: body.subarray(ICC.length + 2) });
+        walk.keep.push(seg);
+        continue;
+      }
+      if (m === 0xee && ascii(body, 0, 5) === "Adobe" && len === 14) {
         walk.keep.push(seg);
         continue;
       }
@@ -123,6 +156,11 @@ function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
     }
     if (m === 0xfe) {
       if (strict) return bad("a comment");
+      continue;
+    }
+    // Rare or reserved markers (JPGn, DHP, EXP…) can carry any bytes: never kept.
+    if (!PICTURE_MARKERS.has(m)) {
+      if (strict) return bad(`hidden details (marker ${m.toString(16).toUpperCase()})`);
       continue;
     }
     walk.keep.push(seg);
@@ -200,6 +238,20 @@ function readExif(t: Uint8Array): Exif {
 /** Chunks that are picture or colour data; every other one (text, Exif, time) is dropped. */
 const PNG_KEEP = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "cHRM", "gAMA", "iCCP", "sBIT", "sRGB", "pHYs", "bKGD"]);
 
+/** The sizes the PNG standard sets: a kept chunk of any other size could carry extra bytes. */
+const PNG_SIZE: Record<string, (n: number) => boolean> = {
+  IHDR: (n) => n === 13,
+  IEND: (n) => n === 0,
+  PLTE: (n) => n > 0 && n <= 768 && n % 3 === 0,
+  gAMA: (n) => n === 4,
+  cHRM: (n) => n === 32,
+  sRGB: (n) => n === 1,
+  pHYs: (n) => n === 9,
+  bKGD: (n) => n === 1 || n === 2 || n === 6,
+  sBIT: (n) => n >= 1 && n <= 4,
+  tRNS: (n) => n <= 256,
+};
+
 function cleanPng(b: Uint8Array): Cleaned {
   const r = pngChunks(b, false);
   if (r.problem) return { ok: false, problem: UNREADABLE };
@@ -214,7 +266,12 @@ function pngChunks(b: Uint8Array, strict: boolean): { problem: string | null; ke
     const type = ascii(b, i + 4, 4);
     const end = i + 12 + len;
     if (!/^[A-Za-z]{4}$/.test(type) || end > b.length) return { problem: "bad chunk", keep };
-    if (PNG_KEEP.has(type)) keep.push(b.subarray(i, end));
+    const sizeOk = PNG_SIZE[type]?.(len) ?? true;
+    if (PNG_KEEP.has(type) && !sizeOk) {
+      // A picture chunk of the wrong size can't be fixed; a colour extra is dropped.
+      if (type[0] === type[0].toUpperCase()) return { problem: "bad chunk", keep };
+      if (strict) return { problem: `hidden details (${type} of the wrong size)`, keep };
+    } else if (PNG_KEEP.has(type)) keep.push(b.subarray(i, end));
     else if (type[0] === type[0].toUpperCase()) return { problem: `unknown required chunk ${type}`, keep };
     else if (strict) return { problem: `hidden details (${type})`, keep };
     i = end;

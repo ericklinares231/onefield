@@ -7,7 +7,7 @@ import { checkTapTime, TIME_PROBLEM_TEXT } from "@/lib/checks/tap-time";
 import { isUuid } from "@/lib/checks/uuid";
 import type { FieldSaveRequest } from "./field-save-types";
 import { entryTime, fail, loadMyOpenVisit, loadMyVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
-import { clearIncoming } from "./photo-secret";
+import { clearIncoming, clearRemovedPhotoFiles } from "./photo-secret";
 
 const MAX_NOTE = 4000;
 
@@ -84,10 +84,12 @@ export async function checkOut(supabase: Supabase, firmId: string, userId: strin
     .select("id");
   if (error) return fail(NOT_SAVED_RETRY, error.message);
   if (data.length !== 1) return fail("Not saved. Reload the page and try again.", "no row updated");
-  // Photos picked on this visit but never saved: deleted from the holding folder.
+  // Photos picked on this visit but never saved: deleted from the holding folder; and the
+  // files of photos marked removed (normally deleted already).
   // The check-out is already saved; a failure here is only logged.
   try {
     await clearIncoming(firmId, visit.id);
+    await clearRemovedPhotoFiles(firmId, visit.id);
   } catch (e) {
     console.error(`Could not clear unsaved photos at check-out: ${String(e)}`);
   }
