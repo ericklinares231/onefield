@@ -1,0 +1,5 @@
+// Starts error alerts in the browser (lib/error-alerts.ts); sends nothing without NEXT_PUBLIC_SENTRY_DSN.
+import * as Sentry from "@sentry/nextjs";
+import { SENTRY_OPTIONS } from "@/lib/error-alerts";
+
+Sentry.init(SENTRY_OPTIONS);
