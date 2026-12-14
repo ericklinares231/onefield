@@ -4,7 +4,9 @@
 -- visit's firm. Before, the photo part could be any 36 hex digits and dashes, and a
 -- person removed from the firm with a visit still open could keep uploading there
 -- (they could never save a photo: the server and the database refuse it).
--- Same name and signature: the storage rules that use it pick it up as is.
+-- Same name and signature: the upload and delete rules that use it pick it up as is.
+-- Reading a held file now uses it too (before: only "the uploader"), so a removed
+-- member can't open the photos they had put there; the app never reads held files.
 
 create or replace function private.is_my_open_visit_incoming(object_name text)
 returns boolean
@@ -25,3 +27,14 @@ as $$
 $$;
 revoke execute on function private.is_my_open_visit_incoming(text) from public, anon;
 grant execute on function private.is_my_open_visit_incoming(text) to authenticated;
+
+drop policy "a held photo by its uploader; a saved photo by whoever sees its record" on storage.objects;
+create policy "a held photo by its uploader in their open visit; a saved photo by whoever sees its record"
+  on storage.objects for select to authenticated
+  using (
+    bucket_id = 'visit-photos'
+    and (
+      (name like 'incoming/%' and owner_id = (select auth.uid())::text and private.is_my_open_visit_incoming(name))
+      or exists (select 1 from public.visit_photos p where p.storage_path = storage.objects.name)
+    )
+  );
