@@ -1,5 +1,6 @@
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { describe, expect, it } from "vitest";
+import { crc32 } from "@/lib/checks/photo-bytes";
 import { cleanPhoto, HEIC_PROBLEM, hiddenDetailProblem, photoKind, photoTimeIso, UNREADABLE } from "@/lib/checks/photo-file";
 
 // Invented photo files, built byte by byte: a phone JPEG with Exif (orientation,
@@ -235,7 +236,11 @@ describe("crafted files can't carry hidden detail", () => {
     }
   });
 
-  const chunk = (type: string, data: Uint8Array) => bytes([0, 0, data.length >> 8, data.length & 0xff], type, data, [0, 0, 0, 0]);
+  /** A PNG chunk with its real checksum (the server refuses a wrong one). */
+  const chunk = (type: string, data: Uint8Array) => {
+    const crc = crc32(bytes(type, data));
+    return bytes([0, 0, data.length >> 8, data.length & 0xff], type, data, [crc >>> 24, (crc >>> 16) & 0xff, (crc >>> 8) & 0xff, crc & 0xff]);
+  };
   const pngWith = (...extra: Uint8Array[]) => bytes([0x89], "PNG\r\n\x1a\n", chunk("IHDR", bytes(Array(13).fill(0))), ...extra, chunk("IDAT", bytes([7, 7, 7])), chunk("IEND", bytes([])));
 
   it("a PNG chunk longer than the standard size (text after pHYs, gAMA, sRGB, cHRM, bKGD, sBIT) is dropped, and refused by the server", () => {
@@ -259,6 +264,44 @@ describe("crafted files can't carry hidden detail", () => {
       expect(r.ok && has(r.bytes, SECRET)).toBe(false);
       expect(hiddenDetailProblem(f, "image/png")).toMatch(/hidden details/);
     }
+  });
+
+  it("a colour profile with text after its last tag (size field updated to match) is dropped, and refused by the server", () => {
+    const icc = iccProfile();
+    const padded = bytes(icc, SECRET);
+    padded.set([0, 0, (padded.length >> 8) & 0xff, padded.length & 0xff], 0);
+    const f = jpegWith(seg(0xe2, bytes("ICC_PROFILE\0", [1, 1], padded)));
+    expect(has(cleanJ(f), SECRET)).toBe(false);
+    expect(hiddenDetailProblem(f, "image/jpeg")).toMatch(/hidden details/);
+    // A profile whose tag covers the text is a real tag: kept (a tag's own text is the profile's).
+    const tagged = new Uint8Array(144 + 8);
+    tagged.set(icc.subarray(0, 128));
+    tagged.set([0, 0, 0, tagged.length], 0);
+    tagged.set([0, 0, 0, 1], 128); // one tag
+    tagged.set([0x64, 0x65, 0x73, 0x63, 0, 0, 0, 144, 0, 0, 0, 8], 132); // "desc" at 144, 8 bytes
+    expect(hiddenDetailProblem(jpegWith(seg(0xe2, bytes("ICC_PROFILE\0", [1, 1], tagged))), "image/jpeg")).toBeNull();
+  });
+
+  it("the Adobe colour flag holds only its standard values; anything else is dropped and refused", () => {
+    const real = jpegWith(seg(0xee, bytes("Adobe", [0, 100, 0, 0, 0, 0, 1])));
+    expect(hiddenDetailProblem(real, "image/jpeg")).toBeNull();
+    const odd = jpegWith(seg(0xee, bytes("Adobe", [0x4c, 0x41, 0x54, 0x33, 0x38, 0x4e, 0x07])));
+    expect(has(cleanJ(odd), "LAT38N")).toBe(false);
+    expect(hiddenDetailProblem(odd, "image/jpeg")).toMatch(/hidden details/);
+  });
+
+  it("PNG: a wrong checksum is refused by the server and rewritten when cleaning; iCCP is dropped", () => {
+    const good = pngWith();
+    expect(hiddenDetailProblem(good, "image/png")).toBeNull();
+    const bad = good.slice();
+    bad[8 + 8 + 13 + 3] ^= 0x41; // IHDR's checksum, one byte changed
+    expect(hiddenDetailProblem(bad, "image/png")).toMatch(/checksum/);
+    const r = cleanPhoto(bad);
+    expect(r.ok && hiddenDetailProblem(r.bytes, "image/png")).toBeNull();
+    const withIcc = pngWith(chunk("iCCP", bytes("lat 38.9 lon -77.0\0\0", [1, 2, 3])));
+    const c = cleanPhoto(withIcc);
+    expect(c.ok && has(c.bytes, "lat 38.9")).toBe(false);
+    expect(hiddenDetailProblem(withIcc, "image/png")).toMatch(/hidden details/);
   });
 
   it("AVIF and WebP are refused (only JPEG or PNG)", () => {

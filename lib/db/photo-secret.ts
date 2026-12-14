@@ -36,22 +36,32 @@ export async function readIncoming(path: string): Promise<Uint8Array | null> {
 /** Writes the checked bytes (not the holding file, which could change) to the photo's real place, then its record. */
 export async function writePhoto(row: PhotoRow, bytes: Uint8Array): Promise<{ ok: true } | { ok: false; code: string | null; message: string }> {
   const secret = createSupabaseSecretClient();
-  const up = await secret.storage
-    .from(PHOTO_BUCKET)
-    .upload(row.storage_path, new Blob([bytes as BlobPart], { type: row.content_type }), { contentType: row.content_type, upsert: false });
+  const file = () => new Blob([bytes as BlobPart], { type: row.content_type });
+  const up = await secret.storage.from(PHOTO_BUCKET).upload(row.storage_path, file(), { contentType: row.content_type, upsert: false });
   if (up.error) {
     if (!/already exists|duplicate/i.test(up.error.message)) return { ok: false, code: null, message: `file: ${up.error.message}` };
-    // A retry: an earlier attempt wrote the file but not the record. Make sure the stored
-    // file is exactly the one just checked (the tech may have picked again in between).
-    const { data: stored, error: readError } = await secret.storage.from(PHOTO_BUCKET).download(row.storage_path);
+    // A retry: the file is already there. A saved photo's file is never replaced (field data is
+    // never overwritten): with a record, the retry counts only if it's the same file. Without
+    // one, an earlier attempt failed before the record: the file must be exactly the one checked now.
+    const [{ data: saved, error: rowError }, { data: stored, error: readError }] = await Promise.all([
+      secret.from("visit_photos").select("id").eq("id", row.id).maybeSingle(),
+      secret.storage.from(PHOTO_BUCKET).download(row.storage_path),
+    ]);
+    if (rowError) return { ok: false, code: null, message: `record: ${rowError.message}` };
     if (readError || !stored) return { ok: false, code: null, message: `file: ${readError?.message ?? "missing"}` };
-    if (!Buffer.from(await stored.arrayBuffer()).equals(Buffer.from(bytes))) {
-      const re = await secret.storage.from(PHOTO_BUCKET).update(row.storage_path, new Blob([bytes as BlobPart], { type: row.content_type }), { contentType: row.content_type });
+    const same = Buffer.from(await stored.arrayBuffer()).equals(Buffer.from(bytes));
+    if (saved) return same ? { ok: false, code: "23505", message: "already saved" } : { ok: false, code: "conflict", message: "a saved photo with this id has another file" };
+    if (!same) {
+      const re = await secret.storage.from(PHOTO_BUCKET).update(row.storage_path, file(), { contentType: row.content_type });
       if (re.error) return { ok: false, code: null, message: `file: ${re.error.message}` };
     }
   }
   const { error } = await secret.from("visit_photos").insert(row);
-  if (error) return { ok: false, code: error.code, message: error.message };
+  if (error) {
+    // No record means no photo: the file just written goes too (a record that already exists keeps its file).
+    if (error.code !== "23505") await deletePhotoFiles([row.storage_path]);
+    return { ok: false, code: error.code, message: error.message };
+  }
   return { ok: true };
 }
 
@@ -72,17 +82,18 @@ export async function clearIncoming(firmId: string, visitId: string): Promise<vo
 }
 
 /**
- * At check-out: deletes the files of photos marked removed on this visit. The app deletes
- * them right away; this also covers a photo marked removed some other way (the database
- * lets the taker mark it, never delete files).
+ * At check-out: deletes every file in the visit's photo folder that isn't a saved, not
+ * removed photo: removed photos' files (the app deletes them right away; this also covers
+ * one marked removed some other way) and any file left by a save that failed before its record.
  */
-export async function clearRemovedPhotoFiles(firmId: string, visitId: string): Promise<void> {
-  const { data, error } = await createSupabaseSecretClient()
-    .from("visit_photos")
-    .select("storage_path")
-    .eq("firm_id", firmId)
-    .eq("visit_id", visitId)
-    .not("removed_at", "is", null);
-  if (error) return console.error(`Could not list removed photos: ${error.message}`);
-  await deletePhotoFiles(data.map((r) => r.storage_path as string));
+export async function clearUnusedPhotoFiles(firmId: string, visitId: string): Promise<void> {
+  const secret = createSupabaseSecretClient();
+  const folder = `${firmId}/${visitId}`;
+  const [{ data: files, error: listError }, { data: rows, error: rowError }] = await Promise.all([
+    secret.storage.from(PHOTO_BUCKET).list(folder, { limit: 1000 }),
+    secret.from("visit_photos").select("storage_path").eq("firm_id", firmId).eq("visit_id", visitId).is("removed_at", null),
+  ]);
+  if (listError || rowError) return console.error(`Could not check the visit's photo files: ${(listError ?? rowError)?.message}`);
+  const live = new Set(rows.map((r) => r.storage_path as string));
+  await deletePhotoFiles(files.map((f) => `${folder}/${f.name}`).filter((path) => !live.has(path)));
 }
