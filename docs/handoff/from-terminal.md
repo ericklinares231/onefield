@@ -15,6 +15,25 @@ Entry format:
 
 ---
 
+## 2026-12-13: Keep a copy of each photo on the tech's phone
+- Built: "Keep a copy on this phone" on the photo screen, on by default, can be turned
+  off on each phone. The copy starts inside the Save photo tap: Android phones and
+  computers download the cleaned copy (no location); an iPhone opens the share sheet
+  and the tech taps Save Image (Apple's rule: the app can't tap it), and the save waits
+  for the sheet. A failed copy is said and the photo waits for another tap; closing the
+  sheet still saves the photo. One share-or-download helper now serves this and Send
+  signed PDF.
+- Commits / migrations: 04c3df8, db65777, 1da2657; no migration.
+- Review routine: 483 unit tests pass/1 skip; browser test (live database, test tech):
+  Android route downloads the cleaned copy and saves; setting turns off and is
+  remembered. /code-review 8 findings, all fixed; /security-review no findings.
+- Live?: merged to main and pushed.
+- Left / next: the owner tests the iPhone share sheet on a real iPhone; Send for the
+  final report; TEM results; safety gate; field test. Owner adding ANTHROPIC_API_KEY in Vercel.
+- Questions: none.
+
+---
+
 ## 2026-12-13: Photo holding folder, tighter
 - Built: a held photo's path must use real-shaped ids; only an active member of the
   firm, in their own open visit, can upload, see or delete held photos; removing someone

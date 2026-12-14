@@ -7,6 +7,39 @@ the rest of the repo: roles and test-job labels only.
 
 ---
 
+## 2026-12-13 (Sun, 11:55 pm): what's next (every .md reviewed)
+Order chosen by the owner. Plan each step first and wait for the owner's yes; review
+routine as usual. This entry is uncommitted: commit it on main by itself.
+1. **Merge the open branches**: `photo-copy`, then `tighten-storage` (show migration
+   20261213000028 and wait for a yes before applying it live).
+2. **Agentic setup + coding rules** (config and docs only, branch `agentic-setup`):
+   Stop hook `.claude/hooks/require-green.sh` (npm test + typecheck when code changed;
+   at most 3 blocks per turn, counter in gitignored `.claude/state/`, then say TESTS
+   FAILING); read-only subagents `spec-checker` and `security-checker` (preload the two
+   Supabase skills; migration rule wins); `/ship-feature` skill that runs the existing
+   review routine and stops before merge; "Proof before done" line. Add a "Coding
+   discipline" section to CLAUDE.md: surgical changes (change only what was asked,
+   match existing style, mention unrelated issues instead of fixing them), simplicity
+   first, think first = review routine steps 1-2. Check `claude --version` is 2.1.139+
+   and use `/goal` for each feature's finish line.
+3. **Send for the final report** (note who sent it, how and when, never to whom, like
+   daily logs), then **TEM results entry** (unblocks signing visits with TEM samples).
+4. **Safety gate, the code parts** (`docs/launch/launch-checklist.md`): Playwright suite
+   with a way for tests to sign in (double-tap, two tabs, sign-in links, full field
+   flow); error alerts (Sentry, plan first); test that removing a tech cuts access on a
+   signed-in phone; firm export; slow-4G check on every field screen; whole-codebase
+   /code-review and /security-review. Add to `edge-case-tests.md`: 10-20 techs of one
+   firm check in and save in the same minute; the phone keyboard covers the input being
+   typed in; iPhone Larger Text on; pinch-zoom not disabled. End the checklist with
+   "re-run to prove each fix" and a "still shaky" list.
+- Propose (don't create) one weekday cloud `/schedule` check: tests on main, Supabase
+  advisors, Vercel runtime errors, reported in from-terminal.md.
+- Don't install the everything-claude-code plugin or run `npx unslop-anything`.
+- Owner to-dos (not Claude Code): Supabase Pro, restore test, Vercel rollback drill,
+  ANTHROPIC_API_KEY in Vercel, real iPhone photo test, share-sheet send from an iPhone.
+
+---
+
 ## 2026-11-28 (Sat, evening): catch-up
 1. The pilot firm's IH answered everything. Air samples are unblocked and go next
    after the test-set swap (ahead of photos).
