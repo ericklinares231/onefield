@@ -8,7 +8,7 @@
 // confirms, so an interruption never loses them.
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ChoiceButtons } from "@/components/choice-buttons";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { BottomBar, FieldPage } from "@/components/field-page";
@@ -22,6 +22,8 @@ import type { FieldSaveRequest } from "@/lib/db/field-save-types";
 import { dropPhotoDraft, keepPhotoDraft, readPhotoDraft } from "@/lib/db/photo-draft";
 import { fileSize, MAX_PHOTO_BYTES, photoContentType } from "@/lib/db/photo-storage";
 import { deleteUnsavedPhoto, uploadVisitPhoto } from "@/lib/db/photo-upload";
+import { keepCopyOn, onKeepCopyChange, saveCopyToPhone, setKeepCopy } from "@/lib/db/photo-copy";
+import { Toggle } from "@/components/toggle";
 import { useDraft } from "@/lib/db/use-draft";
 import { NOT_SAVED, rememberFailedAttempt, useFieldSave } from "@/lib/db/use-field-save";
 import { FixProblem, useProblem } from "@/components/fix-problem";
@@ -78,6 +80,17 @@ export function AddPhotoFlow(props: {
   const [uploadFailed, setUploadFailed] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const busy = uploading || save.state.status === "saving";
+  // A copy on this phone (owner, 2026-12-13): on unless turned off here; once per photo.
+  const keepCopy = useSyncExternalStore(onKeepCopyChange, keepCopyOn, () => true);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  function tapSave() {
+    // Inside the tap itself: the phone allows saving a file only from the person's own tap.
+    if (keepCopy && file && d.kind && copiedId !== d.photoId && !("problem" in request())) {
+      saveCopyToPhone(file, d.kind, d.whereOnSite || "OneField photo");
+      setCopiedId(d.photoId);
+    }
+    void submit();
+  }
 
   // Coming back to a draft: bring back its photo from this phone, or start the pick again.
   useEffect(() => {
@@ -264,10 +277,18 @@ export function AddPhotoFlow(props: {
           </div>
         </>
       )}
+      <Toggle
+        checked={keepCopy}
+        disabled={busy}
+        onChange={setKeepCopy}
+        hint="A backup in case something happens. iPhone: tap Save Image when the share sheet opens. No location in it."
+      >
+        Keep a copy on this phone
+      </Toggle>
       <FixProblem problem={problem} />
       <SaveStatus message={failedMessage} onRetry={() => void submit()} />
       <BottomBar>
-        <button type="button" className={styles.primary} disabled={busy} onClick={() => void submit()}>
+        <button type="button" className={styles.primary} disabled={busy} onClick={tapSave}>
           {uploading ? "Uploading…" : save.state.status === "saving" ? "Saving…" : "Save photo"}
         </button>
         <button type="button" className={styles.secondary} disabled={busy} onClick={() => patch({ step: 1 })}>
