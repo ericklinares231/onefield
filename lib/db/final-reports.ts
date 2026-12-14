@@ -111,36 +111,81 @@ export async function listReportVersions(firmId: string, reportId: string): Prom
 }
 
 /** clearanceMinimum is null when no containment size was recorded on the job (never guessed). */
-export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearanceMinimum: number | null };
+export type VisitExclusion = { excluded: boolean; reason: string; by: string; at: string };
+
+/** The newest decision per visit (whether it's left out of the final report). */
+export async function listVisitExclusions(firmId: string, jobId: string): Promise<Map<string, VisitExclusion>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("report_visit_exclusions")
+    .select("visit_id, excluded, reason, decided_at, profiles!report_visit_exclusions_decided_by_fkey(email, full_name)")
+    .eq("firm_id", firmId)
+    .eq("job_id", jobId)
+    .order("decided_at");
+  if (error) throw new Error(`Could not load which visits are left out: ${error.message}`);
+  const out = new Map<string, VisitExclusion>();
+  for (const r of data) {
+    const p = r.profiles as unknown as { email: string; full_name: string | null } | null;
+    out.set(r.visit_id, { excluded: r.excluded, reason: r.reason, at: r.decided_at, by: p?.full_name?.trim() || p?.email || "Someone" });
+  }
+  return out;
+}
+
+/** Leaves a visit out of the final report, or puts it back (office; a new row each time). */
+export async function decideVisitExclusion(firmId: string, jobId: string, visitId: string, userId: string, excluded: boolean, reason: string): Promise<{ ok: true } | { ok: false; message: string }> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("report_visit_exclusions").insert({ firm_id: firmId, job_id: jobId, visit_id: visitId, excluded, reason, decided_by: userId });
+  if (error) return { ok: false, message: error.code === "42501" ? "Only the firm's reviewers and admins leave a visit out." : `Not saved: ${error.message}` };
+  return { ok: true };
+}
+
+/** A visit that keeps the report from being made, or that was left out of it. */
+export type SourceVisit = { visitId: string; when: string; who: string; problem: string | null; exclusion: VisitExclusion | null };
+/** clearanceMinimum is null when no containment size was recorded on the job (never guessed). */
+export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearanceMinimum: number | null; visitNotes: SourceVisit[]; excludedVisitIds: string[] };
 
 /**
  * The newest sign-off of every visit of the job, checked against the log as it is now.
- * A visit still open, not signed, or changed since it was signed is a problem: the
- * report is built only from daily logs as signed. The clearance minimum is the firm's
- * newest, for the largest containment recorded on the job.
+ * A visit still open, not signed, or changed since it was signed is a problem, unless the
+ * office left it out of the report (with a reason). The report is built only from daily
+ * logs as signed. The clearance minimum is the firm's newest, for the largest containment
+ * recorded on the visits in the report.
  */
 export async function loadReportSources(firmId: string, jobId: string): Promise<ReportSources> {
   const problems: string[] = [];
   const visits: SignedVisit[] = [];
+  const visitNotes: SourceVisit[] = [];
+  const excludedVisitIds: string[] = [];
+  const exclusions = await listVisitExclusions(firmId, jobId);
   let largest = 0;
   for (const v of await listJobVisits(firmId, jobId)) {
     const when = new Date(v.checkedInAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    const exclusion = exclusions.get(v.id) ?? null;
+    if (exclusion?.excluded) {
+      excludedVisitIds.push(v.id);
+      visitNotes.push({ visitId: v.id, when, who: v.who, problem: null, exclusion });
+      continue;
+    }
+    const problem = (text: string) => {
+      problems.push(text);
+      visitNotes.push({ visitId: v.id, when, who: v.who, problem: text, exclusion });
+    };
     if (!v.checkedOutAt) {
-      problems.push(`The visit of ${when} (${v.who}) isn't checked out yet.`);
+      problem(`The visit of ${when} (${v.who}) isn't checked out yet.`);
       continue;
     }
     const [signoffs, now, areas] = await Promise.all([listSignoffs(firmId, v.id), loadDailyLog(firmId, jobId, v.id), listClearanceAreas(firmId, v.id)]);
-    for (const sf of areas.values()) largest = Math.max(largest, sf);
     const latest = signoffs[0];
     if (!latest) {
-      problems.push(`The daily log of ${when} (${v.who}) isn't signed yet.`);
+      problem(`The daily log of ${when} (${v.who}) isn't signed yet.`);
       continue;
     }
     const date = now?.ok ? now.reportDate : null;
     if (!now?.ok || contentHash({ log: now.log, sheet: now.sheet }) !== latest.contentHash) {
-      problems.push(`The daily log of ${date ? logDate(date) : when} changed after it was signed. Sign it again first.`);
+      problem(`The daily log of ${date ? logDate(date) : when} changed after it was signed. Sign it again first.`);
       continue;
     }
+    for (const sf of areas.values()) largest = Math.max(largest, sf);
     visits.push({ signoffId: latest.id, reportDate: now.reportDate, content: latest.content });
   }
   const versions = await listMinimumVersions(firmId);
@@ -148,5 +193,5 @@ export async function loadReportSources(firmId: string, jobId: string): Promise<
   let min: number | null = null;
   if (!minimums) problems.push("The firm has no sampling minimums yet (Sampling minimums page).");
   else if (largest > 0) min = clearanceMinimum(largest, minimums);
-  return { visits, problems, clearanceMinimum: min };
+  return { visits, problems, clearanceMinimum: min, visitNotes, excludedVisitIds };
 }

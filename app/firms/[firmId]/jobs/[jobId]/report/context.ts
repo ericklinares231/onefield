@@ -5,7 +5,7 @@ import "server-only";
 
 import { notFound } from "next/navigation";
 import type { JobType } from "@/lib/checks/job-setup";
-import { getFinalReport, getFirmWording, loadReportSources, type StoredReport } from "@/lib/db/final-reports";
+import { getFinalReport, getFirmWording, loadReportSources, type SourceVisit, type StoredReport } from "@/lib/db/final-reports";
 import { getJob, type Job } from "@/lib/db/jobs";
 import { listMaterials } from "@/lib/db/materials";
 import { type MyFirm, requireFirmRole } from "@/lib/db/memberships";
@@ -28,6 +28,8 @@ export type ReportContext = {
   /** Problems with the sources (unsigned or changed daily logs, unconfirmed materials, settings), before the report's own. */
   sourceProblems: string[];
   records: Map<string, string>;
+  /** Visits that keep the report from being made, or were left out of it. */
+  visitNotes: SourceVisit[];
 };
 
 /** The job's access check, then the report as it is now. */
@@ -66,5 +68,5 @@ export async function loadReportContext(firmId: string, jobId: string): Promise<
     clearanceMinimum: sources.clearanceMinimum,
     sections: stored?.sections ?? null,
   };
-  return { userId, firm, job, input, report: buildFinalReport(input), stored, sourceProblems, records: recordTexts(input) };
+  return { userId, firm, job, input, report: buildFinalReport(input), stored, sourceProblems, records: recordTexts(input), visitNotes: sources.visitNotes };
 }

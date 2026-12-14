@@ -8,6 +8,7 @@ import { loadReportContext } from "./context";
 import { DraftButton } from "./draft-button";
 import { LetterForm } from "./letter-form";
 import { SectionEditor } from "./section-editor";
+import { VisitChoices } from "./visit-choices";
 
 // Claude takes about 20 seconds to draft; the actions on this page may run up to a minute.
 export const maxDuration = 60;
@@ -46,6 +47,8 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
       ) : (
         <Flag kind="ok">Nothing is missing. A reviewer can read it and sign it.</Flag>
       )}
+
+      <VisitChoices firmId={firmId} jobId={jobId} notes={ctx.visitNotes} isOffice={ctx.firm.role !== "tech"} />
 
       <LetterForm firmId={firmId} jobId={jobId} version={version} letter={ctx.stored?.letter ?? null} />
 

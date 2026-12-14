@@ -7,9 +7,11 @@
 import { revalidatePath } from "next/cache";
 import { changeSection, draftSections } from "@/lib/ai/final-report-draft";
 import { checkSentence, editedSentences, type Sentence } from "@/lib/checks/report-sentences";
-import { claimAiRequest, saveFinalReport } from "@/lib/db/final-reports";
+import { claimAiRequest, decideVisitExclusion, saveFinalReport } from "@/lib/db/final-reports";
+import { requireFirmRole } from "@/lib/db/memberships";
+import { isUuid } from "@/lib/checks/uuid";
 import { AI_SECTIONS, jobRecord, type LetterFacts, reportRecords, type SectionId, type Sections } from "@/lib/reports/final-report";
-import { loadReportContext } from "./context";
+import { loadReportContext, requireReportJob } from "./context";
 
 export type ActionResult = { ok: true } | { ok: false; message: string; stale?: boolean };
 export type Proposal = { ok: true; sentences: (Sentence & { problems: string[] })[]; note: string } | { ok: false; message: string };
@@ -96,6 +98,19 @@ export async function keepChange(firmId: string, jobId: string, expected: number
   const sections = { ...(ctx.stored?.sections ?? emptySections()) };
   sections[section] = clean;
   const r = await saveFinalReport(jobId, expected, "change", ctx.stored?.letter ?? null, sections, ctx.stored?.basedOn ?? [], String(request).trim().slice(0, 1000));
+  if (!r.ok) return r;
+  revalidatePath(path(firmId, jobId));
+  return { ok: true };
+}
+
+/** Leaves a visit out of the final report, or puts it back, with a reason (reviewers and admins). The visit itself never changes. */
+export async function decideVisit(firmId: string, jobId: string, visitId: string, excluded: boolean, reason: string): Promise<ActionResult> {
+  const { userId } = await requireReportJob(firmId, jobId);
+  await requireFirmRole(userId, firmId, ["admin", "reviewer"]);
+  const why = String(reason ?? "").trim();
+  if (!isUuid(visitId)) return { ok: false, message: "Something went wrong. Reload the page." };
+  if (why.length < 3 || why.length > 300) return { ok: false, message: "Give a reason (3 to 300 characters), e.g. \"Trip cancelled, no work done\"." };
+  const r = await decideVisitExclusion(firmId, jobId, visitId, userId, excluded === true, why);
   if (!r.ok) return r;
   revalidatePath(path(firmId, jobId));
   return { ok: true };
