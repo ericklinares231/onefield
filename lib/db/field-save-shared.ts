@@ -60,3 +60,33 @@ export function entryTime(
   if ("problem" in t) return { ok: false, message: TIME_PROBLEM_TEXT[t.problem], detail: t.problem };
   return { at: t.at, laterReason: null };
 }
+
+/**
+ * A retry after a lost reply counts as saved only if what was saved says the same as
+ * what the person sends now (compared on what they typed or picked). If they changed
+ * it in between, the change is refused with this message, never silently dropped
+ * (code review 2026-12-14): the record is add-only, so a correction is a new entry.
+ */
+export const CHANGED_AFTER_SAVE =
+  "This was already saved before your change, so your change wasn't saved. Reload the page to see what was saved, then add a new entry for the change.";
+
+const norm = (v: unknown): string | number | boolean | null => {
+  if (v === undefined || v === null) return null;
+  if (typeof v === "string") {
+    const t = v.trim();
+    if (t === "") return null;
+    const n = Number(t);
+    return /^-?\d*\.?\d+$/.test(t) && Number.isFinite(n) ? n : t;
+  }
+  if (typeof v === "number" || typeof v === "boolean") return v;
+  return String(v);
+};
+
+/** Saved row vs. the new request, field by field (numbers as numbers, blanks as null). */
+export function sameAsSaved(saved: Record<string, unknown>, sent: Record<string, unknown>): boolean {
+  return Object.keys(sent).every((k) => norm(saved[k]) === norm(sent[k]));
+}
+
+/** "ok" when the retry matches the saved row; otherwise the change-refused message. */
+export const retryOutcome = (saved: Record<string, unknown>, sent: Record<string, unknown>, what: string): Outcome =>
+  sameAsSaved(saved, sent) ? { ok: true } : fail(CHANGED_AFTER_SAVE, `${what} changed after it was saved`);
