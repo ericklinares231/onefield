@@ -14,7 +14,7 @@ added, moved or removed.
 | `supabase/migrations/` | Every change to the database, one file per change, in date order. |
 | `tests/` | Automated checks. The folders mirror `lib/`. |
 | `docs/launch/` | What must be true before real data: data rules, sign-in rules, threat map, launch checklist, and the "what users will try" test list. |
-| `docs/` | Notes like this one; `decisions.md`: every product decision with its date and reason; `open-questions.md`: questions still waiting on an answer, what the app does meanwhile and where to change it; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
+| `docs/` | Notes like this one; `build-plan.md`: what's left before the first field test, in order; `decisions.md`: every product decision with its date and reason; `open-questions.md`: questions still waiting on an answer, what the app does meanwhile and where to change it; `ux-guidelines.md`: the owner's 20 UX laws, read before designing any screen (field-screen rules and exceptions are in CLAUDE.md). |
 | `proxy.ts` | Runs before every page: keeps you signed in and sends signed-out visitors to the login page. |
 | `scripts/cleanup-orphan-documents.mjs` | Lists uploaded PDFs that no job document points to and deletes them only when you type yes for each. You run it; it asks for the Supabase secret key and never saves it. |
 | `.env.example` | The names of the settings the app needs (no real values). |
@@ -39,6 +39,8 @@ added, moved or removed.
 | `app/firms/[firmId]/jobs/[jobId]/visit/` | `/firms/…/jobs/…/visit` | The tech's screen for today's visit: big Check in button, "Today" (what's done and what's left per work area), add to the log (now, or "this happened earlier" with a reason), check out. Failed saves stay on screen with Retry; unsaved entries are kept on the phone. |
 | `app/firms/[firmId]/worker-data/` | `/firms/…/worker-data` | Worker data (admins): when worker names and SSN last 4 are deleted, and who viewed them. |
 | `app/firms/[firmId]/minimums/` | `/firms/…/minimums` | Sampling minimums (admins): the numbers for new visits, a form to change them, and every past version. |
+| `app/firms/[firmId]/jobs/[jobId]/report/` | `/firms/…/jobs/…/report` | The job's final report (office, or a tech on the job): what's missing, visits left out of the report (office, with a reason), the letter, Claude's draft of the description (edit a section, or ask Claude to change it; shown before it's kept), the firm's locked paragraphs and Table I, sign (reviewers and admins), signed copies, history. `context.ts` loads it; `actions.ts` saves; `sign-actions.ts` and `signing.ts` sign; `file/` downloads a signed copy as Word or PDF (`&format=pdf`). |
+| `app/firms/[firmId]/report-wording/` | `/firms/…/report-wording` | The firm's standard report paragraphs and state sentences (admins), one box each, with {placeholders} the app fills in. |
 | `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/daily-log/` | `/firms/…/jobs/…/visits/…/daily-log` | Downloads the visit's Daily Log and Data Sheet as one Word file, or a PDF with `?format=pdf`; `?signoff=<id>` gives that signed copy as it was signed (office, or the visit's own tech; never cached). |
 | `app/firms/[firmId]/jobs/[jobId]/visit/photos/` | `/firms/…/jobs/…/visit/photos/new` | Add photo (`add-photo-flow.tsx`): Step 1 of 2: take or pick it (cleaned on the phone, kept full size); Step 2: where on site, work area, the time (the photo's own, or changed with a reason), Save photo. `?where=&area=` fills in a replacement for a deleted photo. The list and Delete or replace are `components/photos-section.tsx` and `components/delete-photo-button.tsx`. |
 | `app/firms/[firmId]/jobs/[jobId]/visit/samples/` | `/firms/…/jobs/…/visit/samples/new` | Start a sample (`start-sample-flow.tsx`): Step x of 4-6: type and PCM/TEM → worker for BZ/EX samples (`worker-step.tsx`: pick by initials or New worker) → where → containment size for the first clearance sample in a work area → pump flow and "Calibrated now" (`pump-step.tsx`) → Start pump (`start-summary.tsx`; a field blank has no pump). The list and Stop pump are shared pieces in `components/`. |
@@ -138,6 +140,11 @@ added, moved or removed.
 | `components/setup-steps-bar.tsx` | Every part of a work area's morning setup, tappable (briefing, scope, inspection, Fix and check again). |
 | `components/visit-quick-actions.tsx` | The visit screen's quick actions at the bottom: Note, Photo, Sample, Check out. |
 | `components/fix-problem.tsx` | "Before saving" messages that scroll into view on every failed Save (useProblem). |
+| `lib/reports/final-report.ts` | The final report in the firm's layout: the firm's wording filled in, scope table, the description, air sampling, the clearance result, Table I; what blocks signing and what the reviewer should look at. Pure. |
+| `lib/checks/report-sentences.ts` | The check on every description sentence: real records only, and no number that isn't in them (spelled-out numbers and times count). |
+| `lib/reports/firm-wording.ts` | The firm's report wording: the boxes, their checks, reading it back. |
+| `lib/reports/final-report-signed.ts`, `final-report-docx.ts`, `final-report-pdf.ts` | What a signed final report freezes, and the signed copy as Word and PDF (with every signed daily log appended). |
+| `lib/db/final-reports.ts` | Reading and saving final reports (every save a new version), the firm's wording, visits left out, the Claude hourly limit, signed copies, signer titles. |
 | `lib/reports/signoff.ts` | Signing rules: initials, what blocks signing, signed / changed since signed, the signed date. |
 | `lib/db/report-shares.ts` | Notes that a signed copy was sent (who, when, how; never to whom) and lists them (office only). |
 | `lib/db/signoffs.ts`, `lib/db/signoff-secret.ts` | Reading saved signatures and sign-offs; the server-only writes of signatures and sign-offs (secret key). |
@@ -151,7 +158,7 @@ added, moved or removed.
 | `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
 | `lib/supabase/secret.ts` | The Supabase connection with the secret key (skips the security rules). Server-only, used only by `lib/db/photo-secret.ts` and `lib/db/signoff-secret.ts`. |
 | `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live or your Mac; previews get live links); invitations always open on the live app. |
-| `lib/ai/` | Report drafting with AI. Empty for now. Worker names and SSN last 4 are never sent to it. |
+| `lib/ai/final-report-draft.ts` | Claude (server only) drafts the final report's description from the signed daily logs, and rewords a section on request; every sentence names its records; records are data, never instructions. Worker names and SSN last 4 are never in what's sent. |
 | `lib/security/worker-identity.ts` | Encrypts a personal-sample worker's name and SSN last 4 on the server (AES-256-GCM, server secret key) and makes the keyed hash that finds the same worker on a job again. Server-only; values never logged. |
 | `lib/env.ts` | Reads the app's settings and stops with a clear message if one is missing, including where sign-in links open (`APP_URL` for this copy, `LIVE_APP_URL` for invitations). |
 

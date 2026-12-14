@@ -165,6 +165,16 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
         />
       )}
 
+      {isAsbestosJob(job.jobType) && visits.some((v) => v.checkedOutAt) && (
+        <section className={`${styles.card} ${styles.stack}`}>
+          <h2 className={styles.h2}>Final report</h2>
+          <p className={styles.muted}>Built from the signed daily logs; Claude drafts the description, anyone on the job can edit it, a reviewer signs it.</p>
+          <Link href={`/firms/${firmId}/jobs/${jobId}/report`} className={styles.primary}>
+            Open the final report
+          </Link>
+        </section>
+      )}
+
       <DocumentsSection firmId={firmId} documents={documents} />
 
       <MaterialsSection

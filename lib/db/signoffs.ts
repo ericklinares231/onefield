@@ -8,7 +8,9 @@ import type { SignedContent } from "@/lib/reports/signoff";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** SHA-256 of the content as built (the builders give the same JSON for the same records). */
-export const contentHash = (c: SignedContent) => createHash("sha256").update(JSON.stringify(c)).digest("hex");
+export const contentHash = (c: SignedContent) => hashOf(c);
+/** SHA-256 of any content as built (a final report, a daily log). */
+export const hashOf = (c: unknown) => createHash("sha256").update(JSON.stringify(c)).digest("hex");
 
 export type SavedSignature = { id: string; method: "drawn" | "typed"; typedName: string | null; imagePath: string; createdAt: string };
 

@@ -15,6 +15,37 @@ Entry format:
 
 ---
 
+## 2026-12-13: Final report (hybrid: code for facts, Claude for the description)
+- Built: a job's final report in the firm's layout, from the signed daily logs.
+  Report wording page (admins type the firm's standard paragraphs and state
+  sentences once). Report screen for the office and the job's techs: what's missing,
+  leave a visit out with a reason (office), the letter, "Draft the description with
+  Claude" (every sentence names its records; tap to see them), edit a section,
+  "Ask Claude to change it" (shown first, kept only on Keep; Claude can't add facts),
+  red sentences block signing, a sample at or over 0.01 f/cc outside clearance is
+  flagged amber for the reviewer, full version history. Reviewers and admins sign
+  (titles under their name); every signed copy downloads as Word and PDF with each
+  signed daily log appended and the visits left out listed.
+- Commits / migrations: e521770 … 3aea471; migrations 20261213000025_final_reports,
+  20261213000026_report_visit_exclusions, 20261213000027_report_titles_editable
+  applied live (Security Advisor: only the expected notes). New package:
+  @anthropic-ai/sdk 1.14.0 (Claude Opus 5.5).
+- Review routine: 472 unit tests pass/1 skip; types and lint OK; rolled-back SQL tests
+  passed for all three migrations; browser test (local build, live database, test
+  accounts): wording, leave out, letter, Claude draft in 18 s, red sentence, Ask
+  Claude + Keep, sign, Word + PDF; screenshots in
+  ~/Documents/OneField-reports/screenshots/final-report/. Bugs found and fixed: the
+  wording form emptied after a problem; a draft right after another save wasted a
+  Claude request; sentences looked like buttons; titles couldn't be saved.
+  /code-review: 10 findings, all fixed. /security-review: no findings.
+- Live?: merged to main and pushed. Drafting on the live app needs ANTHROPIC_API_KEY
+  in Vercel (the owner adds it).
+- Left / next: Send for the final report (note who sent it, like daily logs); two low
+  photo loose ends from the photo audit; TEM results entry; safety gate; field test.
+- Questions: the firm's real wording goes on the Report wording page (owner or IH).
+
+---
+
 ## 2026-12-13: PDF and Send signed PDF
 - Built: every visit downloads as a PDF too (same pages as the Word file; draft until
   signed; signed copies show Reviewed by, the signature and the time). "Send signed

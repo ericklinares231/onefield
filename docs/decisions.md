@@ -55,6 +55,32 @@ deleting it when a decision changes.
   deleted); such a job will be marked cancelled instead. Why: clean up jobs entered by
   mistake without risking real records.
 
+- **2026-12-13: Final report: hybrid (code for facts, AI for the description).**
+  Code builds the tables, every number, pass/fail and the firm's standard paragraphs
+  (locked in the editor). Claude writes only the description sections, from the
+  signed daily logs, and every sentence names the records it came from. Code checks
+  each sentence: a sentence naming an unknown record, or with a number that isn't in
+  the records it names, shows red and the report can't be signed until it's fixed.
+  Why: the owner's test (invented Test job F, 3 runs): the code-only text was
+  accurate but read like a pasted log; the AI text was correct, invented nothing and
+  covered every problem, for about 5 cents and 20 seconds a report.
+- **2026-12-13: Editing the final report.** Anyone on the job (techs too) can edit the
+  text before signing, one box per section, and can type a request to Claude
+  ("shorten this", "put the manometer problem first"); Claude rewords but never adds
+  a fact, and the change is shown before it's kept. Nobody types a number the
+  records don't have: add a note to the visit first. A wrong record is fixed in the
+  visit (add-only correction with a reason), then the section is redrafted. Every
+  version is kept (Claude's draft, each edit, each Claude change: who and when).
+  Only a reviewer or admin signs; export (Word, PDF, Send) is of the signed copy.
+  Why: the owner wants whoever finishes the report to fix it in the app, while the
+  report never says something the records don't.
+- **2026-12-13: Leaving a visit out of the final report.** A visit with no work
+  recorded (a cancelled trip, a test) has no daily log and can't be deleted, so a
+  reviewer or admin marks it "not part of the final report" with a reason, or puts it
+  back. The visit never changes; every decision is kept (who, when, why). Techs see
+  the decision but don't make it. Why: otherwise one empty visit blocks the report
+  forever (owner's choice "a").
+
 ## Field work
 
 - **2026-11-28: Two final clearance job types, "Asbestos final clearance (PCM) (VA)"
@@ -303,6 +329,11 @@ deleting it when a decision changes.
   worked out, TEM not back, any listed problem). The server alone writes signatures
   and sign-offs (secret key, lib/db/signoff-secret.ts); the database checks the role,
   the check-out and that the signature is the signer's. Why: owner, 2026-12-12.
+- **2026-12-13: Installable app without the App Store, built last.** A home-screen app
+  (icon, full screen, sign-in with a 6-digit email code), not TestFlight or the App
+  Store, after the program is finished and field-tested (`docs/build-plan.md`). Why:
+  owner wants techs to install it like an app; free, instant updates, works on
+  Android; finishing the program comes first.
 - **2026-12-13: PDF, and sending a signed copy.** Every visit downloads as a PDF too,
   the same pages as the Word file (draft until signed). "Send signed PDF" (reviewers
   and admins, only when signed as the visit is now) opens the phone's share sheet
