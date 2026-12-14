@@ -11,6 +11,8 @@ import { SectionEditor } from "./section-editor";
 import { VisitChoices } from "./visit-choices";
 import { FinalSignPanel } from "./final-sign-panel";
 import { loadFinalSigning } from "./signing";
+import { recordFinalReportSent } from "./sign-actions";
+import { signedText } from "@/lib/reports/signoff";
 
 // Claude takes about 20 seconds to draft; the actions on this page may run up to a minute.
 export const maxDuration = 60;
@@ -91,6 +93,16 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
         signer={{ name: signing.name, titles: signing.titles, signature: signing.preview, hasSignature: signing.hasSignature }}
         signatureHref={`/signature?back=${encodeURIComponent(here)}`}
         signedCopies={signing.signoffs.map((s) => ({ id: s.id, signedAt: s.signedAt, by: s.signerName, wordHref: `${here}/file?signoff=${s.id}` }))}
+        send={
+          signing.isOffice && signing.current && signing.latest
+            ? {
+                record: recordFinalReportSent.bind(null, firmId, jobId, signing.latest.id),
+                pdfHref: `${here}/file?signoff=${signing.latest.id}&format=pdf`,
+                subject: `Final report: ${ctx.job.address}, ${signedText(signing.latest.signedAt, signing.latest.utcOffsetMinutes).replace(/ \d{2}:\d{2}$/, "")}`,
+              }
+            : null
+        }
+        sent={signing.sent === undefined ? undefined : (signing.sent?.map((x) => ({ id: x.id, at: x.sharedAt, by: x.by, how: x.method })) ?? null)}
       />
 
       {history.length > 0 && (

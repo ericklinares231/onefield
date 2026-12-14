@@ -15,6 +15,26 @@ Entry format:
 
 ---
 
+## 2026-12-14: Send for the final report (step 3a)
+- Built: "Send signed PDF" on the final report (reviewers and admins, when signed as it is
+  now): the phone's share sheet, or on a computer a download and a new email with the
+  subject filled in; a Sent list (who, when, how; never to whom). The Send button and the
+  Sent list are now one shared piece for daily logs and final reports.
+- Commits / migrations: d88ed06, e644050; migration 20261214000029_final_report_shares
+  applied live (Security Advisor: nothing new).
+- Review routine: 483 unit tests pass/1 skip; rolled-back SQL test passed; browser test
+  (live database, test accounts): visits left out, re-signed, Send downloaded the PDF and
+  opened an email, Sent list right, a tech sees no Send; /code-review 5 findings, all
+  fixed; /security-review no findings.
+- Live?: merged to main and pushed.
+- Left / next: the owner chose "safety first" before TEM: whole-codebase /code-review and
+  /security-review, a removed-tech access test, basic error alerts; owner: Supabase Pro +
+  restore test, Vercel rollback drill, real iPhone checks, firm wording and accounts.
+  Then the first field day (PCM only, paper in parallel), then TEM results.
+- Questions: none.
+
+---
+
 ## 2026-12-14: Agentic setup and coding discipline (step 2 of the Dec 13 order)
 - Built: a Stop hook (.claude/hooks/require-green.sh) that won't let Claude end a reply
   while the type check or unit tests fail after code changes (3 tries, then TESTS

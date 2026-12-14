@@ -27,6 +27,7 @@ import { PhotosSection } from "@/components/photos-section";
 import { listVisitPhotos } from "@/lib/db/photos";
 import { loadDailyLog } from "@/lib/db/daily-log";
 import { signedText } from "@/lib/reports/signoff";
+import { recordSignedCopySent } from "./actions";
 import { SignPanel } from "./sign-panel";
 import { loadSigning } from "./signing";
 import { DayHeader } from "./day-header";
@@ -207,7 +208,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           send={
             signing.status.kind === "signed"
               ? {
-                  signoffId: signing.signoffs[0].id,
+                  record: recordSignedCopySent.bind(null, firmId, jobId, visitId, signing.signoffs[0].id),
                   pdfHref: `${logHref}?signoff=${signing.signoffs[0].id}&format=pdf`,
                   subject: `Signed daily log, ${signing.signoffs[0].content.log.header.find(([label]) => label === "Date")?.[1] ?? signedText(signing.signoffs[0].signedAt, signing.signoffs[0].signerUtcOffsetMinutes).replace("signed ", "")}`,
                 }
