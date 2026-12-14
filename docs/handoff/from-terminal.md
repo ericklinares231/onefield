@@ -15,6 +15,25 @@ Entry format:
 
 ---
 
+## 2026-12-14: Agentic setup and coding discipline (step 2 of the Dec 13 order)
+- Built: a Stop hook (.claude/hooks/require-green.sh) that won't let Claude end a reply
+  while the type check or unit tests fail after code changes (3 tries, then TESTS
+  FAILING; sees new untracked files; stops a hung run after 9 minutes; lets go without
+  jq); read-only spec-checker and security-checker agents with the Supabase skills
+  (CLAUDE.md's migration rule wins); /ship-feature (review routine, stops before the
+  merge); CLAUDE.md "Coding discipline" with proof before done; npm run typecheck.
+- Commits / migrations: a180129, e2117bb, 9b263e8; no migration.
+- Review routine: hook tested on the Mac (green passes, unchanged skipped, failing test
+  blocks 3 times then lets go, new folder with a type error blocked, bad input lets go);
+  /code-review 7 findings, all fixed; /security-review no findings (one hardening done).
+  Claude Code 2.1.333; /goal not confirmable from the CLI (owner can type /goal).
+- Live?: merged to main and pushed. ANTHROPIC_API_KEY confirmed in Vercel (Production).
+- Left / next: step 3, Send for the final report (plan first), then TEM results; step 4
+  safety gate; proposed weekday /schedule check not created.
+- Questions: none.
+
+---
+
 ## 2026-12-13: Keep a copy of each photo on the tech's phone
 - Built: "Keep a copy on this phone" on the photo screen, on by default, can be turned
   off on each phone. The copy starts inside the Save photo tap: Android phones and

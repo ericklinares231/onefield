@@ -42,3 +42,6 @@ next-env.d.ts
 
 # example settings file (no real values)
 !.env.example
+
+# Claude Code hook state (per machine)
+.claude/state/

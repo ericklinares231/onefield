@@ -74,6 +74,13 @@ deleting it when a decision changes.
   Only a reviewer or admin signs; export (Word, PDF, Send) is of the signed copy.
   Why: the owner wants whoever finishes the report to fix it in the app, while the
   report never says something the records don't.
+- **2026-12-13: Claude Code can't end a reply with failing tests.** A Stop hook runs the
+  type check and unit tests whenever code changed and sends Claude back to fix them (3
+  tries, then it must tell the owner TESTS FAILING). /ship-feature runs the review
+  routine and stops before the merge; read-only spec-checker and security-checker help
+  at merge time. CLAUDE.md gained "Coding discipline" (surgical changes, simplicity,
+  think first, proof before done). Why: the planning chat's agentic setup (step 2 of the
+  Dec 13 order); nothing is called done without proof.
 - **2026-12-13: A copy of each field photo on the tech's phone.** "Keep a copy on this
   phone" is on by default and can be turned off on each phone. Phones let a web page save
   a file only from the person's own tap, so the copy starts inside the "Save photo" tap:

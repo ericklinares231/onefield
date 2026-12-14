@@ -230,3 +230,12 @@ added, moved or removed.
 | `.claude/skills/final-clearance/` | Drafts a firm's PCM final clearance report (Word) from one visit's field paperwork, for the reviewer to check and sign. Firm details and reports live in `~/Documents/OneField-reports/`, never in this repository (`firm-profile.example.md` shows what to fill in). |
 | `scripts/clearance-calc.mjs` | Runs `lib/checks/final-clearance.ts` on a data sheet saved as JSON and prints the numbers; the skill's only source of numbers. |
 | `.claude/skills/final-clearance/build-report.mjs` | Builds the draft Word report from the skill's words and the numbers; refuses when the clearance doesn't pass. |
+
+## Claude Code setup (`.claude/`)
+| Path | What it is |
+|---|---|
+| `.claude/settings.json` | Project settings: the Stop hook below. |
+| `.claude/hooks/require-green.sh` | Won't let Claude end a reply while the type check or tests fail after code changes (3 tries, then it must say TESTS FAILING). Its memory is in `.claude/state/` (not saved in git). |
+| `.claude/agents/spec-checker.md`, `security-checker.md` | Read-only reviewers used at merge time: does the branch match the plan and CLAUDE.md; is it secure. |
+| `.claude/skills/ship-feature/` | `/ship-feature`: runs the review routine and stops before the merge to ask the owner. |
+| `.claude/skills/final-clearance/`, `supabase/`, `supabase-postgres-best-practices/` | Earlier skills (final clearance stop-gap; Supabase guidance, where CLAUDE.md's migration rule wins). |
