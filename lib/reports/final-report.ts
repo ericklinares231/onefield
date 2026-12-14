@@ -136,7 +136,7 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
 
   const w = input.wording;
   const f = input.facts;
-  if (!w) problems.push("The firm's report wording isn't filled in yet (Settings → Report wording).");
+  if (!w) problems.push("The firm's report wording isn't filled in yet (Report wording, on the home page: admins).");
   if (!f) problems.push("Fill in the letter: report date, who it goes to and the greeting.");
   else {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.reportDate)) problems.push("The letter needs a report date.");
@@ -145,7 +145,7 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
     if (!f.area.trim()) problems.push("The letter needs the area (e.g. the residence).");
   }
   const stateWords = w?.states[input.state];
-  if (w && !stateWords) problems.push(`The firm's report wording has no sentences for ${input.state} yet (Settings → Report wording).`);
+  if (w && !stateWords) problems.push(`The firm's report wording has no sentences for ${input.state} yet (Report wording, on the home page: admins).`);
 
   const ihs = [...new Set(visits.map((v) => v.content.log.header.find(([k]) => k === "Industrial Hygienist")?.[1] ?? "").filter(Boolean))];
   const values: Record<string, string> = {

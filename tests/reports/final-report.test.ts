@@ -91,9 +91,9 @@ describe("the final report", () => {
   });
 
   it("missing wording, letter facts or state sentences are problems, never blanks", () => {
-    expect(buildFinalReport(base({ wording: null })).problems).toContain("The firm's report wording isn't filled in yet (Settings → Report wording).");
+    expect(buildFinalReport(base({ wording: null })).problems).toContain("The firm's report wording isn't filled in yet (Report wording, on the home page: admins).");
     expect(buildFinalReport(base({ facts: null })).problems).toContain("Fill in the letter: report date, who it goes to and the greeting.");
-    expect(buildFinalReport(base({ state: "VA" })).problems).toContain("The firm's report wording has no sentences for VA yet (Settings → Report wording).");
+    expect(buildFinalReport(base({ state: "VA" })).problems).toContain("The firm's report wording has no sentences for VA yet (Report wording, on the home page: admins).");
     expect(buildFinalReport(base({ sections: null })).problems).toContain("The description isn't drafted yet.");
     expect(buildFinalReport(base({ visits: [] })).problems[0]).toMatch(/No signed daily log yet/);
   });

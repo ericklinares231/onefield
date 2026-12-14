@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { PLACEHOLDERS, WORDING_FIELDS } from "@/lib/reports/firm-wording";
@@ -9,6 +9,9 @@ import { saveWording, type WordingState } from "./actions";
 /** One box per paragraph; the typed text stays on screen until the server confirms the save. */
 export function WordingForm({ firmId, boxes }: { firmId: string; boxes: Record<string, string> }) {
   const [state, action, pending] = useActionState<WordingState, FormData>(saveWording.bind(null, firmId), { status: "idle" });
+  // Controlled boxes: React resets a form after its action runs, which would empty what was typed.
+  const [values, setValues] = useState(boxes);
+  const set = (key: string) => (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
   return (
     <form action={action} className={styles.stack}>
       <p className={styles.muted}>
@@ -25,9 +28,9 @@ export function WordingForm({ firmId, boxes }: { firmId: string; boxes: Record<s
               </label>
               {f.hint && <span className={styles.muted}>{f.hint}</span>}
               {f.long ? (
-                <textarea id={f.key} name={f.key} rows={5} defaultValue={boxes[f.key] ?? ""} className={styles.input} />
+                <textarea id={f.key} name={f.key} rows={5} value={values[f.key] ?? ""} onChange={set(f.key)} className={styles.input} />
               ) : (
-                <input id={f.key} name={f.key} defaultValue={boxes[f.key] ?? ""} className={styles.input} />
+                <input id={f.key} name={f.key} value={values[f.key] ?? ""} onChange={set(f.key)} className={styles.input} />
               )}
             </div>
           ))}
