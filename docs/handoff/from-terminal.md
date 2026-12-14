@@ -15,6 +15,22 @@ Entry format:
 
 ---
 
+## 2026-12-13: Photo holding folder, tighter
+- Built: a held photo's path must use real-shaped ids; only an active member of the
+  firm, in their own open visit, can upload, see or delete held photos; removing someone
+  on the Team page deletes their unsaved photos; clearer "can't upload" message.
+- Commits / migrations: 5cfdd60, c870a3e; migration
+  20261213000028_photo_holding_folder_tighter applied live (Security Advisor: nothing new).
+- Review routine: 483 unit tests pass/1 skip; rolled-back SQL test passed (who can
+  upload and who can see a held file); /code-review 5 findings, all fixed;
+  /security-review no findings.
+- Live?: merged to main and pushed.
+- Left / next: "Keep a copy on this phone" (branch photo-copy, review fixes in
+  progress); Send for the final report; TEM results; safety gate; field test.
+- Questions: none.
+
+---
+
 ## 2026-12-13: Photo cleaning tightened (photo audit)
 - Built: the phone's cleaning and the server's check now close every gap the audits found:
   JPEG keeps only the blocks a picture needs (rare markers dropped and refused), a colour
