@@ -291,6 +291,20 @@ merges, not after. No skipping; if a check can't run, say so in the merge messag
 - Keep confirmations that protect records: "remove unnecessary confirmations" never
   applies to deleting, signing, authorizing work or anything irreversible.
 
+## Coding discipline
+- Surgical changes: change only what was asked, in the file's existing style. Unrelated
+  problems you notice are mentioned to the owner, not fixed on the side.
+- Simplicity first: the smallest change that does the job; no new layers, options or
+  helpers "for later".
+- Think first: the review routine's steps 1-2 (the plan defines "done", the owner says
+  yes) come before code.
+- Proof before done: never say something works or is finished without showing the test
+  output, screenshot or check that proves it. A Stop hook
+  (`.claude/hooks/require-green.sh`) won't let a reply end while the type check or tests
+  fail after code changes (3 tries, then say TESTS FAILING).
+- `/ship-feature` runs the review routine and stops before the merge; the read-only
+  `spec-checker` and `security-checker` agents help at merge time.
+
 ## Working style
 - Start every reply with "Erick,". This is a check that the chat isn't too long: if a
   reply doesn't start that way, the owner starts a new chat.
