@@ -74,6 +74,12 @@ deleting it when a decision changes.
   Only a reviewer or admin signs; export (Word, PDF, Send) is of the signed copy.
   Why: the owner wants whoever finishes the report to fix it in the app, while the
   report never says something the records don't.
+- **2026-12-13: Leaving a visit out of the final report.** A visit with no work
+  recorded (a cancelled trip, a test) has no daily log and can't be deleted, so a
+  reviewer or admin marks it "not part of the final report" with a reason, or puts it
+  back. The visit never changes; every decision is kept (who, when, why). Techs see
+  the decision but don't make it. Why: otherwise one empty visit blocks the report
+  forever (owner's choice "a").
 
 ## Field work
 
