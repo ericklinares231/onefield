@@ -4,6 +4,7 @@ import "server-only";
 // name, titles and signature preview (reviewers and admins only).
 
 import { listFinalSignoffs, myReportTitles } from "@/lib/db/final-reports";
+import { listFinalShares } from "@/lib/db/report-shares";
 import { readSignatureImage } from "@/lib/db/signoff-secret";
 import { hashOf, myFullName, mySignature } from "@/lib/db/signoffs";
 import { type SignedFinalReport, signedFinalContent } from "@/lib/reports/final-report-signed";
@@ -39,5 +40,14 @@ export async function loadFinalSigning(ctx: ReportContext) {
       console.error(`Signature preview unavailable: ${String(e)}`);
     }
   }
-  return { hash, blockers, isOffice, latest, current, signoffs, name, titles, hasSignature: sig !== null, preview };
+  // What was sent (office only) is a side list: if it can't load, signing still works.
+  let sent: Awaited<ReturnType<typeof listFinalShares>> | null = null;
+  if (isOffice) {
+    try {
+      sent = await listFinalShares(ctx.firm.firmId, signoffs.map((s) => s.id));
+    } catch (e) {
+      console.error(`Sent list unavailable: ${String(e)}`);
+    }
+  }
+  return { hash, blockers, isOffice, latest, current, signoffs, name, titles, hasSignature: sig !== null, preview, sent };
 }

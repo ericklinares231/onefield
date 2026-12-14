@@ -74,6 +74,11 @@ deleting it when a decision changes.
   Only a reviewer or admin signs; export (Word, PDF, Send) is of the signed copy.
   Why: the owner wants whoever finishes the report to fix it in the app, while the
   report never says something the records don't.
+- **2026-12-14: Sending a signed final report.** Like a daily log: reviewers and admins
+  tap "Send signed PDF" (the phone's share sheet, or on a computer a download and a new
+  email with the subject filled in); OneField notes who sent which signed copy, how and
+  when, never to whom; techs see the signed copies but don't send. Why: the planning
+  chat's step 3 (Dec 13 order).
 - **2026-12-13: Claude Code can't end a reply with failing tests.** A Stop hook runs the
   type check and unit tests whenever code changed and sends Claude back to fix them (3
   tries, then it must tell the owner TESTS FAILING). /ship-feature runs the review

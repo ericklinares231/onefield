@@ -1,3 +1,4 @@
+import { recordSignedCopySent } from "./actions";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BriefingSummary } from "@/components/briefing-summary";
@@ -207,7 +208,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
           send={
             signing.status.kind === "signed"
               ? {
-                  signoffId: signing.signoffs[0].id,
+                  record: recordSignedCopySent.bind(null, firmId, jobId, visitId, signing.signoffs[0].id),
                   pdfHref: `${logHref}?signoff=${signing.signoffs[0].id}&format=pdf`,
                   subject: `Signed daily log, ${signing.signoffs[0].content.log.header.find(([label]) => label === "Date")?.[1] ?? signedText(signing.signoffs[0].signedAt, signing.signoffs[0].signerUtcOffsetMinutes).replace("signed ", "")}`,
                 }

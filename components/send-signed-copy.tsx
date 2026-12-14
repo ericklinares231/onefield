@@ -4,16 +4,18 @@
 // the address. Where files can't be shared (most computers), the PDF downloads
 // and a new email opens with the subject filled in, to attach it. Records only
 // that it was sent, by whom and how; a record that didn't save can be retried.
+// Used for signed daily logs and signed final reports: each passes its own `record`.
 import { canShareFile, downloadFile, shareFile } from "@/lib/share-file";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 import styles from "@/components/ui.module.css";
-import { recordSignedCopySent } from "./actions";
+export type SendMethod = "share_sheet" | "email_app";
+type Method = SendMethod;
+/** Notes in OneField that the signed copy was sent (a server action bound to that copy). */
+export type RecordSend = (method: SendMethod) => Promise<{ ok: true } | { ok: false; message: string }>;
 
-type Method = "share_sheet" | "email_app";
-
-export function SendSignedCopy(props: { firmId: string; jobId: string; visitId: string; signoffId: string; pdfHref: string; subject: string }) {
+export function SendSignedCopy(props: { record: RecordSend; pdfHref: string; subject: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export function SendSignedCopy(props: { firmId: string; jobId: string; visitId: 
   async function record(method: Method) {
     setUnrecorded(null);
     try {
-      const r = await recordSignedCopySent(props.firmId, props.jobId, props.visitId, props.signoffId, method);
+      const r = await props.record(method);
       if (!r.ok) {
         setUnrecorded(method);
         return setProblem(`Sent, but not noted in OneField: ${r.message}`);

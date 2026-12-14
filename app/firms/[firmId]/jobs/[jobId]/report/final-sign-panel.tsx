@@ -12,6 +12,7 @@ import { FixProblem, useProblem } from "@/components/fix-problem";
 import { LocalTime } from "@/components/local-time";
 import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
+import { type RecordSend, SendSignedCopy } from "@/components/send-signed-copy";
 import { saveTitles, signFinalReport } from "./sign-actions";
 
 type Props = {
@@ -27,6 +28,10 @@ type Props = {
   signer: { name: string | null; titles: string[]; signature: string | null; hasSignature: boolean };
   signatureHref: string;
   signedCopies: { id: string; signedAt: string; by: string; wordHref: string }[];
+  /** The signed copy that matches the report now, to send (office); null otherwise. */
+  send: { record: RecordSend; pdfHref: string; subject: string } | null;
+  /** When signed copies were sent, newest first (never to whom); null when the list couldn't load. */
+  sent: { id: string; at: string; by: string; how: "share_sheet" | "email_app" }[] | null;
 };
 
 export function FinalSignPanel(p: Props) {
@@ -120,6 +125,22 @@ export function FinalSignPanel(p: Props) {
         </>
       )}
       <FixProblem problem={problem} />
+      {p.send && <SendSignedCopy {...p.send} />}
+      {p.sent && p.sent.length > 0 && (
+        <>
+          <h3 className={styles.h2}>Sent</h3>
+          <ul className={styles.list}>
+            {p.sent.map((s) => (
+              <li key={s.id} className={styles.itemCard}>
+                <span>
+                  {s.by}, <LocalTime iso={s.at} withDate />
+                </span>
+                <span className={styles.muted}>{s.how === "share_sheet" ? "from the share sheet" : "by email (PDF downloaded)"}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {p.signedCopies.length > 0 && (
         <>
           <h3 className={styles.h2}>Signed copies</h3>
