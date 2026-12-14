@@ -17,7 +17,7 @@ green_file="$state/last-green"
 
 # A new reply (not a continuation forced by this hook) starts the count again.
 [ "$continuing" = "true" ] || echo 0 > "$count_file"
-count=$(cat "$count_file" 2>/dev/null || echo 0)
+count=$(tr -cd '0-9' < "$count_file" 2>/dev/null); count=${count:-0}
 
 code='\.(ts|tsx|js|jsx|mjs|cjs|sql|css|json)$'
 head=$(git rev-parse HEAD 2>/dev/null || echo none)
