@@ -1,0 +1,40 @@
+/* A description sentence reads as plain report text; tapping it shows its records.
+   A sentence that fails the check gets a red edge and tint (plus the words under it). */
+.sentence {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  margin: 0;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-left: 4px solid transparent;
+  border-bottom: 1px dashed var(--line);
+  cursor: pointer;
+}
+.sentence:hover,
+.sentence[aria-expanded="true"] {
+  background: var(--ground);
+}
+.sentence:focus-visible {
+  outline: 3px solid var(--accent-dark);
+  outline-offset: 2px;
+}
+.bad {
+  background: var(--danger-tint);
+  border-left-color: var(--danger);
+}
+.sources {
+  margin: 4px 0 10px 16px;
+  color: var(--muted);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

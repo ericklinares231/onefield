@@ -10,6 +10,7 @@ import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import type { CheckedSentence, SectionId } from "@/lib/reports/final-report";
 import { askClaude, keepChange, type Proposal, saveSectionText } from "./actions";
+import r from "./report.module.css";
 
 type Props = { firmId: string; jobId: string; version: number; id: SectionId; heading: string; sentences: CheckedSentence[]; records: Record<string, string> };
 
@@ -44,7 +45,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
     setMessage(null);
     setProposal(null);
     try {
-      const r = await askClaude(firmId, jobId, id, request);
+      const r = await askClaude(firmId, jobId, id, request, version);
       if (r.ok) setProposal(r);
       else setMessage(r.message);
     } catch {
@@ -130,10 +131,10 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
 
 function SentenceList({ sentences, records, open, setOpen }: { sentences: CheckedSentence[]; records: Record<string, string>; open: number | null; setOpen: (i: number | null) => void }) {
   return (
-    <ol className={styles.list}>
+    <ol className={r.list}>
       {sentences.map((s, i) => (
-        <li key={i} className={styles.stack}>
-          <button type="button" className={styles.linkButton} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+        <li key={i}>
+          <button type="button" className={`${r.sentence} ${s.problems.length ? r.bad : ""}`} aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
             {s.text}
           </button>
           {s.problems.map((p) => (
@@ -142,7 +143,7 @@ function SentenceList({ sentences, records, open, setOpen }: { sentences: Checke
             </Flag>
           ))}
           {open === i && (
-            <div className={styles.muted}>
+            <div className={r.sources}>
               {s.sources === null ? (
                 <p>Written or changed by a person. Its numbers were checked against every record of this job.</p>
               ) : (

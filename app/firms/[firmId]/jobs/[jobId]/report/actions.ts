@@ -18,6 +18,8 @@ export type Proposal = { ok: true; sentences: (Sentence & { problems: string[] }
 
 const isSection = (x: unknown): x is SectionId => AI_SECTIONS.some((s) => s.id === x);
 const LIMIT = "You've reached the hourly limit for Claude (20 an hour each, 60 for the firm). Edit the text yourself, or try again later.";
+// Checked before asking Claude, so a save that would be refused never spends a request.
+const STALE = "The report was saved by someone (or another tab) since this page opened. Reload, then try again.";
 const AI_DOWN = "Claude couldn't answer just now. Try again in a minute; nothing was changed.";
 const path = (firmId: string, jobId: string) => `/firms/${firmId}/jobs/${jobId}/report`;
 const emptySections = (): Sections => Object.fromEntries(AI_SECTIONS.map((s) => [s.id, []])) as unknown as Sections;
@@ -26,6 +28,7 @@ const emptySections = (): Sections => Object.fromEntries(AI_SECTIONS.map((s) => 
 export async function draftReport(firmId: string, jobId: string, expected: number): Promise<ActionResult> {
   const ctx = await loadReportContext(firmId, jobId);
   if (ctx.sourceProblems.length || ctx.input.visits.length === 0) return { ok: false, message: "Fix the problems listed at the top first: the draft is made from the signed daily logs." };
+  if ((ctx.stored?.version ?? 0) !== expected) return { ok: false, stale: true, message: STALE };
   if (!(await claimAiRequest(jobId, "final_report_draft"))) return { ok: false, message: LIMIT };
   let sections: Sections;
   try {
@@ -71,13 +74,14 @@ export async function saveSectionText(firmId: string, jobId: string, expected: n
 }
 
 /** Asks Claude to change one section as the person typed; nothing is saved until they keep it. */
-export async function askClaude(firmId: string, jobId: string, section: SectionId, request: string): Promise<Proposal> {
+export async function askClaude(firmId: string, jobId: string, section: SectionId, request: string, expected: number): Promise<Proposal> {
   if (!isSection(section)) return { ok: false, message: "Something went wrong. Reload the page." };
   const ask = String(request ?? "").trim();
   if (!ask) return { ok: false, message: "Type what you'd like changed." };
   if (ask.length > 1000) return { ok: false, message: "Keep the request under 1,000 characters." };
   const ctx = await loadReportContext(firmId, jobId);
   if (!ctx.stored?.sections) return { ok: false, message: "Draft the description first." };
+  if (ctx.stored.version !== expected) return { ok: false, message: STALE };
   if (!(await claimAiRequest(jobId, "final_report_change"))) return { ok: false, message: LIMIT };
   try {
     const out = await changeSection(section, ctx.stored.sections[section] ?? [], ask, jobRecord(ctx.input), reportRecords(ctx.input.visits));

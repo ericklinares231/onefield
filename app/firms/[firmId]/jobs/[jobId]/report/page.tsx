@@ -13,7 +13,7 @@ import { VisitChoices } from "./visit-choices";
 // Claude takes about 20 seconds to draft; the actions on this page may run up to a minute.
 export const maxDuration = 60;
 
-const KIND_TEXT = { draft: "Claude drafted the description", edit: "edited the text", change: "asked Claude for a change", letter: "saved the letter" } as const;
+const KIND_TEXT = { draft: "had Claude draft the description", edit: "edited the text", change: "kept a change asked of Claude", letter: "saved the letter" } as const;
 
 /** The job's final report: what's missing, the letter, the description (edit or ask Claude), the locked parts, and the history. */
 export default async function FinalReportPage({ params }: PageProps<"/firms/[firmId]/jobs/[jobId]/report">) {
