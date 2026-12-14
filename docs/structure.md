@@ -190,6 +190,7 @@ added, moved or removed.
 | `tests/calc/` | The calculations, using real numbers from past jobs. Run with `npm test`. |
 | `tests/checks/` | The flags, e.g. a 4.0 → 3.0 LPM flow drop is flagged; -0.019 in. w.c. fails and -0.020 passes; "floor tile and mastic" in Test job G's Mezzanine storage room is flagged because the survey found none there. |
 | `tests/checklists/` | Only tapped checklist items become report bullets; nothing tapped means no findings. |
+| `tests/db/photo_holding_folder.sql` | Proves photos go into the holding folder only with real-shaped ids, in your own open visit, while you're an active member; the same for seeing a held file. |
 | `tests/db/firm_isolation.sql` | Proves one firm can't see another firm's data. Runs against the database and undoes itself. |
 | `tests/db/jobs.sql` | Proves techs see only assigned jobs, can't confirm or fake report rows, firms stay separate, and removed techs lose access. |
 | `tests/extract/` | Reading documents. `materials-survey.test.ts` uses a Test job G look-alike (`tests/fixtures/test-job-g-survey.json`: the survey's pages 1-7 with address, firm, people, lab and tenants replaced); `materials.test.ts` uses a fully invented paragraph-style report; plus a small invented PDF. `read-pages.local.test.ts` reads the real Test job G survey only if you point `TEST_JOB_G_PDF` at it (never copied into the repo). |

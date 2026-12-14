@@ -5,6 +5,8 @@ import { normalizeEmail } from "@/lib/checks/email";
 import { isRole, requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { cancelInvitation, createInvitation, updateMember } from "@/lib/db/team";
+import { clearIncomingOfMember } from "@/lib/db/photo-secret";
+import { isUuid } from "@/lib/checks/uuid";
 import { sendSignInEmail } from "@/lib/supabase/mailer";
 
 // Every action here first checks that the signed-in person is an admin of
@@ -65,5 +67,8 @@ export async function setMemberActive(firmId: string, formData: FormData): Promi
   const active = formData.get("active") === "true";
   if (userId === me.id) back(firmId, "not-yourself");
   await updateMember(firmId, userId, { active });
+  // Photos they had uploaded but not saved: no longer theirs to finish (the storage rules
+  // already refuse them); deleted now, as a check-out would.
+  if (!active && isUuid(userId)) await clearIncomingOfMember(firmId, userId);
   back(firmId, active ? "restored" : "removed");
 }

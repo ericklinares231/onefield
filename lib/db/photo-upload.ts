@@ -21,7 +21,7 @@ export async function uploadVisitPhoto(firmId: string, visitId: string, photoId:
   if (!error || /already exists|duplicate/i.test(error.message)) return { ok: true };
   const detail = `Upload failed: ${error.message}`;
   if (/row-level security|unauthorized|403/i.test(error.message)) {
-    return { ok: false, retry: false, message: "This visit doesn't take new photos (you may have checked out). Reload the page.", detail };
+    return { ok: false, retry: false, message: "This visit doesn't take new photos (it was checked out, or you no longer have access to this firm). Reload the page.", detail };
   }
   if (/maximum allowed size|too large|413/i.test(error.message)) return { ok: false, retry: false, message: "This photo is too large (over 50 MB).", detail };
   if (/mime type/i.test(error.message)) return { ok: false, retry: false, message: "Only JPEG or PNG photos can be added.", detail };

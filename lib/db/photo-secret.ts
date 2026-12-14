@@ -82,6 +82,13 @@ export async function deletePhotoFiles(paths: string[]): Promise<boolean> {
   return !error;
 }
 
+/** When the office removes someone: deletes the held (never saved) photos of their open visits in this firm. */
+export async function clearIncomingOfMember(firmId: string, userId: string): Promise<void> {
+  const { data, error } = await createSupabaseSecretClient().from("visits").select("id").eq("firm_id", firmId).eq("user_id", userId).is("checked_out_at", null);
+  if (error) return console.error(`Could not list the open visits: ${error.message}`);
+  for (const v of data) await clearIncoming(firmId, v.id as string);
+}
+
 /** At check-out: deletes whatever is left in the visit's holding folder (photos picked but never saved). */
 export async function clearIncoming(firmId: string, visitId: string): Promise<void> {
   const prefix = incomingPrefix(firmId, visitId);

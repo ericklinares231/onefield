@@ -81,6 +81,13 @@ deleting it when a decision changes.
   button; the app can't tap it). The copy is the cleaned one (no location); the photo
   saves to OneField either way. Why: the owner wants a backup on the phone in case
   something happens and a photo has to be uploaded again.
+- **2026-12-13: Photo holding folder, tighter; photo cleaning tightened.** A held photo's
+  path must use real-shaped ids, and only an active member of the firm, in their own
+  open visit, can upload, see or delete held photos; removing someone deletes the
+  photos they had uploaded but not saved. The phone's cleaning and the server's check
+  keep only what a picture needs (see lib/checks/photo-file.ts). Why: the owner's photo
+  and storage audits; GPS or other hidden details must never be stored, even from a
+  crafted file.
 - **2026-12-13: Leaving a visit out of the final report.** A visit with no work
   recorded (a cancelled trip, a test) has no daily log and can't be deleted, so a
   reviewer or admin marks it "not part of the final report" with a reason, or puts it
