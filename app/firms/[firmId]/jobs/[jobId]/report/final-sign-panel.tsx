@@ -129,7 +129,9 @@ export function FinalSignPanel(p: Props) {
                 <span>
                   {c.by}, <LocalTime iso={c.signedAt} withDate />
                 </span>
-                <a href={c.wordHref}>Word</a>
+                <span>
+                  <a href={c.wordHref}>Word</a> · <a href={`${c.wordHref}&format=pdf`}>PDF</a>
+                </span>
               </li>
             ))}
           </ul>

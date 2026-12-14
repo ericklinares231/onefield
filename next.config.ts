@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
     ],
     // The visit paperwork PDF: the font it prints with, and pdfkit's built-in font data.
     "/firms/*/jobs/*/visits/*/daily-log": ["./node_modules/pdfmake/fonts/Roboto/*.ttf", "./node_modules/pdfkit/js/data/**/*"],
+    "/firms/*/jobs/*/report/file": ["./node_modules/pdfmake/fonts/Roboto/*.ttf", "./node_modules/pdfkit/js/data/**/*"],
   },
 };
 

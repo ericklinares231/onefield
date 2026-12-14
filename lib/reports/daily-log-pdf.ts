@@ -34,8 +34,16 @@ function setUp() {
 
 /** Characters in the paperwork the PDF font can't print (empty: the PDF can be made). */
 export function unprintableInPdf(log: DailyLog, sheet: DataSheet, firmName: string, signerName = ""): string[] {
+  return unprintable(paperworkText(log, sheet) + firmName + signerName);
+}
+
+/** Every word of a daily log and data sheet, for the font check. */
+export const paperworkText = (log: DailyLog, sheet: DataSheet) =>
+  [log.title, ...log.header.flat(), ...log.rows.flatMap((r) => [r.time, ...r.lines]), sheet.title, ...sheet.header.flat(), ...sheet.rows.flat(), ...sheet.comments, ...sheet.key.flat()].join("");
+
+/** Characters the PDF font can't print (empty: the PDF can be made). Also sets up pdfmake once. */
+export function unprintable(text: string): string[] {
   const f = setUp();
-  const text = [log.title, ...log.header.flat(), ...log.rows.flatMap((r) => [r.time, ...r.lines]), sheet.title, ...sheet.header.flat(), ...sheet.rows.flat(), ...sheet.comments, ...sheet.key.flat(), firmName, signerName].join("");
   const missing = new Set<string>();
   for (const ch of printable(text)) {
     const cp = ch.codePointAt(0)!;
@@ -54,10 +62,6 @@ const t = (text: string) => printable(text);
 export async function visitPaperworkPdf(log: DailyLog, sheet: DataSheet, firmName: string, signed: SignedBy | null = null): Promise<Buffer> {
   const missing = unprintableInPdf(log, sheet, firmName, signed?.name);
   if (missing.length) throw new UnprintableError(missing);
-
-  const headerLines = (lines: DailyLog["header"]) => lines.map(([label, value]) => ({ text: [{ text: `${t(label)}: `, bold: true }, t(value)], margin: [0, 0, 0, 3] }));
-  const title = (text: string) => ({ text: t(text), bold: true, fontSize: 14, alignment: "center", margin: [0, 0, 0, 12] });
-  const grey = { fillColor: "#D9D9D9" };
 
   const doc = {
     info: { title: t(log.title), producer: "OneField", creator: "OneField" },
@@ -89,39 +93,49 @@ export async function visitPaperworkPdf(log: DailyLog, sheet: DataSheet, firmNam
       ],
     }),
     content: [
-      title(log.title),
-      ...headerLines(log.header),
-      {
-        margin: [0, 8, 0, 0],
-        table: {
-          headerRows: 1,
-          widths: [52, "*"],
-          body: [
-            [{ text: "Time", bold: true, ...grey }, { text: "Notes", bold: true, ...grey }],
-            ...log.rows.map((r) => [t(r.time), { stack: r.lines.map((line) => ({ text: t(line), margin: [0, 0, 0, 3] })) }]),
-          ],
-        },
-      },
-      { text: "", pageBreak: "before", pageOrientation: "landscape" },
-      title(sheet.title),
-      ...headerLines(sheet.header),
-      {
-        margin: [0, 8, 0, 0],
-        fontSize: 8,
-        table: {
-          headerRows: 1,
-          // Each cell adds 8 pt of padding and a 1 pt border to its width.
-          widths: SHEET_SHARES.map((w) => Math.floor((w / SHEET_TOTAL) * (LANDSCAPE_W - 9 * SHEET_SHARES.length - 1))),
-          body: [DATA_SHEET_COLUMNS.map((c) => ({ text: t(c), bold: true, ...grey })), ...sheet.rows.map((r) => r.map((v) => t(v)))],
-        },
-      },
-      { text: "COMMENTS:", bold: true, margin: [0, 12, 0, 3] },
-      ...sheet.comments.map((c) => ({ text: t(c), fontSize: 9, margin: [0, 0, 0, 2] })),
-      { text: "key", bold: true, margin: [0, 12, 0, 3] },
-      ...sheet.key.map(([code, label]) => ({ text: [{ text: t(code), bold: true }, `    ${t(label)}`], fontSize: 9 })),
+      ...paperworkContent(log, sheet),
     ],
   };
   return pdfmake.createPdf(doc).getBuffer();
+}
+
+/** The daily log (portrait) then the data sheet (landscape), as pdfmake content; also appended to a final report. */
+export function paperworkContent(log: DailyLog, sheet: DataSheet): object[] {
+  const headerLines = (lines: DailyLog["header"]) => lines.map(([label, value]) => ({ text: [{ text: `${t(label)}: `, bold: true }, t(value)], margin: [0, 0, 0, 3] }));
+  const title = (text: string) => ({ text: t(text), bold: true, fontSize: 14, alignment: "center", margin: [0, 0, 0, 12] });
+  const grey = { fillColor: "#D9D9D9" };
+  return [
+  title(log.title),
+  ...headerLines(log.header),
+  {
+    margin: [0, 8, 0, 0],
+    table: {
+      headerRows: 1,
+      widths: [52, "*"],
+      body: [
+        [{ text: "Time", bold: true, ...grey }, { text: "Notes", bold: true, ...grey }],
+        ...log.rows.map((r) => [t(r.time), { stack: r.lines.map((line) => ({ text: t(line), margin: [0, 0, 0, 3] })) }]),
+      ],
+    },
+  },
+  { text: "", pageBreak: "before", pageOrientation: "landscape" },
+  title(sheet.title),
+  ...headerLines(sheet.header),
+  {
+    margin: [0, 8, 0, 0],
+    fontSize: 8,
+    table: {
+      headerRows: 1,
+      // Each cell adds 8 pt of padding and a 1 pt border to its width.
+      widths: SHEET_SHARES.map((w) => Math.floor((w / SHEET_TOTAL) * (LANDSCAPE_W - 9 * SHEET_SHARES.length - 1))),
+      body: [DATA_SHEET_COLUMNS.map((c) => ({ text: t(c), bold: true, ...grey })), ...sheet.rows.map((r) => r.map((v) => t(v)))],
+    },
+  },
+  { text: "COMMENTS:", bold: true, margin: [0, 12, 0, 3] },
+  ...sheet.comments.map((c) => ({ text: t(c), fontSize: 9, margin: [0, 0, 0, 2] })),
+  { text: "key", bold: true, margin: [0, 12, 0, 3] },
+  ...sheet.key.map(([code, label]) => ({ text: [{ text: t(code), bold: true }, `    ${t(label)}`], fontSize: 9 })),
+  ];
 }
 
 export class UnprintableError extends Error {

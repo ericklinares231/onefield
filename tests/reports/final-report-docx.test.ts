@@ -53,3 +53,27 @@ describe("the signed final report as a Word file", () => {
       expect(text).toContain(s.trim());
   });
 });
+
+describe("the signed final report as a PDF", () => {
+  it("has the letter, the signer, Table I, the appendix and the daily log pages (the data sheet landscape)", async () => {
+    const { createCanvas } = await import("@napi-rs/canvas");
+    const png = new Uint8Array(createCanvas(300, 100).toBuffer("image/png"));
+    const { finalReportPdf } = await import("@/lib/reports/final-report-pdf");
+    const content = signedFinalContent(buildFinalReport(reportInput), reportInput, []);
+    const signer = { name: "Test Reviewer", initials: "TR", signedAtText: "signed Oct 29, 2026 20:05", signaturePng: png };
+    const file = await finalReportPdf(content, { name: "Test Reviewer", titles: ["Senior Industrial Hygienist"], signedAtText: "signed Nov 5, 2026 10:00", signaturePng: png }, new Map([["so1", signer]]));
+    const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(file), verbosity: 0 }).promise;
+    const pages: { text: string; landscape: boolean }[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const [, , w, h] = page.view;
+      pages.push({ text: (await page.getTextContent()).items.map((x) => ("str" in x ? x.str : "")).join(" ").replace(/\s+/g, " "), landscape: w > h });
+    }
+    const all = pages.map((p) => p.text).join(" ");
+    for (const s of ["Re: Project monitoring at 1 Test Street, Test City, MD", "The manometer read -0.012 in. w.c.", "Senior Industrial Hygienist", "TABLE I", "APPENDIX A", "Asbestos Monitoring Project Daily Log", "Reviewed by: TR"]) expect(all).toContain(s);
+    expect(pages[0].landscape).toBe(false);
+    expect(pages.at(-1)!.landscape).toBe(true);
+    for (const p of pages) expect(p.text).toMatch(/Page \d+ of \d+/);
+  });
+});
