@@ -74,6 +74,13 @@ deleting it when a decision changes.
   Only a reviewer or admin signs; export (Word, PDF, Send) is of the signed copy.
   Why: the owner wants whoever finishes the report to fix it in the app, while the
   report never says something the records don't.
+- **2026-12-13: A copy of each field photo on the tech's phone.** "Keep a copy on this
+  phone" is on by default and can be turned off on each phone. Phones let a web page save
+  a file only from the person's own tap, so the copy starts inside the "Save photo" tap:
+  Android downloads it; iPhone opens the share sheet and the tech taps Save Image (Apple's
+  button; the app can't tap it). The copy is the cleaned one (no location); the photo
+  saves to OneField either way. Why: the owner wants a backup on the phone in case
+  something happens and a photo has to be uploaded again.
 - **2026-12-13: Leaving a visit out of the final report.** A visit with no work
   recorded (a cancelled trip, a test) has no daily log and can't be deleted, so a
   reviewer or admin marks it "not part of the final report" with a reason, or puts it
