@@ -41,6 +41,26 @@ export async function writeSignoff(row: {
   return error ? { ok: false, code: error.code, message: error.message } : { ok: true };
 }
 
+/** A signed final report (the caller checked the session, the role and the version; the database checks again). */
+export async function writeFinalSignoff(row: {
+  id: string;
+  firm_id: string;
+  job_id: string;
+  report_id: string;
+  report_version: number;
+  signed_by: string;
+  signer_name: string;
+  signer_titles: string[];
+  signer_role: "admin" | "reviewer";
+  signature_id: string;
+  signer_utc_offset_minutes: number;
+  content: unknown;
+  content_hash: string;
+}): Promise<{ ok: true } | { ok: false; code: string | null; message: string }> {
+  const { error } = await createSupabaseSecretClient().from("final_report_signoffs").insert(row);
+  return error ? { ok: false, code: error.code, message: error.message } : { ok: true };
+}
+
 /** A saved signature's image, to put in the signed file. */
 export async function readSignatureImage(imagePath: string): Promise<Uint8Array> {
   const { data, error } = await createSupabaseSecretClient().storage.from(SIGNATURE_BUCKET).download(imagePath);

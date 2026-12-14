@@ -186,7 +186,12 @@ export async function loadReportSources(firmId: string, jobId: string): Promise<
       continue;
     }
     for (const sf of areas.values()) largest = Math.max(largest, sf);
-    visits.push({ signoffId: latest.id, reportDate: now.reportDate, content: latest.content });
+    visits.push({
+      signoffId: latest.id,
+      reportDate: now.reportDate,
+      content: latest.content,
+      signer: { name: latest.signerName, initials: latest.signerInitials, signedAt: latest.signedAt, utcOffsetMinutes: latest.signerUtcOffsetMinutes, signaturePath: latest.signaturePath },
+    });
   }
   const versions = await listMinimumVersions(firmId);
   const minimums = versions.at(-1);
@@ -194,4 +199,44 @@ export async function loadReportSources(firmId: string, jobId: string): Promise<
   if (!minimums) problems.push("The firm has no sampling minimums yet (Sampling minimums page).");
   else if (largest > 0) min = clearanceMinimum(largest, minimums);
   return { visits, problems, clearanceMinimum: min, visitNotes, excludedVisitIds };
+}
+
+/** The signed-in person's titles for the signature block, one per line. */
+export async function myReportTitles(userId: string): Promise<string[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("profiles").select("report_titles").eq("id", userId).maybeSingle();
+  if (error) throw new Error(`Could not load your titles: ${error.message}`);
+  return (data?.report_titles ?? "").split("\n").map((t: string) => t.trim()).filter(Boolean);
+}
+
+export async function saveMyReportTitles(userId: string, titles: string[]): Promise<void> {
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.from("profiles").update({ report_titles: titles.join("\n") || null }).eq("id", userId);
+  if (error) throw new Error(`Could not save your titles: ${error.message}`);
+}
+
+export type FinalSignoff = { id: string; version: number; signedAt: string; signerName: string; signerTitles: string[]; utcOffsetMinutes: number; contentHash: string; content: unknown; signaturePath: string };
+
+/** The report's signed copies, newest first. */
+export async function listFinalSignoffs(firmId: string, reportId: string): Promise<FinalSignoff[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("final_report_signoffs")
+    .select("id, report_version, signed_at, signer_name, signer_titles, signer_utc_offset_minutes, content_hash, content, signed_by, signature_id")
+    .eq("firm_id", firmId)
+    .eq("report_id", reportId)
+    .order("signed_at", { ascending: false });
+  if (error) throw new Error(`Could not load the signed reports: ${error.message}`);
+  return data.map((r) => ({
+    id: r.id,
+    version: r.report_version,
+    signedAt: r.signed_at,
+    signerName: r.signer_name,
+    signerTitles: r.signer_titles ?? [],
+    utcOffsetMinutes: r.signer_utc_offset_minutes,
+    contentHash: r.content_hash,
+    content: r.content,
+    // Fixed by the signer and the signature (migration check), like a daily log sign-off.
+    signaturePath: `${r.signed_by}/${r.signature_id}.png`,
+  }));
 }

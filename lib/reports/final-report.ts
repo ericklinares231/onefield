@@ -40,7 +40,9 @@ export const AI_SECTIONS = [
 export type SectionId = (typeof AI_SECTIONS)[number]["id"];
 export type Sections = Record<SectionId, Sentence[]>;
 
-export type SignedVisit = { signoffId: string; reportDate: string; content: SignedContent };
+/** Who signed a daily log, to print its "Reviewed by" when the log is appended. */
+export type LogSigner = { name: string; initials: string; signedAt: string; utcOffsetMinutes: number; signaturePath: string };
+export type SignedVisit = { signoffId: string; reportDate: string; content: SignedContent; signer?: LogSigner };
 export type ReportRecord = { id: string; date: string; time: string; text: string };
 
 export type FinalReportInput = {

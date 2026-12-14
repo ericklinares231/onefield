@@ -9,6 +9,8 @@ import { DraftButton } from "./draft-button";
 import { LetterForm } from "./letter-form";
 import { SectionEditor } from "./section-editor";
 import { VisitChoices } from "./visit-choices";
+import { FinalSignPanel } from "./final-sign-panel";
+import { loadFinalSigning } from "./signing";
 
 // Claude takes about 20 seconds to draft; the actions on this page may run up to a minute.
 export const maxDuration = 60;
@@ -20,7 +22,8 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
   const { firmId, jobId } = await params;
   const ctx = await loadReportContext(firmId, jobId);
   const version = ctx.stored?.version ?? 0;
-  const history = ctx.stored ? await listReportVersions(firmId, ctx.stored.id) : [];
+  const [history, signing] = await Promise.all([ctx.stored ? listReportVersions(firmId, ctx.stored.id) : Promise.resolve([]), loadFinalSigning(ctx)]);
+  const here = `/firms/${firmId}/jobs/${jobId}/report`;
   const records = Object.fromEntries(ctx.records);
   const problems = [...ctx.sourceProblems, ...ctx.report.problems];
   const canDraft = ctx.sourceProblems.length === 0 && ctx.input.visits.length > 0;
@@ -64,6 +67,20 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
         ))}
         {canDraft && ctx.stored?.sections && <DraftButton firmId={firmId} jobId={jobId} version={version} redraft />}
       </section>
+
+      <FinalSignPanel
+        firmId={firmId}
+        jobId={jobId}
+        version={version}
+        hash={signing.hash}
+        blockers={signing.blockers}
+        isOffice={signing.isOffice}
+        latest={signing.latest ? { signedAt: signing.latest.signedAt, by: signing.latest.signerName } : null}
+        current={signing.current}
+        signer={{ name: signing.name, titles: signing.titles, signature: signing.preview, hasSignature: signing.hasSignature }}
+        signatureHref={`/signature?back=${encodeURIComponent(here)}`}
+        signedCopies={signing.signoffs.map((s) => ({ id: s.id, signedAt: s.signedAt, by: s.signerName, wordHref: `${here}/file?signoff=${s.id}` }))}
+      />
 
       {history.length > 0 && (
         <section className={`${styles.card} ${styles.stack}`}>

@@ -15,6 +15,7 @@ import {
   Footer,
   Header,
   ImageRun,
+  type ISectionOptions,
   Packer,
   PageNumber,
   PageOrientation,
@@ -56,6 +57,11 @@ const headerLines = (lines: DailyLog["header"]) =>
 export type SignedBy = { name: string; initials: string; signedAtText: string; signaturePng: Uint8Array };
 
 export async function visitPaperworkDocx(log: DailyLog, sheet: DataSheet, firmName: string, signed: SignedBy | null = null): Promise<Buffer> {
+  return Packer.toBuffer(new Document({ sections: visitPaperworkSections(log, sheet, firmName, signed) }));
+}
+
+/** The daily log (portrait) and data sheet (landscape) as Word sections, also appended to a final report. */
+export function visitPaperworkSections(log: DailyLog, sheet: DataSheet, firmName: string, signed: SignedBy | null): ISectionOptions[] {
   const header = new Header({
     children: [
       ...(signed ? [] : [new Paragraph({ alignment: AlignmentType.CENTER, children: [run("Draft: not yet reviewed", { bold: true, size: 18, color: "C00000" })] })]),
@@ -119,31 +125,28 @@ export async function visitPaperworkDocx(log: DailyLog, sheet: DataSheet, firmNa
     ],
   });
 
-  const doc = new Document({
-    sections: [
-      {
-        properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } },
-        headers: { default: header },
-        footers: { default: footer },
-        children: [title(log.title), ...headerLines(log.header), new Paragraph({ spacing: { after: 120 }, children: [] }), table],
-      },
-      {
-        // Landscape like the firm's sheet (docx takes portrait sizes and turns them).
-        properties: { page: { size: { width: 12240, height: 15840, orientation: PageOrientation.LANDSCAPE }, margin: { top: 1080, bottom: 1080, left: 720, right: 720 } } },
-        headers: { default: header },
-        footers: { default: footer },
-        children: [
-          title(sheet.title),
-          ...headerLines(sheet.header),
-          new Paragraph({ spacing: { after: 120 }, children: [] }),
-          sheetTable,
-          new Paragraph({ spacing: { before: 200, after: 60 }, children: [run("COMMENTS:", { bold: true })] }),
-          ...sheet.comments.map((c) => new Paragraph({ spacing: { after: 40 }, children: [run(c, { size: 20 })] })),
-          new Paragraph({ spacing: { before: 200, after: 60 }, children: [run("key", { bold: true })] }),
-          ...sheet.key.map(([code, label]) => new Paragraph({ spacing: { after: 0 }, children: [run(`${code}`, { bold: true, size: 20 }), run(`    ${label}`, { size: 20 })] })),
-        ],
-      },
-    ],
-  });
-  return Packer.toBuffer(doc);
+  return [
+    {
+      properties: { page: { size: { width: 12240, height: 15840 }, margin: { top: 1440, bottom: 1440, left: 1440, right: 1440 } } },
+      headers: { default: header },
+      footers: { default: footer },
+      children: [title(log.title), ...headerLines(log.header), new Paragraph({ spacing: { after: 120 }, children: [] }), table],
+    },
+    {
+      // Landscape like the firm's sheet (docx takes portrait sizes and turns them).
+      properties: { page: { size: { width: 12240, height: 15840, orientation: PageOrientation.LANDSCAPE }, margin: { top: 1080, bottom: 1080, left: 720, right: 720 } } },
+      headers: { default: header },
+      footers: { default: footer },
+      children: [
+        title(sheet.title),
+        ...headerLines(sheet.header),
+        new Paragraph({ spacing: { after: 120 }, children: [] }),
+        sheetTable,
+        new Paragraph({ spacing: { before: 200, after: 60 }, children: [run("COMMENTS:", { bold: true })] }),
+        ...sheet.comments.map((c) => new Paragraph({ spacing: { after: 40 }, children: [run(c, { size: 20 })] })),
+        new Paragraph({ spacing: { before: 200, after: 60 }, children: [run("key", { bold: true })] }),
+        ...sheet.key.map(([code, label]) => new Paragraph({ spacing: { after: 0 }, children: [run(`${code}`, { bold: true, size: 20 }), run(`    ${label}`, { size: 20 })] })),
+      ],
+    },
+  ];
 }
