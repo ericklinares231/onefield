@@ -8,7 +8,7 @@
 // confirms, so an interruption never loses them.
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { ChoiceButtons } from "@/components/choice-buttons";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { BottomBar, FieldPage } from "@/components/field-page";
@@ -22,8 +22,8 @@ import type { FieldSaveRequest } from "@/lib/db/field-save-types";
 import { dropPhotoDraft, keepPhotoDraft, readPhotoDraft } from "@/lib/db/photo-draft";
 import { fileSize, MAX_PHOTO_BYTES, photoContentType } from "@/lib/db/photo-storage";
 import { deleteUnsavedPhoto, uploadVisitPhoto } from "@/lib/db/photo-upload";
-import { keepCopyOn, onKeepCopyChange, saveCopyToPhone, setKeepCopy } from "@/lib/db/photo-copy";
-import { Toggle } from "@/components/toggle";
+import { keepCopyOnPhone } from "@/lib/db/photo-copy";
+import { KeepCopyToggle, useKeepCopy } from "./keep-copy-toggle";
 import { useDraft } from "@/lib/db/use-draft";
 import { NOT_SAVED, rememberFailedAttempt, useFieldSave } from "@/lib/db/use-field-save";
 import { FixProblem, useProblem } from "@/components/fix-problem";
@@ -43,6 +43,8 @@ type Draft = {
   tappedAt: string | null;
   /** The file reached storage: a retry only re-sends the save, not the photo. */
   uploaded: boolean;
+  /** A copy was kept on this phone (once per photo, also after a reload). */
+  copied?: boolean;
 };
 
 const NO_AREA = "\u0000none";
@@ -81,15 +83,18 @@ export function AddPhotoFlow(props: {
   const [uploading, setUploading] = useState(false);
   const busy = uploading || save.state.status === "saving";
   // A copy on this phone (owner, 2026-12-13): on unless turned off here; once per photo.
-  const keepCopy = useSyncExternalStore(onKeepCopyChange, keepCopyOn, () => true);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  function tapSave() {
-    // Inside the tap itself: the phone allows saving a file only from the person's own tap.
-    if (keepCopy && file && d.kind && copiedId !== d.photoId && !("problem" in request())) {
-      saveCopyToPhone(file, d.kind, d.whereOnSite || "OneField photo");
-      setCopiedId(d.photoId);
+  const keepCopy = useKeepCopy();
+  async function tapSave() {
+    // The photo is still loading back from this phone (after a reload): say so, never a dead button.
+    if (d.kind && !file) return setProblem("The photo is still loading on this phone. Tap Save photo again in a moment.");
+    // The copy starts first, inside the tap (the phone allows saving a file only from the
+    // person's own tap). On iPhone the save waits for the share sheet to close.
+    if (keepCopy && file && d.kind && !d.copied && !("problem" in request())) {
+      const outcome = await keepCopyOnPhone(file, d.kind, d.whereOnSite || "OneField photo");
+      if (outcome === "kept") patch({ copied: true });
+      if (outcome === "failed") return setProblem("The copy wasn't kept on this phone. Tap Save photo again to try, or turn off \"Keep a copy on this phone\".");
     }
-    void submit();
+    await submit();
   }
 
   // Coming back to a draft: bring back its photo from this phone, or start the pick again.
@@ -277,18 +282,11 @@ export function AddPhotoFlow(props: {
           </div>
         </>
       )}
-      <Toggle
-        checked={keepCopy}
-        disabled={busy}
-        onChange={setKeepCopy}
-        hint="A backup in case something happens. iPhone: tap Save Image when the share sheet opens. No location in it."
-      >
-        Keep a copy on this phone
-      </Toggle>
+      <KeepCopyToggle disabled={busy} />
       <FixProblem problem={problem} />
-      <SaveStatus message={failedMessage} onRetry={() => void submit()} />
+      <SaveStatus message={failedMessage} onRetry={() => void tapSave()} />
       <BottomBar>
-        <button type="button" className={styles.primary} disabled={busy} onClick={tapSave}>
+        <button type="button" className={styles.primary} disabled={busy} onClick={() => void tapSave()}>
           {uploading ? "Uploading…" : save.state.status === "saving" ? "Saving…" : "Save photo"}
         </button>
         <button type="button" className={styles.secondary} disabled={busy} onClick={() => patch({ step: 1 })}>

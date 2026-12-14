@@ -112,6 +112,7 @@ added, moved or removed.
 | `lib/db/dashboard-shortfalls.ts` | The sampling shortfalls of visits checked out in the last 7 days, worded by the same check as check-out (`visitShortfallLines`); a visit that can't be checked is listed as such instead of breaking the dashboard. |
 | `lib/db/materials.ts` | A job's material list: list, add, set work area, confirm (needs a work area), delete unconfirmed rows. |
 | `lib/db/photos.ts` | Reads a visit's photos with 10-minute links to open them; removed photos listed without a link. |
+| `lib/db/photo-copy.ts`, `lib/share-file.ts` | "Keep a copy on this phone": the setting (each phone) and keeping the cleaned copy inside the Save photo tap (Android and computers download, iPhone share sheet). `share-file.ts` is the share-or-download helper also used by Send signed PDF. |
 | `lib/db/photo-storage.ts`, `photo-upload.ts`, `photo-draft.ts` | Where photos are stored (private bucket: the phone's holding folder `incoming/…`, and the real photos, written only by the server); the phone's upload (and deleting an unsaved one); keeping an unsaved photo on the phone until it saves. |
 | `lib/db/field-save-photos.ts` | Saves a photo (after checking the held file has nothing hidden left) or removes one. Called only by the one field-save function. |
 | `lib/db/photo-secret.ts` | The only writes made with the Supabase secret key: a checked photo's file and record, deleting photo files, clearing the holding folder at check-out. |

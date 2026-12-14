@@ -4,6 +4,7 @@
 // the address. Where files can't be shared (most computers), the PDF downloads
 // and a new email opens with the subject filled in, to attach it. Records only
 // that it was sent, by whom and how; a record that didn't save can be retried.
+import { canShareFile, downloadFile, shareFile } from "@/lib/share-file";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FixProblem, useProblem } from "@/components/fix-problem";
@@ -41,15 +42,14 @@ export function SendSignedCopy(props: { firmId: string; jobId: string; visitId: 
   async function share(file: File) {
     setBusy(true);
     try {
-      await navigator.share({ files: [file], title: props.subject });
-      setReady(null);
-      await record("share_sheet");
-    } catch (e) {
-      const name = e instanceof DOMException ? e.name : "";
-      if (name === "AbortError") return setReady(null); // closed the share sheet: nothing sent
-      if (name === "NotAllowedError") return setReady(file); // the phone wants a fresh tap
-      if (name === "InvalidStateError") return; // a share sheet is already open
-      setProblem("The share sheet didn't open. Use Download as PDF and attach it to an email.");
+      const outcome = await shareFile(file, props.subject);
+      if (outcome === "shared") {
+        setReady(null);
+        await record("share_sheet");
+      } else if (outcome === "closed") setReady(null); // closed the share sheet: nothing sent
+      else if (outcome === "needs-tap") setReady(file); // the phone wants a fresh tap
+      else if (outcome === "failed") setProblem("The share sheet didn't open. Use Download as PDF and attach it to an email.");
+      // "already-open": a share sheet is already open; nothing to do
     } finally {
       setBusy(false);
     }
@@ -77,14 +77,9 @@ export function SendSignedCopy(props: { firmId: string; jobId: string; visitId: 
     } finally {
       setBusy(false);
     }
-    if (typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) return share(file);
+    if (canShareFile(file)) return share(file);
     // No file sharing here: download it, then open a new email to attach it to.
-    const url = URL.createObjectURL(file);
-    const a = Object.assign(document.createElement("a"), { href: url, download: file.name });
-    document.body.append(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    downloadFile(file);
     window.location.href = `mailto:?subject=${encodeURIComponent(props.subject)}`;
     setNote(`The PDF downloaded ("${file.name}"). Attach it to the new email.`);
     await record("email_app");
