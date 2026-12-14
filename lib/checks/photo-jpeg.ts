@@ -40,6 +40,8 @@ function realIcc(parts: IccPart[]): boolean {
   if (sorted.some((p, k) => p.seq !== k + 1)) return false;
   const data = concat(sorted.map((p) => p.data));
   if (data.length < 132 || u32be(data, 0) !== data.length || ascii(data, 36, 4) !== "acsp") return false;
+  // Bytes 100-127 of the header are reserved: zero in every real profile.
+  if (data.subarray(100, 128).some((x) => x !== 0)) return false;
   const tags = u32be(data, 128);
   const tableEnd = 132 + tags * 12;
   if (tags > 200 || tableEnd > data.length) return false;
@@ -62,6 +64,16 @@ function realIcc(parts: IccPart[]): boolean {
   return data.length - covered <= 3 && data.subarray(covered).every((x) => x === 0);
 }
 
+/** Segments whose size the JPEG standard fixes (restart interval, line count, frame and scan headers): no room for extra bytes. */
+function standardLength(m: number, len: number, body: Uint8Array): boolean {
+  if (m === 0xdd || m === 0xdc) return len === 4;
+  if (m === 0xda) return len === 6 + 2 * (body[0] ?? 0);
+  if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return len === 8 + 3 * (body[5] ?? 0);
+  return true;
+}
+
+const sameBytes = (a: Uint8Array, b: Uint8Array) => a.length === b.length && a.every((x, k) => x === b[k]);
+
 /** Adobe's colour-transform flag (APP14): version 100 or 101, standard flags, transform 0-2; nothing else fits in it. */
 function realAdobe(body: Uint8Array): boolean {
   if (body.length !== 12 || ascii(body, 0, 5) !== "Adobe") return false;
@@ -83,6 +95,7 @@ export function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
   let i = 2;
   let sawImage = false;
   const icc: IccPart[] = [];
+  let sawExif = false;
   while (i < b.length) {
     if (b[i] !== 0xff) return bad("bytes between segments");
     while (b[i] === 0xff) i++;
@@ -119,7 +132,9 @@ export function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
       if (m === 0xe1 && ascii(body, 0, 6) === "Exif\0\0") {
         const exif = readExif(body.subarray(6));
         if (strict) {
-          if (!exif.onlyOrientation) return bad("hidden details (Exif)");
+          // Only one Exif block, byte for byte the orientation-only one cleaning writes (no spare bytes).
+          if (sawExif || exif.orientation === null || !sameBytes(seg, orientationSegment(exif.orientation))) return bad("hidden details (Exif)");
+          sawExif = true;
           walk.keep.push(seg);
           continue;
         }
@@ -139,6 +154,7 @@ export function jpegSegments(b: Uint8Array, strict: boolean): JpegWalk {
       if (strict) return bad(`hidden details (marker ${m.toString(16).toUpperCase()})`);
       continue;
     }
+    if (!standardLength(m, len, body)) return bad("bad segment length");
     walk.keep.push(seg);
     if (m === 0xda) {
       // Picture data runs until the next marker that isn't a stuffed byte or a restart.

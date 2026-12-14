@@ -44,19 +44,28 @@ export async function writePhoto(row: PhotoRow, bytes: Uint8Array): Promise<{ ok
     // never overwritten): with a record, the retry counts only if it's the same file. Without
     // one, an earlier attempt failed before the record: the file must be exactly the one checked now.
     const [{ data: saved, error: rowError }, { data: stored, error: readError }] = await Promise.all([
-      secret.from("visit_photos").select("id").eq("id", row.id).maybeSingle(),
+      secret.from("visit_photos").select("id, storage_path").eq("id", row.id).maybeSingle(),
       secret.storage.from(PHOTO_BUCKET).download(row.storage_path),
     ]);
     if (rowError) return { ok: false, code: null, message: `record: ${rowError.message}` };
     if (readError || !stored) return { ok: false, code: null, message: `file: ${readError?.message ?? "missing"}` };
     const same = Buffer.from(await stored.arrayBuffer()).equals(Buffer.from(bytes));
-    if (saved) return same ? { ok: false, code: "23505", message: "already saved" } : { ok: false, code: "conflict", message: "a saved photo with this id has another file" };
+    if (saved) return same && saved.storage_path === row.storage_path ? { ok: false, code: "23505", message: "already saved" } : { ok: false, code: "conflict", message: "a saved photo with this id has another file" };
     if (!same) {
       const re = await secret.storage.from(PHOTO_BUCKET).update(row.storage_path, file(), { contentType: row.content_type });
       if (re.error) return { ok: false, code: null, message: `file: ${re.error.message}` };
     }
   }
   const { error } = await secret.from("visit_photos").insert(row);
+  if (error?.code === "23505") {
+    // "Already saved" only if the saved record is this very photo (same place); an id used by
+    // another photo is a conflict, never a false "Saved".
+    const { data: other } = await secret.from("visit_photos").select("storage_path").eq("id", row.id).maybeSingle();
+    if (other?.storage_path !== row.storage_path) {
+      await deletePhotoFiles([row.storage_path]);
+      return { ok: false, code: "conflict", message: "this photo id is used by another photo" };
+    }
+  }
   if (error) {
     // No record means no photo: the file just written goes too (a record that already exists keeps its file).
     if (error.code !== "23505") await deletePhotoFiles([row.storage_path]);

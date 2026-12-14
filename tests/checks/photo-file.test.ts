@@ -304,6 +304,29 @@ describe("crafted files can't carry hidden detail", () => {
     expect(hiddenDetailProblem(withIcc, "image/png")).toMatch(/hidden details/);
   });
 
+  it("the orientation-only Exif must be exactly the one cleaning writes, once; fixed-size blocks have no spare bytes", () => {
+    const cleaned = cleanJ(phoneJpeg({ orientation: 6 }));
+    expect(hiddenDetailProblem(cleaned, "image/jpeg")).toBeNull();
+    const at = Buffer.from(cleaned).indexOf(Buffer.from("Exif"));
+    const segment = cleaned.subarray(at - 4, at - 4 + 34);
+    // Twice: refused (each copy could carry a few bytes).
+    expect(hiddenDetailProblem(bytes([0xff, 0xd8], segment, segment, ...PICTURE, [0xff, 0xd9]), "image/jpeg")).toMatch(/Exif/);
+    // A spare byte of the value field changed: refused.
+    const tweaked = segment.slice();
+    tweaked[tweaked.length - 5] = 0x41;
+    expect(hiddenDetailProblem(bytes([0xff, 0xd8], tweaked, ...PICTURE, [0xff, 0xd9]), "image/jpeg")).toMatch(/Exif/);
+    // A restart-interval block with extra bytes: refused by both.
+    const dri = jpegWith(seg(0xdd, bytes([0, 4], SECRET)));
+    expect(hiddenDetailProblem(dri, "image/jpeg")).toMatch(/segment length/);
+    expect(cleanPhoto(dri)).toEqual({ ok: false, problem: UNREADABLE });
+  });
+
+  it("a colour profile with anything in its reserved header bytes is refused", () => {
+    const icc = iccProfile();
+    icc.set([0x4c, 0x41, 0x54], 110);
+    expect(hiddenDetailProblem(jpegWith(seg(0xe2, bytes("ICC_PROFILE\0", [1, 1], icc))), "image/jpeg")).toMatch(/colour profile/);
+  });
+
   it("AVIF and WebP are refused (only JPEG or PNG)", () => {
     expect(cleanPhoto(bytes([0, 0, 0, 0x1c], "ftypavif", Array(20).fill(0)))).toEqual({ ok: false, problem: "Only photos (JPEG or PNG) can be added." });
     expect(cleanPhoto(bytes("RIFF", [0, 0, 0, 0], "WEBPVP8 ", Array(20).fill(0)))).toEqual({ ok: false, problem: "Only photos (JPEG or PNG) can be added." });

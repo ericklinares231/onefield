@@ -4,7 +4,10 @@
 // (rewritten from scratch), plus the colour profile and Adobe colour flag.
 // The time the photo was taken is read before the details are dropped. The
 // phone runs cleanPhoto before upload; the server runs hiddenDetailProblem on
-// the stored file before the record saves. Pure functions on bytes; nothing is guessed: a
+// the stored file before the record saves. What's left by design (only a file
+// deliberately crafted to hide data could use it; a phone never does): the
+// picture data itself, a real colour profile's own tag text, and the values of
+// fixed-size PNG colour chunks (security reviews 2026-12-13). Pure functions on bytes; nothing is guessed: a
 // file that can't be read is refused, and a missing time is null.
 
 import { ascii } from "./photo-bytes";
