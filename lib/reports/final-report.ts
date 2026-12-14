@@ -12,6 +12,7 @@
 
 import { checkSentence, type Sentence } from "@/lib/checks/report-sentences";
 import { logDate } from "./daily-log";
+import { DATA_SHEET_COLUMNS } from "./data-sheet";
 import type { SignedContent } from "./signoff";
 
 export type ReportKind = "monitoring" | "clearance";
@@ -70,7 +71,8 @@ export type Block =
   | { kind: "signature" }
   | { kind: "pagebreak" };
 
-export type FinalReport = { title: string; problems: string[]; blocks: Block[]; passes: boolean | null };
+/** problems block signing; reviewFlags are for the reviewer to read and decide (they don't block). */
+export type FinalReport = { title: string; problems: string[]; reviewFlags: string[]; blocks: Block[]; passes: boolean | null };
 
 /** The visits in date order, as the report appends them. */
 export const inDateOrder = (visits: SignedVisit[]) => [...visits].sort((a, b) => a.reportDate.localeCompare(b.reportDate) || a.signoffId.localeCompare(b.signoffId));
@@ -98,6 +100,11 @@ export function jobRecord(input: Pick<FinalReportInput, "clientName" | "address"
 export function recordTexts(input: Pick<FinalReportInput, "clientName" | "address" | "state" | "scope" | "visits">): Map<string, string> {
   const m = new Map(reportRecords(input.visits).map((r) => [r.id, `${r.date} ${r.time} ${r.text}`]));
   m.set("JOB", jobRecord(input));
+  // Each signed data sheet row ("D1-S2": day 1, sample row 2), so a person may write a result
+  // the sheet has (e.g. explaining a high area sample). Claude isn't sent these: it never restates results.
+  inDateOrder(input.visits).forEach((v, d) =>
+    v.content.sheet.rows.forEach((r, i) => m.set(`D${d + 1}-S${i + 1}`, `${logDate(v.reportDate)} ${DATA_SHEET_COLUMNS.map((c, j) => `${c}: ${r[j] ?? ""}`).join("; ")}`)),
+  );
   return m;
 }
 
@@ -125,6 +132,11 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
   // Table I: every sample of every signed data sheet. Columns of a data sheet row: see DATA_SHEET_COLUMNS.
   const samples = visits.flatMap((v) => v.content.sheet.rows.map((r) => ({ date: logDate(v.reportDate).replace(/^\w+ /, ""), id: r[0], location: r[1], type: r[2], result: r[9] })));
   const fc = samples.filter((s) => s.type === "FC");
+  // Any other air sample at or over 0.01 f/cc (e.g. outside the containment during abatement) is
+  // for the reviewer to read and decide what the report says (owner, 2026-12-13); it doesn't block.
+  const reviewFlags = samples
+    .filter((s) => s.type !== "FC" && s.type !== "FB" && /^\d+(\.\d+)?$/.test(s.result) && Number(s.result) >= 0.01)
+    .map((s) => `Sample ${s.id} (${s.type}, ${s.location}, ${s.date}) was ${s.result} f/cc, at or over 0.01. Decide whether the report should say so.`);
   const blanks = samples.filter((s) => s.type === "FB").length;
   let passes: boolean | null = null;
   if (fc.length) {
@@ -212,5 +224,5 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
   if (bad.length) problems.push(`${bad.length} sentence${bad.length === 1 ? "" : "s"} in the description ${bad.length === 1 ? "needs" : "need"} fixing (shown in red).`);
 
   const title = input.kind === "monitoring" ? "Project Monitoring" : "PCM Final Clearance";
-  return { title, problems, blocks, passes };
+  return { title, problems, reviewFlags, blocks, passes };
 }

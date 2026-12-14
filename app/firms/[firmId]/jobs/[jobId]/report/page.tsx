@@ -51,6 +51,17 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
         <Flag kind="ok">Nothing is missing. A reviewer can read it and sign it.</Flag>
       )}
 
+      {ctx.report.reviewFlags.length > 0 && (
+        <Flag kind="review">
+          For the reviewer (doesn&apos;t stop signing):
+          <ul>
+            {ctx.report.reviewFlags.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </Flag>
+      )}
+
       <VisitChoices firmId={firmId} jobId={jobId} notes={ctx.visitNotes} isOffice={ctx.firm.role !== "tech"} />
 
       <LetterForm firmId={firmId} jobId={jobId} version={version} letter={ctx.stored?.letter ?? null} />

@@ -78,6 +78,18 @@ describe("the final report", () => {
     expect(r.problems.some((p) => p.startsWith("Final clearance sample 102926-05 is"))).toBe(true);
   });
 
+  it("a background or area sample at or over 0.01 f/cc is flagged for the reviewer, without blocking signing", () => {
+    expect(buildFinalReport(base()).reviewFlags).toEqual([]);
+    const hot = signed();
+    hot[0].content.sheet.rows[1][9] = "0.0163";
+    const r = buildFinalReport(base({ visits: hot }));
+    expect(r.reviewFlags).toEqual(["Sample 102926-02 (BG, Center of master bedroom closet, October 29, 2026) was 0.0163 f/cc, at or over 0.01. Decide whether the report should say so."]);
+    expect(r.problems).toEqual([]);
+    // The reviewer may write the result into the description: it's on the signed data sheet.
+    const said = buildFinalReport(base({ visits: hot, sections: { work_practices: [], observations: [{ text: "Background sample 102926-02 was 0.0163 f/cc.", sources: null }], final_visual: [] } }));
+    expect(said.problems).toEqual([]);
+  });
+
   it("one clearance sample is under the firm's minimum (2)", () => {
     const r = buildFinalReport(base({ clearanceMinimum: 3 }));
     expect(r.problems).toContain("Final clearance: 2 samples, the firm's minimum is 3.");
