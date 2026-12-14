@@ -15,6 +15,29 @@ Entry format:
 
 ---
 
+## 2026-12-13: Photo cleaning tightened (photo audit)
+- Built: the phone's cleaning and the server's check now close every gap the audits found:
+  JPEG keeps only the blocks a picture needs (rare markers dropped and refused), a colour
+  profile only if it is a real one (full tag layout, reserved bytes empty), Adobe's colour
+  flag only with standard values, one exact orientation-only Exif, fixed-size blocks at
+  their size; PNG keeps picture and colour chunks only at standard sizes with correct
+  checksums, and drops iCCP. A saved photo's file is never overwritten on a retry; a
+  failed save removes its file; check-out removes every file no saved photo uses; an id
+  clash is refused, never a false "Saved". Left by design (crafted files only): the
+  picture data itself, a real profile's tag text, fixed PNG colour values.
+- Commits / migrations: 2d3731f, 22ae748, a396c0c; no migration.
+- Review routine: 483 unit tests pass/1 skip; types and lint OK; all 14 colour profiles on
+  a Mac pass; browser test (live database, test tech): photos full size with no GPS, HEIC
+  refused, deleted photo's file gone, a stray file removed at check-out. /code-review: 7
+  findings, all fixed. /security-review: no new findings; older gaps it raised closed.
+- Live?: merged to main and pushed.
+- Left / next: storage rule tightening (stricter photo name, active members only) on its
+  own branch; Send for the final report; TEM results; safety gate; field test. Owner to
+  add ANTHROPIC_API_KEY in Vercel.
+- Questions: none.
+
+---
+
 ## 2026-12-13: Final report (hybrid: code for facts, Claude for the description)
 - Built: a job's final report in the firm's layout, from the signed daily logs.
   Report wording page (admins type the firm's standard paragraphs and state
