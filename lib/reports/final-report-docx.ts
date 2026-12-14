@@ -55,7 +55,7 @@ export async function finalReportDocx(report: SignedFinalReport, signer: FinalSi
     else if (b.kind === "heading") body.push(para(b.text, { bold: true }));
     else if (b.kind === "para") body.push(para(b.text));
     else if (b.kind === "table") body.push(table(b.columns, b.rows), para(""));
-    else if (b.kind === "section") body.push(para(b.heading, { bold: true }), para(b.sentences.map((s) => s.text).join(" ")));
+    else if (b.kind === "section" && b.sentences.length) body.push(para(b.heading, { bold: true }), para(b.sentences.map((s) => s.text).join(" ")));
     else if (b.kind === "pagebreak") body.push(new Paragraph({ children: [new PageBreak()] }));
     else if (b.kind === "signature")
       body.push(

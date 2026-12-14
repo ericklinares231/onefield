@@ -119,6 +119,25 @@ describe("the final report", () => {
     const r = buildFinalReport(base({ kind: "clearance" }));
     expect(text(r)).toContain("two (2) air samples and one (1) field blanks were collected.");
     expect(counted(12)).toBe("twelve (12)");
+    expect(counted(14)).toBe("fourteen (14)");
+    expect(counted(24)).toBe("twenty-four (24)");
+    expect(counted(105)).toBe("one hundred five (105)");
+  });
+
+  it("every {placeholder} is filled in, also before the scope table and in the state sentences", () => {
+    const r = buildFinalReport(base({ wording: { ...wording, scopeLeadIn: "The scope at {address}:", states: { MD: { reoccupancy: "Level for {area}.", regulation: "Rules for {client}." } } } }));
+    const all = text(r);
+    expect(all).toContain("The scope at 1 Test Street, Test City, MD:");
+    expect(all).toContain("Level for the residence.");
+    expect(all).toContain("Rules for Abatement Contractor (test).");
+    expect(all).not.toMatch(/\{\w+\}/);
+  });
+
+  it("an empty description section still shows (to write into); drafted from other signed logs: redraft before signing", () => {
+    const r = buildFinalReport(base());
+    expect(r.blocks.filter((b) => b.kind === "section").map((b) => b.kind === "section" && b.id)).toEqual(["work_practices", "observations", "final_visual"]);
+    expect(buildFinalReport(base({ draftedFrom: ["so1"] })).problems).toEqual([]);
+    expect(buildFinalReport(base({ draftedFrom: ["so-old"] })).problems[0]).toMatch(/^The signed daily logs changed since the description was drafted/);
   });
 
   it("records: every log line has an id by day, row and line", () => {

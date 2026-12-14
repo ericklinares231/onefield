@@ -65,7 +65,8 @@ export function readWording(typed: Record<string, string>): { ok: true; wording:
     const t = v(f.key);
     if (!t && !f.optional) problems.push(`${f.label}: fill this in.`);
     if (t.length > MAX) problems.push(`${f.label}: at most ${MAX} characters.`);
-    for (const m of t.matchAll(/\{(\w*)\}/g)) {
+    if (["firmName", "shortName", "contactLine"].includes(f.key) && /\{\w*\}/.test(t)) problems.push(`${f.label}: type it as printed; {placeholders} go in the paragraphs.`);
+    else for (const m of t.matchAll(/\{(\w*)\}/g)) {
       if (!(PLACEHOLDERS as readonly string[]).includes(m[1])) problems.push(`${f.label}: {${m[1]}} isn't one the app fills in (use ${PLACEHOLDERS.map((p) => `{${p}}`).join(" ")}).`);
     }
   }

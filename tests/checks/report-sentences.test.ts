@@ -16,6 +16,9 @@ describe("numbers in a sentence", () => {
     expect(numbersIn("at 15:05 and 1,200 L")).toEqual(["1505", "1200"]);
     expect(numbersIn("Manometer -0.012 in. w.c.")).toEqual(["-0.012"]);
     expect(numbersIn("sample 102926-02")).toEqual(["102926", "02"]);
+    expect(numbersIn("one negative air machine")).toEqual(["1"]);
+    // Code review (2026-12-13): ordinary words are not numbers.
+    expect(numbersIn("No one entered; one of the workers left after a one-hour break, a hundred feet away.")).toEqual([]);
   });
 });
 

@@ -23,6 +23,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [open, setOpen] = useState<number | null>(null);
+  const [openProposal, setOpenProposal] = useState<number | null>(null);
 
   async function run(fn: () => Promise<{ ok: boolean; message?: string }>, after: () => void) {
     setBusy(true);
@@ -88,7 +89,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
             <div className={styles.stack}>
               <p className={styles.label}>Claude&apos;s version (not saved yet):</p>
               {proposal.note && <Flag kind="info">{proposal.note}</Flag>}
-              <SentenceList sentences={proposal.sentences} records={records} open={open} setOpen={setOpen} />
+              <SentenceList sentences={proposal.sentences} records={records} open={openProposal} setOpen={setOpenProposal} />
               <button
                 type="button"
                 className={styles.primary}

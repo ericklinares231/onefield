@@ -46,7 +46,7 @@ export async function loadReportContext(firmId: string, jobId: string): Promise<
   const kind = KIND[job.jobType];
   if (!kind) notFound(); // mold reports come later
   const [sources, wording, stored, materials] = await Promise.all([
-    loadReportSources(firmId, jobId),
+    loadReportSources(firmId, jobId, job.state),
     getFirmWording(firmId),
     getFinalReport(firmId, jobId),
     listMaterials(firmId, jobId),
@@ -67,6 +67,7 @@ export async function loadReportContext(firmId: string, jobId: string): Promise<
     visits: sources.visits,
     clearanceMinimum: sources.clearanceMinimum,
     sections: stored?.sections ?? null,
+    draftedFrom: stored?.sections ? stored.basedOn : null,
   };
   return { userId, firm, job, input, report: buildFinalReport(input), stored, sourceProblems, records: recordTexts(input), visitNotes: sources.visitNotes };
 }

@@ -40,7 +40,7 @@ export async function finalReportPdf(report: SignedFinalReport, signer: FinalSig
     else if (b.kind === "lines") body.push({ stack: b.lines.map((l) => t(l)), margin: [0, 0, 0, 10] });
     else if (b.kind === "heading") body.push({ text: t(b.text), bold: true, margin: [0, 6, 0, 6] });
     else if (b.kind === "para") body.push({ text: t(b.text), margin: [0, 0, 0, 10] });
-    else if (b.kind === "section") body.push({ text: t(b.heading), bold: true, margin: [0, 6, 0, 6] }, { text: t(b.sentences.map((s) => s.text).join(" ")), margin: [0, 0, 0, 10] });
+    else if (b.kind === "section" && b.sentences.length) body.push({ text: t(b.heading), bold: true, margin: [0, 6, 0, 6] }, { text: t(b.sentences.map((s) => s.text).join(" ")), margin: [0, 0, 0, 10] });
     else if (b.kind === "table")
       body.push({
         margin: [0, 0, 0, 12],

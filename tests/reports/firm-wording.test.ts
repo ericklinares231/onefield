@@ -42,6 +42,11 @@ describe("the firm's report wording", () => {
     ]);
   });
 
+  it("the firm name, short name and contact line take no {placeholders} (they print as typed)", () => {
+    const r = readWording({ ...boxes, contactLine: "{address}" });
+    expect(r.ok === false && r.problems).toEqual(["Contact line (email · phone): type it as printed; {placeholders} go in the paragraphs."]);
+  });
+
   it("a stored value of the wrong shape counts as not filled in", () => {
     expect(storedWording(null)).toBeNull();
     expect(storedWording({ firmName: "x" })).toBeNull();

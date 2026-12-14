@@ -15,6 +15,7 @@ import { loadDailyLog } from "./daily-log";
 import { listMinimumVersions } from "./minimums";
 import { listClearanceAreas } from "./samples";
 import { contentHash, listSignoffs } from "./signoffs";
+import { getVisitDetails } from "./visit-details";
 import { listJobVisits } from "./visits";
 
 export async function getFirmWording(firmId: string): Promise<{ wording: FirmWording | null; raw: unknown; updatedAt: string | null }> {
@@ -54,6 +55,21 @@ export async function getFinalReport(firmId: string, jobId: string): Promise<Sto
   };
 }
 
+/** The states OneField works in, and their time zone. */
+const STATE_ZONE: Record<string, string> = { MD: "America/New_York", VA: "America/New_York", DC: "America/New_York" };
+
+/**
+ * A visit's day as people say it: its report date from the visit details, or else the
+ * check-in day in the job's state's time zone ("Dec 12, 2026"); never the server's clock.
+ */
+async function visitDay(firmId: string, visitId: string, checkedInAt: string, state: string): Promise<string> {
+  const details = (await getVisitDetails(firmId, visitId)).at(-1);
+  const short = { month: "short", day: "numeric", year: "numeric" } as const;
+  if (details) return new Date(`${details.reportDate}T12:00:00Z`).toLocaleDateString("en-US", { ...short, timeZone: "UTC" });
+  const zone = STATE_ZONE[state];
+  return zone ? new Date(checkedInAt).toLocaleDateString("en-US", { ...short, timeZone: zone }) : `${new Date(checkedInAt).toLocaleDateString("en-US", { ...short, timeZone: "UTC" })} (UTC)`;
+}
+
 export type SaveKind = "draft" | "edit" | "change" | "letter";
 export type SaveResult = { ok: true; version: number } | { ok: false; stale: boolean; message: string };
 
@@ -77,7 +93,8 @@ export async function saveFinalReport(
     p_based_on: basedOn,
   });
   if (error) {
-    if (error.code === "40001") return { ok: false, stale: true, message: "Someone else saved this report in the meantime. Reload to see their changes; your text is still in the box." };
+    // 23505: two first saves of a new report at once; the other one won.
+    if (error.code === "40001" || error.code === "23505") return { ok: false, stale: true, message: "Someone else saved this report in the meantime. Reload to see their changes; your text is still in the box." };
     if (error.code === "42501") return { ok: false, stale: false, message: "Only the office and the techs on this job edit its report." };
     return { ok: false, stale: false, message: `Not saved: ${error.message}` };
   }
@@ -151,7 +168,7 @@ export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearan
  * logs as signed. The clearance minimum is the firm's newest, for the largest containment
  * recorded on the visits in the report.
  */
-export async function loadReportSources(firmId: string, jobId: string): Promise<ReportSources> {
+export async function loadReportSources(firmId: string, jobId: string, state: string): Promise<ReportSources> {
   const problems: string[] = [];
   const visits: SignedVisit[] = [];
   const visitNotes: SourceVisit[] = [];
@@ -159,7 +176,7 @@ export async function loadReportSources(firmId: string, jobId: string): Promise<
   const exclusions = await listVisitExclusions(firmId, jobId);
   let largest = 0;
   for (const v of await listJobVisits(firmId, jobId)) {
-    const when = new Date(v.checkedInAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    const when = await visitDay(firmId, v.id, v.checkedInAt, state);
     const exclusion = exclusions.get(v.id) ?? null;
     if (exclusion?.excluded) {
       excludedVisitIds.push(v.id);
@@ -197,7 +214,9 @@ export async function loadReportSources(firmId: string, jobId: string): Promise<
   const minimums = versions.at(-1);
   let min: number | null = null;
   if (!minimums) problems.push("The firm has no sampling minimums yet (Sampling minimums page).");
-  else if (largest > 0) min = clearanceMinimum(largest, minimums);
+  // The firm's minimum for the largest containment recorded; with no size recorded, its strictest
+  // (the pilot firm uses one number for every size: IH, 2026-12-12). Never a lower guess.
+  else min = largest > 0 ? clearanceMinimum(largest, minimums) : Math.max(minimums.clearanceUnder1500, minimums.clearanceUnder5000, minimums.clearance5000Up);
   return { visits, problems, clearanceMinimum: min, visitNotes, excludedVisitIds };
 }
 

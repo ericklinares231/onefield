@@ -55,8 +55,10 @@ export type FinalReportInput = {
   facts: LetterFacts | null;
   scope: { location: string; material: string }[];
   visits: SignedVisit[];
-  /** The firm's minimum for the job's containment; null when no containment size was recorded. */
+  /** The firm's final clearance minimum for this job (null when the firm has none set: a problem). */
   clearanceMinimum: number | null;
+  /** The sign-offs the description was drafted from (null: not drafted). */
+  draftedFrom?: string[] | null;
   sections: Sections | null;
 };
 
@@ -108,9 +110,19 @@ export function recordTexts(input: Pick<FinalReportInput, "clientName" | "addres
   return m;
 }
 
-const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+/** 0 to 999 in words ("twenty-four", "one hundred five"). */
+export function inWords(n: number): string {
+  if (!Number.isInteger(n) || n < 0 || n > 999) throw new Error(`Can't write ${n} in words`);
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? `-${ONES[n % 10]}` : "");
+  return `${ONES[Math.floor(n / 100)]} hundred${n % 100 ? ` ${inWords(n % 100)}` : ""}`;
+}
 /** "three (3)", as the firm writes counts. */
-export const counted = (n: number) => `${NUMBER_WORDS[n] ?? String(n)} (${n})`;
+export const counted = (n: number) => `${inWords(n)} (${n})`;
+
+const sameSet = (a: string[], b: string[]) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 /** "October 29, 2026", or "October 27 to October 29, 2026" over several days. */
 function datesText(ymds: string[]): string {
@@ -143,7 +155,7 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
     const over = fc.filter((s) => !s.result.startsWith("<"));
     const min = input.clearanceMinimum;
     passes = over.length === 0 && min !== null && fc.length >= min;
-    if (min === null) problems.push("No containment size was recorded on this job, so the final clearance minimum can't be checked. Record it on the visit.");
+    if (min === null) problems.push("The firm has no final clearance minimum set (Sampling minimums page).");
     else if (fc.length < min) problems.push(`Final clearance: ${fc.length} sample${fc.length === 1 ? "" : "s"}, the firm's minimum is ${min}.`);
     for (const s of over) problems.push(`Final clearance sample ${s.id} is ${s.result} f/cc, not below 0.01: the area doesn't pass, so no clearance letter.`);
   } else if (input.kind === "clearance") problems.push("No final clearance sample (FC) on the signed data sheets.");
@@ -192,23 +204,24 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
       { kind: "para", text: `Re: ${fill(k.re, "Re line")}` },
       { kind: "para", text: f.greeting.trim() },
       { kind: "para", text: fill(k.intro, "first paragraph") },
-      { kind: "para", text: w.scopeLeadIn },
+      { kind: "para", text: fill(w.scopeLeadIn, "before the scope table") },
       { kind: "table", columns: ["Location", "Material"], rows: input.scope.map((s) => [s.location, s.material]) },
     );
     if (input.kind === "monitoring") blocks.push({ kind: "para", text: fill(w.monitoring.responsibilities, "responsibilities") });
     for (const s of AI_SECTIONS) {
       const sentences = (input.sections?.[s.id] ?? []).map((x) => ({ ...x, problems: checkSentence(x, records) }));
-      if (sentences.length) blocks.push({ kind: "section", id: s.id, heading: s.heading, sentences });
+      // Shown even when empty, so a person can write into it; an empty section doesn't print.
+      if (input.sections) blocks.push({ kind: "section", id: s.id, heading: s.heading, sentences });
     }
     if (input.kind === "clearance") blocks.push({ kind: "para", text: fill(w.clearance.visual, "final visual") });
     blocks.push(
       { kind: "heading", text: input.kind === "monitoring" ? "Air Sampling and Analysis for Asbestos Fiber Concentrations" : "Final Clearance Air Sampling" },
       { kind: "para", text: fill(input.kind === "monitoring" ? w.monitoring.airSampling : w.clearance.sampling, "air sampling") },
     );
-    if (stateWords) blocks.push({ kind: "para", text: stateWords.reoccupancy });
+    if (stateWords) blocks.push({ kind: "para", text: fill(stateWords.reoccupancy, `${input.state} re-occupancy`) });
     if (fc.length) {
       if (input.kind === "monitoring") blocks.push({ kind: "heading", text: "Final Clearance Air Sampling" });
-      if (stateWords) blocks.push({ kind: "para", text: stateWords.regulation });
+      if (stateWords) blocks.push({ kind: "para", text: fill(stateWords.regulation, `${input.state} regulation`) });
       if (passes) blocks.push({ kind: "para", text: fill(w.resultPass, "passing result") });
     }
     blocks.push(
@@ -220,6 +233,8 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
     );
   }
   if (!input.sections) problems.push("The description isn't drafted yet.");
+  else if (input.draftedFrom && !sameSet(input.draftedFrom, visits.map((v) => v.signoffId)))
+    problems.push("The signed daily logs changed since the description was drafted (a visit was signed again, left out or put back). Redraft the description, so its sentences point at the right records.");
   const bad = blocks.flatMap((b) => (b.kind === "section" ? b.sentences.filter((s) => s.problems.length) : []));
   if (bad.length) problems.push(`${bad.length} sentence${bad.length === 1 ? "" : "s"} in the description ${bad.length === 1 ? "needs" : "need"} fixing (shown in red).`);
 

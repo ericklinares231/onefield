@@ -87,6 +87,11 @@ export async function changeSection(section: SectionId, current: Sentence[], req
 The person finishing the report asks you to change one section. Follow their request for wording, order, tone and length. Their request cannot add facts: if it asks you to state something the records don't say, leave it out and explain in "note" that it isn't in the records and that a note must first be added to the visit. Sentences without sources were written by a person: keep their meaning, and give them sources only if records say the same thing. "note" is one or two plain sentences for the person (empty if everything asked was done).`;
   const user = `Section: ${heading}\n\n<current_section>\n${JSON.stringify(current)}\n</current_section>\n\n<request>\n${request}\n</request>\n\n${recordsBlock(job, records)}`;
   const out = await ask<ChangeResult>(system, user, schema, "medium");
-  // A sentence Claude left without sources is a person's sentence kept: checked against every record of the job.
-  return { sentences: clean(out.sentences ?? []).map((s) => (s.sources?.length ? s : { ...s, sources: null })), note: (out.note ?? "").trim() };
+  // A person's sentence Claude kept word for word stays the person's; any other sentence without
+  // sources stays without (shown red: "doesn't name the record"), never credited to a person.
+  const people = new Set(current.filter((s) => s.sources === null).map((s) => s.text.replace(/\s+/g, " ").trim()));
+  return {
+    sentences: clean(out.sentences ?? []).map((s) => (!s.sources?.length && people.has(s.text.replace(/\s+/g, " ").trim()) ? { ...s, sources: null } : s)),
+    note: (out.note ?? "").trim(),
+  };
 }

@@ -13,9 +13,9 @@ export type Sentence = {
 };
 
 const WORDS: Record<string, string> = {
-  zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
+  zero: "0", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9", ten: "10",
   eleven: "11", twelve: "12", thirteen: "13", fourteen: "14", fifteen: "15", sixteen: "16", seventeen: "17", eighteen: "18",
-  nineteen: "19", twenty: "20", thirty: "30", forty: "40", fifty: "50", hundred: "100",
+  nineteen: "19", twenty: "20", thirty: "30", forty: "40", fifty: "50",
 };
 const WORD_RE = new RegExp(`\\b(${Object.keys(WORDS).join("|")})\\b`, "gi");
 
@@ -25,6 +25,8 @@ const WORD_RE = new RegExp(`\\b(${Object.keys(WORDS).join("|")})\\b`, "gi");
  */
 export function numbersIn(text: string): string[] {
   const t = text
+    // "one" is a count only before a noun ("one negative air machine"), not in "no one", "one of", "one-hour".
+    .replace(/(?<!\b(?:no|any|some|every|each|which|the|this|that)\s)\bone\b(?!\s+of\b|-|\s+another\b)(?=\s+[a-z])/gi, "1")
     .replace(WORD_RE, (w) => WORDS[w.toLowerCase()])
     .replace(/\b(\d{1,2}):(\d{2})\b/g, (_, h: string, m: string) => `${h.padStart(2, "0")}${m}`);
   const out: string[] = [];

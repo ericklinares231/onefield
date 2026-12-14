@@ -95,10 +95,18 @@ export async function askClaude(firmId: string, jobId: string, section: SectionI
 /** Keeps a change Claude proposed (the person saw it first). */
 export async function keepChange(firmId: string, jobId: string, expected: number, section: SectionId, request: string, sentences: Sentence[]): Promise<ActionResult> {
   if (!isSection(section) || !Array.isArray(sentences) || sentences.length > 80) return { ok: false, message: "Something went wrong. Reload the page." };
-  const clean = sentences
-    .map((s) => ({ text: String(s?.text ?? "").trim().slice(0, 1000), sources: Array.isArray(s?.sources) ? s.sources.map(String).slice(0, 30) : null }))
-    .filter((s) => s.text);
   const ctx = await loadReportContext(firmId, jobId);
+  // What the browser sends back is checked again: a sentence counts as a person's (no sources)
+  // only if it is word for word one already there; sources are kept only if they're records of this job.
+  const norm = (t: string) => t.replace(/\s+/g, " ").trim();
+  const people = new Set((ctx.stored?.sections?.[section] ?? []).filter((s) => s.sources === null).map((s) => norm(s.text)));
+  const clean: Sentence[] = sentences
+    .map((s) => {
+      const text = norm(String(s?.text ?? "")).slice(0, 1000);
+      const sources = Array.isArray(s?.sources) ? s.sources.map(String).filter((id) => ctx.records.has(id)).slice(0, 30) : null;
+      return { text, sources: sources === null && !people.has(text) ? [] : sources };
+    })
+    .filter((s) => s.text);
   const sections = { ...(ctx.stored?.sections ?? emptySections()) };
   sections[section] = clean;
   const r = await saveFinalReport(jobId, expected, "change", ctx.stored?.letter ?? null, sections, ctx.stored?.basedOn ?? [], String(request).trim().slice(0, 1000));
