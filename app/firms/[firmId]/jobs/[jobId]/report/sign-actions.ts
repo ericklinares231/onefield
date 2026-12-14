@@ -8,6 +8,7 @@ import { revalidatePath } from "next/cache";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { getFinalReport, listFinalSignoffs, saveMyReportTitles } from "@/lib/db/final-reports";
 import { recordFinalShare } from "@/lib/db/report-shares";
+import { isSendMethod, type SendMethod } from "@/lib/send-method";
 import { writeFinalSignoff } from "@/lib/db/signoff-secret";
 import { hashOf, myFullName, mySignature } from "@/lib/db/signoffs";
 import { myReportTitles } from "@/lib/db/final-reports";
@@ -78,10 +79,10 @@ export async function signFinalReport(firmId: string, jobId: string, shownHash: 
 }
 
 /** Notes that a signed final report was sent (the phone's share sheet, or the email app); never to whom. */
-export async function recordFinalReportSent(firmId: string, jobId: string, signoffId: string, method: "share_sheet" | "email_app"): Promise<Result> {
+export async function recordFinalReportSent(firmId: string, jobId: string, signoffId: string, method: SendMethod): Promise<Result> {
   const { userId } = await requireReportJob(firmId, jobId);
   await requireFirmRole(userId, firmId, ["admin", "reviewer"]);
-  if (method !== "share_sheet" && method !== "email_app") return { ok: false, message: "Something went wrong. Reload the page." };
+  if (!isSendMethod(method)) return { ok: false, message: "Something went wrong. Reload the page." };
   const report = await getFinalReport(firmId, jobId);
   if (!report || !(await listFinalSignoffs(firmId, report.id)).some((s) => s.id === signoffId)) return { ok: false, message: "That signed copy wasn't found. Reload the page." };
   const r = await recordFinalShare(firmId, signoffId, userId, method);

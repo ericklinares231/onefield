@@ -41,8 +41,10 @@ export async function loadFinalSigning(ctx: ReportContext) {
     }
   }
   // What was sent (office only) is a side list: if it can't load, signing still works.
-  let sent: Awaited<ReturnType<typeof listFinalShares>> | null = null;
+  // null: couldn't load (said on screen); undefined: not for techs.
+  let sent: Awaited<ReturnType<typeof listFinalShares>> | null | undefined = undefined;
   if (isOffice) {
+    sent = null;
     try {
       sent = await listFinalShares(ctx.firm.firmId, signoffs.map((s) => s.id));
     } catch (e) {

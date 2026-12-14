@@ -1,4 +1,3 @@
-import { recordSignedCopySent } from "./actions";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { BriefingSummary } from "@/components/briefing-summary";
@@ -28,6 +27,7 @@ import { PhotosSection } from "@/components/photos-section";
 import { listVisitPhotos } from "@/lib/db/photos";
 import { loadDailyLog } from "@/lib/db/daily-log";
 import { signedText } from "@/lib/reports/signoff";
+import { recordSignedCopySent } from "./actions";
 import { SignPanel } from "./sign-panel";
 import { loadSigning } from "./signing";
 import { DayHeader } from "./day-header";

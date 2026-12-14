@@ -5,23 +5,27 @@ import "server-only";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type ShareMethod = "share_sheet" | "email_app";
+import type { SendMethod } from "@/lib/send-method";
+
+export type ShareMethod = SendMethod;
 export type ReportShare = { id: string; signoffId: string; sharedAt: string; method: ShareMethod; by: string };
 
 export async function recordShare(firmId: string, signoffId: string, userId: string, method: ShareMethod): Promise<{ ok: true } | { ok: false; message: string }> {
-  const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("report_shares").insert({ firm_id: firmId, signoff_id: signoffId, shared_by: userId, method });
-  if (error) return { ok: false, message: error.code === "42501" ? "Only the firm's reviewers and admins send signed reports." : `Not recorded: ${error.message}` };
-  return { ok: true };
+  return recordInto("report_shares", firmId, signoffId, userId, method);
 }
 
 /** Notes that a signed final report was sent (never to whom). */
 export async function recordFinalShare(firmId: string, signoffId: string, userId: string, method: ShareMethod): Promise<{ ok: true } | { ok: false; message: string }> {
+  return recordInto("final_report_shares", firmId, signoffId, userId, method);
+}
+
+async function recordInto(table: "report_shares" | "final_report_shares", firmId: string, signoffId: string, userId: string, method: ShareMethod): Promise<{ ok: true } | { ok: false; message: string }> {
   const supabase = await createSupabaseServerClient();
-  const { error } = await supabase.from("final_report_shares").insert({ firm_id: firmId, signoff_id: signoffId, shared_by: userId, method });
+  const { error } = await supabase.from(table).insert({ firm_id: firmId, signoff_id: signoffId, shared_by: userId, method });
   if (error) return { ok: false, message: error.code === "42501" ? "Only the firm's reviewers and admins send signed reports." : `Not recorded: ${error.message}` };
   return { ok: true };
 }
+
 
 /** The sends of these signed final reports, newest first. */
 export async function listFinalShares(firmId: string, signoffIds: string[]): Promise<ReportShare[]> {

@@ -102,7 +102,7 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
               }
             : null
         }
-        sent={signing.sent?.map((x) => ({ id: x.id, at: x.sharedAt, by: x.by, how: x.method })) ?? null}
+        sent={signing.sent === undefined ? undefined : (signing.sent?.map((x) => ({ id: x.id, at: x.sharedAt, by: x.by, how: x.method })) ?? null)}
       />
 
       {history.length > 0 && (

@@ -13,6 +13,7 @@ import styles from "@/components/ui.module.css";
 import type { SignStatus } from "@/lib/reports/signoff";
 import { signVisitLog } from "./actions";
 import { type RecordSend, SendSignedCopy } from "@/components/send-signed-copy";
+import { SentList, type SentItem } from "@/components/sent-list";
 
 export function SignPanel(props: {
   firmId: string;
@@ -29,7 +30,7 @@ export function SignPanel(props: {
   /** The signed copy that matches the visit now, to send; null when not signed as it is. */
   send: { record: RecordSend; pdfHref: string; subject: string } | null;
   /** When signed copies were sent, newest first (never to whom); null when the list couldn't load. */
-  sent: { id: string; at: string; by: string; how: "share_sheet" | "email_app" }[] | null;
+  sent: SentItem[] | null;
 }) {
   const router = useRouter();
   const [asking, setAsking] = useState(false);
@@ -103,17 +104,7 @@ export function SignPanel(props: {
       )}
       <FixProblem problem={problem} />
       {props.send && <SendSignedCopy {...props.send} />}
-      {props.sent === null && <span className={styles.muted}>The list of sent copies couldn&apos;t load. Reload to try again.</span>}
-      {props.sent && props.sent.length > 0 && (
-        <div className={styles.stack}>
-          <span className={styles.muted}>Sent:</span>
-          {props.sent.map((x) => (
-            <span key={x.id}>
-              {x.by}, <LocalTime iso={x.at} withDate /> ({x.how === "share_sheet" ? "share sheet" : "PDF downloaded, email opened"})
-            </span>
-          ))}
-        </div>
-      )}
+      <SentList sent={props.sent} />
       {props.signedCopies.length > 0 && (
         <div className={styles.stack}>
           <span className={styles.muted}>Signed copies (each as it was signed):</span>
