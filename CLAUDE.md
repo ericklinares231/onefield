@@ -296,8 +296,8 @@ merges, not after. No skipping; if a check can't run, say so in the merge messag
   problems you notice are mentioned to the owner, not fixed on the side.
 - Simplicity first: the smallest change that does the job; no new layers, options or
   helpers "for later".
-- Think first: the review routine's steps 1-2 (the plan defines "done", the owner says
-  yes) come before code.
+- Think first: the review routine's step 1 (the plan defines "done", the owner says
+  yes) comes before code.
 - Proof before done: never say something works or is finished without showing the test
   output, screenshot or check that proves it. A Stop hook
   (`.claude/hooks/require-green.sh`) won't let a reply end while the type check or tests

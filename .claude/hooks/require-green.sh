@@ -4,7 +4,13 @@
 # the owner TESTS FAILING, and the next stop is let through. Remembers the last green
 # state in .claude/state/ (git-ignored), so an unchanged tree isn't tested twice.
 set -u
+# Without jq the input can't be read: let the reply end rather than block for ever.
+if ! command -v jq >/dev/null 2>&1; then
+  echo "require-green: jq is missing, so the test gate is off on this machine." >&2
+  exit 0
+fi
 input=$(cat)
+printf '%s' "$input" | jq -e . >/dev/null 2>&1 || exit 0
 session=$(printf '%s' "$input" | jq -r '.session_id // "none"' | tr -cd 'A-Za-z0-9_-')
 continuing=$(printf '%s' "$input" | jq -r '.stop_hook_active // false')
 
@@ -21,7 +27,9 @@ count=$(tr -cd '0-9' < "$count_file" 2>/dev/null); count=${count:-0}
 
 code='\.(ts|tsx|js|jsx|mjs|cjs|sql|css|json)$'
 head=$(git rev-parse HEAD 2>/dev/null || echo none)
-key="$head $(git status --porcelain | shasum | cut -c1-40) $(git diff HEAD | shasum | cut -c1-40)"
+# The state of the tree: HEAD, every change (new files listed one by one, with their contents).
+untracked=$(git ls-files -o --exclude-standard -z | xargs -0 shasum 2>/dev/null | shasum | cut -c1-40)
+key="$head $(git status --porcelain -uall | shasum | cut -c1-40) $(git diff HEAD | shasum | cut -c1-40) $untracked"
 [ -f "$green_file" ] && [ "$(cat "$green_file")" = "$key" ] && exit 0
 
 # Code files changed since the last green state (commits and the working tree).
@@ -31,14 +39,18 @@ if [ -n "$last_head" ] && git cat-file -e "$last_head" 2>/dev/null; then
 else
   committed=$(git diff --name-only "$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)" HEAD)
 fi
-changed=$( { printf '%s\n' "$committed"; git status --porcelain | cut -c4-; } | grep -E "$code" | grep -v '^\.claude/state/')
+changed=$( { printf '%s\n' "$committed"; git status --porcelain -uall | cut -c4-; } | grep -E "$code" | grep -v '^\.claude/state/')
 if [ -z "$changed" ]; then
   echo "$key" > "$green_file"
   exit 0
 fi
 
-out=$( { npm run -s typecheck && npm test --silent; } 2>&1 )
-if [ $? -eq 0 ]; then
+# Stopped after 9 minutes (the hook itself is given 10): a hung test is a failure, said plainly.
+out=$(perl -e 'alarm 540; exec @ARGV' sh -c 'npm run -s typecheck && npm test --silent' 2>&1)
+status=$?
+[ $status -eq 142 ] && out="The type check and tests didn't finish within 9 minutes (a test may be hanging).
+$out"
+if [ $status -eq 0 ]; then
   echo "$key" > "$green_file"
   echo 0 > "$count_file"
   exit 0
@@ -53,6 +65,8 @@ fi
   echo "Tests or the type check fail after your code changes (try $count of 3). Fix them before finishing."
   [ "$count" -eq 3 ] && echo "This is the last try: if you can't fix it, tell the owner plainly: TESTS FAILING, with what fails."
   echo "---"
-  printf '%s\n' "$out" | grep -E "error|FAIL|×|Error|expected|Received|✗" | head -40
+  detail=$(printf '%s\n' "$out" | grep -E "error|FAIL|×|Error|expected|Received|✗|didn't finish" | head -40)
+  # Nothing matched (an npm or config problem): the last lines say what happened.
+  [ -n "$detail" ] && printf '%s\n' "$detail" || printf '%s\n' "$out" | tail -40
 } >&2
 exit 2
