@@ -14,7 +14,7 @@ step when it merges; add new steps where the owner puts them. No real names.
 - [x] PDF download and "Send signed PDF" (share sheet; never records the recipient).
 
 ## Next
-1. [ ] **Final report (drafted by AI, signed by the reviewer).** The job's final
+1. [x] **Final report (drafted by AI, signed by the reviewer).** (Built 2026-12-13; Send for the final report still to add.) The job's final
    report in the firm's layout (letter, scope table, work practices, air sampling
    and results, conclusion; then every signed daily log and data sheet in date
    order). Every number and table from stored data; AI writes only the prose, only
