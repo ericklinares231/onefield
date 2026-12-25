@@ -20,7 +20,9 @@ export async function signedInPage(browser, email) {
   const context = await browser.newContext({ ...iphone, defaultBrowserType: undefined });
   const page = await context.newPage();
   await page.goto(`${BASE}/auth/confirm?token_hash=${data.properties.hashed_token}&type=email`);
-  await page.waitForURL(`${BASE}/`);
+  // Test people have no password, so a link sign-in offers to create one: "Not now".
+  await page.waitForURL((u) => u.pathname === "/" || u.pathname === "/set-password");
+  if (new URL(page.url()).pathname === "/set-password") await page.goto(`${BASE}/`);
   return page;
 }
 

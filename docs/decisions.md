@@ -58,6 +58,14 @@ deleting it when a decision changes.
   app shows "too many emails, try again in a few minutes"). Owner's choice. No extra
   limit on the owner console.
 
+- **2026-12-25: Passwords, as well as sign-in links.** After a link sign-in, someone
+  with no password is offered "Create a password" ("Not now" allowed, asked again next
+  link sign-in; everyone, techs too). The login page takes email + password; a link is
+  the way back in when a password is forgotten. Supabase Auth stores and checks
+  passwords (minimum 10 characters, leaked password protection on). Replaces the
+  2026-11-26 rule "sign-in links only". Why: office people on a computer shouldn't wait
+  for an email every time.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed
