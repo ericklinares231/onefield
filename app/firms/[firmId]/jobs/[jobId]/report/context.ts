@@ -67,6 +67,7 @@ export async function loadReportContext(firmId: string, jobId: string): Promise<
     visits: sources.visits,
     clearanceMinimum: sources.clearanceMinimum,
     clearanceShortfalls: sources.clearanceShortfalls,
+    notices: { neshap: job.neshapNoticeDate, doli: job.doliNoticeDate, permits: job.permitNumbers, notNeeded: job.noticesNotNeeded },
     sections: stored?.sections ?? null,
     draftedFrom: stored?.sections ? stored.basedOn : null,
   };

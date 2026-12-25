@@ -57,6 +57,8 @@ export type FinalReportInput = {
   visits: SignedVisit[];
   /** The firm's final clearance minimum for this job (null when the firm has none set: a problem). */
   clearanceMinimum: number | null;
+  /** The job's notifications and permits, as recorded on the job (CLAUDE.md: they print on the report). */
+  notices?: { neshap: string | null; doli: string | null; permits: string | null; notNeeded: string | null };
   /** Final clearance shortfalls per work area (the visit page's check); any one stops the clearance letter. */
   clearanceShortfalls?: string[];
   /** The sign-offs the description was drafted from (null: not drafted). */
@@ -211,6 +213,21 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
       { kind: "para", text: fill(w.scopeLeadIn, "before the scope table") },
       { kind: "table", columns: ["Location", "Material"], rows: input.scope.map((s) => [s.location, s.material]) },
     );
+    const n = input.notices;
+    if (n) {
+      const day = (ymd: string) => logDate(ymd).replace(/^\w+ /, "");
+      if (n.notNeeded) blocks.push({ kind: "para", text: `Notifications and permits: not required (${n.notNeeded}).` });
+      else {
+        const lines = [
+          n.neshap ? `NESHAP notification: ${day(n.neshap)}` : null,
+          n.doli ? `DOLI notification: ${day(n.doli)}` : null,
+          n.permits?.trim() ? `Permit numbers: ${n.permits.trim()}` : null,
+        ].filter((l): l is string => l !== null);
+        if (!n.neshap) problems.push("The job has no NESHAP notification date (job page), and the report prints it.");
+        if (!n.permits?.trim()) problems.push("The job has no permit number (job page), and the report prints it.");
+        if (lines.length) blocks.push({ kind: "lines", lines });
+      }
+    }
     if (input.kind === "monitoring") blocks.push({ kind: "para", text: fill(w.monitoring.responsibilities, "responsibilities") });
     for (const s of AI_SECTIONS) {
       const sentences = (input.sections?.[s.id] ?? []).map((x) => ({ ...x, problems: checkSentence(x, records) }));

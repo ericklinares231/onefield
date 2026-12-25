@@ -90,6 +90,17 @@ describe("the final report", () => {
     expect(said.problems).toEqual([]);
   });
 
+  it("notifications and permits print after the scope table; missing ones block signing; 'not required' prints the reason", () => {
+    const r = buildFinalReport(base({ notices: { neshap: "2026-10-20", doli: null, permits: "P-1 (test)", notNeeded: null } }));
+    expect(text(r)).toContain("NESHAP notification: October 20, 2026 Permit numbers: P-1 (test)");
+    expect(r.problems).toEqual([]);
+    expect(buildFinalReport(base({ notices: { neshap: null, doli: null, permits: null, notNeeded: null } })).problems).toEqual([
+      "The job has no NESHAP notification date (job page), and the report prints it.",
+      "The job has no permit number (job page), and the report prints it.",
+    ]);
+    expect(text(buildFinalReport(base({ notices: { neshap: null, doli: null, permits: null, notNeeded: "Residential" } })))).toContain("Notifications and permits: not required (Residential).");
+  });
+
   it("a work area short of its clearance samples (checked per area, as on the visit page) stops the letter", () => {
     const r = buildFinalReport(base({ clearanceShortfalls: ["Final clearance, Unit 2: 1 of 2 final clearance samples."] }));
     expect(r.passes).toBe(false);

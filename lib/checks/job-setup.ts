@@ -43,6 +43,8 @@ export type JobSetupInput = {
   doliNoticeDate: string | null;
   /** Why the job needs no notifications or permits (e.g. "Residential"); null = needed. */
   noticesNotNeeded: string | null;
+  /** The permit numbers as typed; null when none were entered. */
+  permitNumbers: string | null;
   assignedTechs: number;
   materials: { category: MaterialCategory | null; confirmed: boolean }[];
 };
@@ -54,6 +56,7 @@ export type SetupFlag = {
     | "neshap-missing"
     | "doli-missing"
     | "notices-not-needed"
+    | "permit-missing"
     | "unconfirmed-materials"
     | "no-materials";
   level: "warning" | "info";
@@ -92,6 +95,11 @@ export function checkJobSetup(job: JobSetupInput): SetupFlag[] {
         level: "warning",
         message: "NESHAP notification date is missing.",
       });
+    }
+
+    // Permit numbers print on the report; a missing one is flagged (CLAUDE.md core rules).
+    if (!job.noticesNotNeeded && !job.permitNumbers?.trim()) {
+      flags.push({ code: "permit-missing", level: "warning", message: "Permit number is missing." });
     }
 
     // Virginia requires a DOLI notice before friable asbestos is removed.

@@ -7,6 +7,7 @@ const base: JobSetupInput = {
   neshapNoticeDate: "2026-10-20",
   doliNoticeDate: null,
   noticesNotNeeded: null,
+  permitNumbers: "P-12345 (test)",
   assignedTechs: 1,
   materials: [{ category: "category_1", confirmed: true }],
 };
@@ -101,5 +102,13 @@ describe("which job types are asbestos", () => {
     expect(isAsbestosJob("asbestos_clearance_va")).toBe(true);
     expect(isAsbestosJob("asbestos_clearance_md")).toBe(true);
     expect(isAsbestosJob("mold_assessment")).toBe(false);
+  });
+});
+
+describe("permit numbers (CLAUDE.md core rules: they print on the report; a missing one is flagged)", () => {
+  it("a missing permit number is flagged; not when the office marked permits not needed", () => {
+    expect(checkJobSetup({ ...base, permitNumbers: " " }).map((f) => f.code)).toContain("permit-missing");
+    expect(checkJobSetup({ ...base, permitNumbers: null, noticesNotNeeded: "Residential" }).map((f) => f.code)).not.toContain("permit-missing");
+    expect(checkJobSetup(base).map((f) => f.code)).not.toContain("permit-missing");
   });
 });
