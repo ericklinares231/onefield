@@ -75,8 +75,9 @@ const norm = (v: unknown): string | number | boolean | null => {
   if (typeof v === "string") {
     const t = v.trim();
     if (t === "") return null;
-    const n = Number(t);
-    return /^-?\d*\.?\d+$/.test(t) && Number.isFinite(n) ? n : t;
+    // Numbers as typed may carry a "+" or end in "." ("+0.025", "0."): compared as numbers.
+    const n = Number(t.replace(/^\+/, "").replace(/\.$/, ""));
+    return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(t) && Number.isFinite(n) ? n : t.replace(/\s+/g, " ");
   }
   if (typeof v === "number" || typeof v === "boolean") return v;
   return String(v);

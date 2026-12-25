@@ -52,7 +52,7 @@ export async function saveInspection(
   if (existing)
     return retryOutcome(
       existing,
-      { manometer_reading: "typed" in r.manometer ? r.manometer.typed : null, work_authorized: r.workAuthorized, crew_licensed: r.crew.licensed, worker_count: r.crew.workers },
+      { manometer_reading: r.manometer && "typed" in r.manometer ? r.manometer.typed : null, work_authorized: r.workAuthorized, crew_licensed: r.crew?.licensed, worker_count: r.crew?.workers },
       "pre-work inspection",
     );
 

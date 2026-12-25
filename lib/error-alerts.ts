@@ -26,7 +26,8 @@ export function scrub(event: ErrorEvent): ErrorEvent {
 export const SENTRY_OPTIONS = {
   dsn: SENTRY_DSN,
   enabled: Boolean(SENTRY_DSN),
-  environment: process.env.VERCEL_ENV ?? process.env.NODE_ENV,
+  // NEXT_PUBLIC_VERCEL_ENV reaches the browser too, so preview errors aren't tagged "production".
+  environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.VERCEL_ENV ?? process.env.NODE_ENV,
   sendDefaultPii: false,
   tracesSampleRate: 0,
   beforeSend: scrub,

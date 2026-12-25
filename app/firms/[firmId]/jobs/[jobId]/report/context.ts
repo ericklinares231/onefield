@@ -10,6 +10,7 @@ import { getJob, type Job } from "@/lib/db/jobs";
 import { listMaterials } from "@/lib/db/materials";
 import { type MyFirm, requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
+import { RESIDENTIAL } from "@/lib/checks/notices";
 import { buildFinalReport, type FinalReport, type FinalReportInput, recordTexts, type ReportKind } from "@/lib/reports/final-report";
 
 const KIND: Partial<Record<JobType, ReportKind>> = {
@@ -67,7 +68,14 @@ export async function loadReportContext(firmId: string, jobId: string): Promise<
     visits: sources.visits,
     clearanceMinimum: sources.clearanceMinimum,
     clearanceShortfalls: sources.clearanceShortfalls,
-    notices: { neshap: job.neshapNoticeDate, doli: job.doliNoticeDate, permits: job.permitNumbers, notNeeded: job.noticesNotNeeded },
+    notices: {
+      neshap: job.neshapNoticeDate,
+      doli: job.doliNoticeDate,
+      permits: job.permitNumbers,
+      notNeeded: job.noticesNotNeeded,
+      // Virginia DOLI for friable material: required unless the job is residential (the job-setup rule).
+      doliRequired: job.state === "VA" && materials.some((m) => m.category === "friable") && job.noticesNotNeeded !== RESIDENTIAL,
+    },
     sections: stored?.sections ?? null,
     draftedFrom: stored?.sections ? stored.basedOn : null,
   };

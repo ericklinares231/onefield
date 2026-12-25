@@ -35,7 +35,8 @@ export async function saveField(firmId: string, request: FieldSaveRequest): Prom
   const deviceOnline = typeof navigator === "undefined" ? null : navigator.onLine;
   // Only this firm's failures go with this firm's save; others wait for their own firm.
   const mine = (f: FailedAttempt) => (f.firmId ?? firmId) === firmId;
-  const earlier = readFailures().filter(mine);
+  // At most 20 at a time (what the server logs per save); the rest go with the next saves.
+  const earlier = readFailures().filter(mine).slice(0, 20);
   try {
     const result = await fieldSaveAction(firmId, request, { deviceOnline, earlierFailures: earlier });
     // Forget them only once the server's log has them.

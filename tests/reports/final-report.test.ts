@@ -91,14 +91,25 @@ describe("the final report", () => {
   });
 
   it("notifications and permits print after the scope table; missing ones block signing; 'not required' prints the reason", () => {
-    const r = buildFinalReport(base({ notices: { neshap: "2026-10-20", doli: null, permits: "P-1 (test)", notNeeded: null } }));
+    const r = buildFinalReport(base({ notices: { neshap: "2026-10-20", doli: null, permits: "P-1 (test)", notNeeded: null, doliRequired: false } }));
     expect(text(r)).toContain("NESHAP notification: October 20, 2026 Permit numbers: P-1 (test)");
     expect(r.problems).toEqual([]);
-    expect(buildFinalReport(base({ notices: { neshap: null, doli: null, permits: null, notNeeded: null } })).problems).toEqual([
+    expect(buildFinalReport(base({ notices: { neshap: null, doli: null, permits: null, notNeeded: null, doliRequired: false } })).problems).toEqual([
       "The job has no NESHAP notification date (job page), and the report prints it.",
       "The job has no permit number (job page), and the report prints it.",
     ]);
-    expect(text(buildFinalReport(base({ notices: { neshap: null, doli: null, permits: null, notNeeded: "Residential" } })))).toContain("Notifications and permits: not required (Residential).");
+    expect(text(buildFinalReport(base({ notices: { neshap: null, doli: null, permits: null, notNeeded: "Residential", doliRequired: false } })))).toContain("Notifications and permits: not required (Residential).");
+  });
+
+  it("Virginia friable work: DOLI still prints and is required whatever the 'not needed' reason, except residential", () => {
+    const owner = buildFinalReport(base({ state: "VA", wording: { ...wording, states: { VA: { reoccupancy: "VA level.", regulation: "VA rules." } } }, notices: { neshap: null, doli: "2026-10-21", permits: null, notNeeded: "Owner-occupied", doliRequired: true } }));
+    expect(text(owner)).toContain("DOLI notification: October 21, 2026");
+    const missing = buildFinalReport(base({ notices: { neshap: "2026-10-20", doli: null, permits: "P-1", notNeeded: null, doliRequired: true } }));
+    expect(missing.problems).toContain("Virginia job with friable material: the DOLI notice date is missing (job page), and the report prints it.");
+  });
+
+  it("missing notices show before the letter is filled in", () => {
+    expect(buildFinalReport(base({ facts: null, notices: { neshap: null, doli: null, permits: "P-1", notNeeded: null, doliRequired: false } })).problems).toContain("The job has no NESHAP notification date (job page), and the report prints it.");
   });
 
   it("a work area short of its clearance samples (checked per area, as on the visit page) stops the letter", () => {

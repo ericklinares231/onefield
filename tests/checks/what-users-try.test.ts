@@ -387,5 +387,8 @@ describe("a retry after a lost reply, with an edit in between", () => {
     expect(sameAsSaved({ body: "Crew on site." }, { body: "Crew of 3 on site." })).toBe(false);
     expect(sameAsSaved({ manometer_reading: "-0.025", worker_count: 3 }, { manometer_reading: "-0.025", worker_count: "3" })).toBe(true);
     expect(sameAsSaved({ manometer_reading: "-0.025" }, { manometer_reading: "-0.022" })).toBe(false);
+    // Typed differently, the same number: still the same entry.
+    expect(sameAsSaved({ manometer_reading: "0.025" }, { manometer_reading: "+0.025" })).toBe(true);
+    expect(sameAsSaved({ flow_pre_lpm: 10 }, { flow_pre_lpm: "10." })).toBe(true);
   });
 });

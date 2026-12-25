@@ -33,7 +33,9 @@ export async function savePhoto(supabase: Supabase, firmId: string, userId: stri
   // A retry of a photo that already reached the server.
   const { data: existing, error: existsError } = await supabase.from("visit_photos").select("where_on_site, work_area").eq("firm_id", firmId).eq("id", r.photoId).maybeSingle();
   if (existsError) return fail(NOT_SAVED_RETRY, existsError.message);
-  if (existing) return retryOutcome(existing, { where_on_site: r.whereOnSite, work_area: r.workArea }, "photo");
+  // The work area is matched like the save does (case and spacing don't count).
+  const area = (a: unknown) => (typeof a === "string" ? a.trim().replace(/\s+/g, " ").toLowerCase() : null);
+  if (existing) return retryOutcome({ ...existing, work_area: area(existing.work_area) }, { where_on_site: r.whereOnSite, work_area: area(r.workArea) }, "photo");
 
   const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
   if ("ok" in visit) return visit;
