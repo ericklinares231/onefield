@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { draftReport } from "./actions";
+import { LoadingMark } from "@/components/loading-mark";
 
 export function DraftButton({ firmId, jobId, version, redraft }: { firmId: string; jobId: string; version: number; redraft: boolean }) {
   const router = useRouter();
@@ -40,7 +41,7 @@ export function DraftButton({ firmId, jobId, version, redraft }: { firmId: strin
     <div className={styles.stack}>
       {redraft && <Flag kind="review">This replaces the description, including any edits. The current text stays in the history.</Flag>}
       <button type="button" className={styles.primary} disabled={busy} onClick={go}>
-        {busy ? "Claude is drafting… (about 20 seconds)" : redraft ? "Yes, redraft it" : "Draft the description with Claude"}
+        {busy ? <><LoadingMark onOrange />Claude is drafting… (about 20 seconds)</> : redraft ? "Yes, redraft it" : "Draft the description with Claude"}
       </button>
       {redraft && (
         <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirm(false)}>

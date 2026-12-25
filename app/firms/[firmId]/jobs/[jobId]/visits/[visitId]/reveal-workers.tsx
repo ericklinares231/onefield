@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
 import { type RevealedWorker, revealVisitWorkers } from "./actions";
+import { LoadingMark } from "@/components/loading-mark";
 
 export function RevealWorkers(props: { firmId: string; jobId: string; visitId: string }) {
   const [workers, setWorkers] = useState<RevealedWorker[] | null>(null);
@@ -28,7 +29,7 @@ export function RevealWorkers(props: { firmId: string; jobId: string; visitId: s
         <>
           <p className={styles.muted}>Names and SSN last 4 are hidden. Showing them is logged (who and when).</p>
           <button type="button" onClick={show} disabled={busy} className={styles.secondary}>
-            {busy ? "Loading…" : "Show worker names"}
+            {busy ? <><LoadingMark />Loading…</> : "Show worker names"}
           </button>
         </>
       ) : (

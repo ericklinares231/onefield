@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 import styles from "@/components/ui.module.css";
+import { LoadingMark } from "@/components/loading-mark";
 type Method = SendMethod;
 /** Notes in OneField that the signed copy was sent (a server action bound to that copy). */
 export type RecordSend = (method: SendMethod) => Promise<{ ok: true } | { ok: false; message: string }>;
@@ -95,7 +96,7 @@ export function SendSignedCopy(props: { record: RecordSend; pdfHref: string; sub
         </button>
       ) : (
         <button type="button" onClick={() => void send()} disabled={busy} className={styles.primary}>
-          {busy ? "Getting the PDF…" : "Send signed PDF"}
+          {busy ? <><LoadingMark onOrange />Getting the PDF…</> : "Send signed PDF"}
         </button>
       )}
       {note && <span className={styles.muted}>{note}</span>}

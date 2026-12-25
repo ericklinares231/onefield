@@ -11,6 +11,7 @@ import styles from "@/components/ui.module.css";
 import type { CheckedSentence, SectionId } from "@/lib/reports/final-report";
 import { askClaude, keepChange, type Proposal, saveSectionText } from "./actions";
 import r from "./report.module.css";
+import { LoadingMark } from "@/components/loading-mark";
 
 type Props = { firmId: string; jobId: string; version: number; id: SectionId; heading: string; sentences: CheckedSentence[]; records: Record<string, string> };
 
@@ -83,7 +84,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
           </label>
           <textarea id={`a-${id}`} rows={3} maxLength={1000} value={request} onChange={(e) => setRequest(e.target.value)} className={styles.input} />
           <button type="button" className={styles.primary} disabled={busy || !request.trim()} onClick={ask}>
-            {busy && !proposal ? "Claude is working… (about 20 seconds)" : "Ask Claude"}
+            {busy && !proposal ? <><LoadingMark onOrange />Claude is working… (about 20 seconds)</> : "Ask Claude"}
           </button>
           {proposal && (
             <div className={styles.stack}>

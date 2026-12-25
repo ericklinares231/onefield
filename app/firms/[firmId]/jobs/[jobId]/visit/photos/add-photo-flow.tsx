@@ -27,6 +27,7 @@ import { KeepCopyToggle, useKeepCopy } from "./keep-copy-toggle";
 import { useDraft } from "@/lib/db/use-draft";
 import { NOT_SAVED, rememberFailedAttempt, useFieldSave } from "@/lib/db/use-field-save";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { LoadingMark } from "@/components/loading-mark";
 
 type Draft = {
   photoId: string;
@@ -214,7 +215,7 @@ export function AddPhotoFlow(props: {
         )}
         <FixProblem problem={problem} />
         <label className={d.kind ? styles.secondary : styles.linkButton} style={{ textAlign: "center" }}>
-          {reading ? "Reading the photo…" : d.kind ? "Pick a different photo" : "Take or pick a photo"}
+          {reading ? <><LoadingMark onOrange={!d.kind} />Reading the photo…</> : d.kind ? "Pick a different photo" : "Take or pick a photo"}
           <input type="file" accept="image/*" hidden disabled={reading} onChange={(e) => void pick(e.target.files?.[0])} />
         </label>
         {d.kind && (
@@ -287,7 +288,7 @@ export function AddPhotoFlow(props: {
       <SaveStatus message={failedMessage} onRetry={() => void tapSave()} />
       <BottomBar>
         <button type="button" className={styles.primary} disabled={busy} onClick={() => void tapSave()}>
-          {uploading ? "Uploading…" : save.state.status === "saving" ? "Saving…" : "Save photo"}
+          {uploading ? <><LoadingMark onOrange />Uploading…</> : save.state.status === "saving" ? "Saving…" : "Save photo"}
         </button>
         <button type="button" className={styles.secondary} disabled={busy} onClick={() => patch({ step: 1 })}>
           Back
