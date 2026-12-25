@@ -25,7 +25,7 @@ export type SampleRun = {
   averageLpm: number;
   litres: number;
   drift: FlowDriftResult;
-  /** "Flow changed 25% (4.0 → 3.0 LPM), over the 5% limit." when flagged. */
+  /** "Flow changed 25% (4.0 to 3.0 LPM), over the 5% limit." when flagged (printed on the data sheet: plain "to", the PDF font has no arrow). */
   driftNote: string | null;
   /** How it was worked out, for the tech and the reviewer. */
   working: string;
@@ -51,7 +51,7 @@ export function sampleRun(s: SampleRunInput): SampleRun {
     litres,
     drift,
     driftNote: drift.flagged
-      ? `Flow changed ${pct(drift.change)} (${lpm(s.flowPreLpm)} → ${lpm(s.flowPostLpm)} LPM), over the ${pct(FLOW_DRIFT_LIMIT)} limit.`
+      ? `Flow changed ${pct(drift.change)} (${lpm(s.flowPreLpm)} to ${lpm(s.flowPostLpm)} LPM), over the ${pct(FLOW_DRIFT_LIMIT)} limit.`
       : null,
     working: `${startClock} → ${stopClock} = ${minutes} min × ${flow} = ${litresText(litres)}`,
   };

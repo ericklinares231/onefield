@@ -65,3 +65,13 @@ describe("the PDF", () => {
     await expect(visitPaperworkPdf(odd, sheet, "Firm A (test)")).rejects.toThrow("李");
   });
 });
+
+describe("the app's own words always print (dry run 2026-12-25)", () => {
+  it("a data sheet with a flow drift over 5% still makes a PDF (the comment says 'to', not an arrow)", async () => {
+    const drifting = input.samples.map((s, i) => (i === input.samples.length - 1 && s.flowPostLpm !== null ? { ...s, flowPostLpm: s.flowPostLpm * 1.08 } : s));
+    const sheet2 = buildDataSheet({ header: log.header, samples: drifting, counts: new Map(), sampleTypes: [{ code: "FB", label: "Field Blank" }] });
+    expect(sheet2.comments.join(" ")).toMatch(/Flow changed \d+% \([0-9.]+ to [0-9.]+ LPM\)/);
+    expect(sheet2.comments.join(" ")).not.toContain("→");
+    await expect(visitPaperworkPdf(log, sheet2, "Firm A (test)")).resolves.toBeInstanceOf(Buffer);
+  });
+});
