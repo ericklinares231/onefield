@@ -119,7 +119,7 @@ export async function updateMember(
   firmId: string,
   userId: string,
   change: { role: Role } | { active: boolean },
-): Promise<void> {
+): Promise<"done" | "last-admin"> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("memberships")
@@ -128,9 +128,12 @@ export async function updateMember(
     .eq("user_id", userId)
     .select("user_id");
   if (error) {
+    // The database keeps at least one active admin per firm (migration 20261225000032).
+    if (error.code === "23514" && /at least one admin/.test(error.message)) return "last-admin";
     throw new Error(`Could not update the team member: ${error.message}`);
   }
   if (data.length !== 1) {
     throw new Error("That team member was not found");
   }
+  return "done";
 }

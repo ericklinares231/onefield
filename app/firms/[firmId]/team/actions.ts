@@ -57,7 +57,7 @@ export async function changeRole(firmId: string, formData: FormData): Promise<vo
   const role = formData.get("role");
   if (!isRole(role)) back(firmId, "bad-role");
   if (userId === me.id) back(firmId, "not-yourself");
-  await updateMember(firmId, userId, { role });
+  if ((await updateMember(firmId, userId, { role })) === "last-admin") back(firmId, "last-admin");
   back(firmId, "role-changed");
 }
 
@@ -66,7 +66,7 @@ export async function setMemberActive(firmId: string, formData: FormData): Promi
   const userId = String(formData.get("userId") ?? "");
   const active = formData.get("active") === "true";
   if (userId === me.id) back(firmId, "not-yourself");
-  await updateMember(firmId, userId, { active });
+  if ((await updateMember(firmId, userId, { active })) === "last-admin") back(firmId, "last-admin");
   // Photos they had uploaded but not saved: no longer theirs to finish (the storage rules
   // already refuse them); deleted now, as a check-out would.
   if (!active && isUuid(userId)) await clearIncomingOfMember(firmId, userId);

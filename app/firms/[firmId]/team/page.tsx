@@ -28,6 +28,7 @@ const MESSAGES: Record<string, { text: string; ok: boolean; partial?: boolean }>
   removed: { text: "Removed from the firm. Their past work stays in the records.", ok: true },
   restored: { text: "Added back to the firm.", ok: true },
   "not-yourself": { text: "You can't change your own role or remove yourself.", ok: false },
+  "last-admin": { text: "A firm needs at least one admin. Make someone else an admin first.", ok: false },
 };
 
 export default async function TeamPage({ params, searchParams }: PageProps<"/firms/[firmId]/team">) {
