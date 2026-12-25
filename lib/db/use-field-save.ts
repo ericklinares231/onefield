@@ -33,23 +33,26 @@ export const NOT_SAVED = "Not saved. Check your connection and tap to retry.";
 
 export async function saveField(firmId: string, request: FieldSaveRequest): Promise<FieldSaveResult> {
   const deviceOnline = typeof navigator === "undefined" ? null : navigator.onLine;
-  const earlier = readFailures();
+  // Only this firm's failures go with this firm's save; others wait for their own firm.
+  const mine = (f: FailedAttempt) => (f.firmId ?? firmId) === firmId;
+  const earlier = readFailures().filter(mine);
   try {
     const result = await fieldSaveAction(firmId, request, { deviceOnline, earlierFailures: earlier });
-    // The server got the earlier failures, so stop keeping them here.
-    writeFailures(readFailures().slice(earlier.length));
+    // Forget them only once the server's log has them.
+    if (result.earlierLogged) writeFailures(readFailures().filter((f) => !earlier.some((e) => e.triedAt === f.triedAt && e.action === f.action)));
     return result;
   } catch (e) {
-    rememberFailedAttempt(request, e);
+    rememberFailedAttempt(firmId, request, e);
     return { ok: false, message: NOT_SAVED };
   }
 }
 
 /** Remembers a save that never reached the server (times and ids only), for the next save that works. */
-export function rememberFailedAttempt(request: FieldSaveRequest, e: unknown): void {
+export function rememberFailedAttempt(firmId: string, request: FieldSaveRequest, e: unknown): void {
   writeFailures([
     ...readFailures(),
     {
+      firmId,
       action: request.type,
       jobId: request.type === "check-in" ? request.jobId : null,
       visitId: request.visitId,
