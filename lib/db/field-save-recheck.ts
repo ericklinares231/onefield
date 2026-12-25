@@ -24,12 +24,12 @@ export async function saveRecheck(
   // A retry of a re-check that already reached the server.
   const { data: existing, error: existsError } = await supabase
     .from("work_rechecks")
-    .select("cause, fix, reading, work_authorized")
+    .select("cause, fix, manometer_reading, work_authorized")
     .eq("firm_id", firmId)
     .eq("id", r.recheckId)
     .maybeSingle();
   if (existsError) return fail(NOT_SAVED_RETRY, existsError.message);
-  if (existing) return retryOutcome(existing, { cause: r.cause, fix: r.fix, reading: r.typed, work_authorized: r.workAuthorized }, "re-check");
+  if (existing) return retryOutcome(existing, { cause: r.cause, fix: r.fix, manometer_reading: r.typed, work_authorized: r.workAuthorized }, "re-check");
 
   const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
   if ("ok" in visit) return visit;
