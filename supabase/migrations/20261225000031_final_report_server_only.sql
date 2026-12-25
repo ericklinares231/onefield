@@ -64,3 +64,12 @@ end;
 $$;
 revoke execute on function public.save_final_report(uuid, uuid, integer, text, jsonb, jsonb, text, uuid[]) from public, anon, authenticated;
 grant execute on function public.save_final_report(uuid, uuid, integer, text, jsonb, jsonb, text, uuid[]) to service_role;
+
+-- Also (the same security review): checking out needs an active membership too, so
+-- a removed tech can't change a visit left open in any way (migration 30 covered
+-- reading and adding; this covers the check-out update).
+drop policy "tech checks out" on public.visits;
+create policy "tech checks out"
+  on public.visits for update to authenticated
+  using (user_id = (select auth.uid()) and checked_out_at is null and (select private.is_member(firm_id)))
+  with check (user_id = (select auth.uid()));
