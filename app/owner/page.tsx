@@ -12,10 +12,11 @@ const DONE: Record<string, string> = {
   created: "Firm created. Its admin got a sign-in link (it expires in 7 days).",
   invited: "Admin invited. They got a sign-in link (it expires in 7 days).",
   status: "Status changed. It's in the owner log.",
+  resent: "They already had an invitation, so the sign-in link was sent again.",
 };
 const PROBLEMS: Record<string, string> = {
-  "email-failed": "Saved, but the email didn't go out. Try inviting again in a minute.",
-  "email-limited": "Saved, but too many sign-in emails were sent just now. Invite again in a few minutes.",
+  "email-failed": "Saved, but the email didn't go out. In a minute, open Manage on the firm and send the invite to the same email again; or they can sign in at the OneField address with that email and join.",
+  "email-limited": "Saved, but too many sign-in emails were sent just now. In a few minutes, open Manage and send the invite to the same email again; or they can sign in at the OneField address with that email and join.",
 };
 // What the actions and the database say when they refuse; anything else in the address is ignored.
 const KNOWN = new Set([
@@ -170,7 +171,7 @@ function FirmRow({ firm }: { firm: OwnerFirm }) {
               <form action={inviteAdmin}>
                 <input type="hidden" name="firmId" value={firm.firmId} />
                 <label htmlFor={`e-${firm.firmId}`} className={ui.label}>
-                  Invite an admin (if theirs left)
+                  Invite an admin, or send the link again
                 </label>
                 <input id={`e-${firm.firmId}`} name="email" type="email" required className={ui.input} />
                 <button type="submit" className={ui.secondary}>

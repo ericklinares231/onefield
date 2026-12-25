@@ -9,6 +9,9 @@ import { amIAppOwner, createFirm, inviteFirmAdmin, isFirmStatus, NEW_FIRM_STATUS
 import { requireUser } from "@/lib/db/session";
 import { sendSignInEmail } from "@/lib/supabase/mailer";
 
+/** What the database says when that email already has an open invitation (migration 32). */
+const OPEN_INVITATION = "That email already has an open invitation";
+
 async function requireOwner() {
   await requireUser();
   if (!(await amIAppOwner())) notFound();
@@ -50,6 +53,8 @@ export async function inviteAdmin(formData: FormData): Promise<void> {
   if (!isUuid(firmId)) back("problem", "No such firm.");
   if (!email) back("problem", "That email doesn't look right.");
   const r = await inviteFirmAdmin(firmId, email);
+  // Already invited and the link still good: send the link again (the email may not have gone out).
+  if (!r.ok && r.problem === OPEN_INVITATION) await sendInvite(email, "resent");
   if (!r.ok) back("problem", r.problem);
   await sendInvite(email, "invited");
 }
