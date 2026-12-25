@@ -12,6 +12,7 @@
 // never hidden behind a clean result. Pure.
 
 import { visitResults } from "@/lib/calc/sample-result";
+import { sampleFlags } from "@/lib/checks/samples";
 import { sampleRun } from "@/lib/calc/sample-run";
 import type { Count } from "@/lib/calc/fcc";
 import { minutesBetween } from "@/lib/calc/time";
@@ -100,6 +101,8 @@ export function buildDataSheet(input: {
     if (!s.stoppedAt) note("stop not recorded.");
     if (s.startEnteredLater) note(`start time entered later (${s.startReason ?? ""}).`);
     if (s.stopEnteredLater) note(`stop time entered later (${s.stopReason ?? ""}).`);
+    // The pump-calibration flags (CLAUDE.md: flagged for the reviewer) go on the signed sheet too.
+    for (const f of sampleFlags(s)) if (!/entered later/i.test(f.text)) note(f.text.charAt(0).toLowerCase() + f.text.slice(1));
 
     let minutes = NOT_WORKED_OUT;
     let volume = NOT_WORKED_OUT;
