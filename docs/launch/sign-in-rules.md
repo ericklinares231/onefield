@@ -13,8 +13,9 @@ Decided by the owner 2026-11-26.
   at the next link sign-in. Everyone (techs too). A forgotten password: sign in with a
   link, then "Password" on the home screen to set a new one.
 - Supabase settings (Authentication → Sign In / Providers → Email): minimum password
-  length 10, leaked password protection on (checks HaveIBeenPwned). The owner sets
-  these in the dashboard; they can't go in a migration.
+  length 10. Leaked password protection (checks HaveIBeenPwned) needs Supabase Pro:
+  turn it on with the Pro upgrade (owner-steps.md). The owner sets these in the
+  dashboard; they can't go in a migration.
 - Rate limit on sign-in: Supabase's own limits (owner, 2026-12-25).
 - No automatic sign-out for now. A session lasts until the person signs out, on any
   number of devices (Supabase's default). Time limits would need Supabase Pro if
