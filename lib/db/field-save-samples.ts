@@ -8,7 +8,7 @@ import { readFlow, readSquareFeet } from "@/lib/checks/samples";
 import { checkShortText } from "@/lib/checks/short-text";
 import { checkTapTime, TIME_PROBLEM_TEXT } from "@/lib/checks/tap-time";
 import { isUuid } from "@/lib/checks/uuid";
-import { entryTime, fail, loadMyOpenVisit, loadMyVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
+import { entryTime, fail, loadMyOpenVisit, loadMyVisit, NOT_SAVED_RETRY, type Outcome, type Supabase, retryOutcome } from "./field-save-shared";
 import type { SampleRequest } from "./field-save-types";
 import { saveWorkerPick } from "./field-save-workers";
 
@@ -17,9 +17,9 @@ type Req<T extends SampleRequest["type"]> = Extract<SampleRequest, { type: T }>;
 export async function startSample(supabase: Supabase, firmId: string, userId: string, r: Req<"start-sample">): Promise<Outcome> {
   if (!isUuid(r.sampleId)) return fail("Something went wrong. Reload the page.", "bad sample id");
   // A retry after a lost reply: already saved.
-  const { data: existing, error: existingError } = await supabase.from("air_samples").select("id").eq("id", r.sampleId).maybeSingle();
+  const { data: existing, error: existingError } = await supabase.from("air_samples").select("sample_type, method, location, flow_pre_lpm").eq("id", r.sampleId).maybeSingle();
   if (existingError) return fail(NOT_SAVED_RETRY, existingError.message);
-  if (existing) return { ok: true };
+  if (existing) return retryOutcome(existing, { sample_type: r.sampleType, method: r.method, location: r.location, flow_pre_lpm: r.flowPre }, "sample");
 
   const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
   if ("ok" in visit) return visit;

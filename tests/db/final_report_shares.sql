@@ -25,11 +25,8 @@ insert into public.job_assignments (job_id, firm_id, user_id, assigned_by) value
   ('00000000-0000-0000-0000-0000000010b1', '00000000-0000-0000-0000-00000000f00a', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000a0');
 
 -- A saved report (version 1) and its signed copy, as the server writes them.
-set local role authenticated;
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-select public.save_final_report('00000000-0000-0000-0000-0000000010b1', 0, 'letter', '{}', null, null, '{}');
-reset role;
 set local role service_role;
+select public.save_final_report('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000010b1', 0, 'letter', '{}', null, null, '{}');
 insert into public.user_signatures (id, user_id, method, typed_name, image_path, bytes) values
   ('00000000-0000-0000-0000-0000000005a1', '00000000-0000-0000-0000-0000000000a1', 'typed', 'Reviewer R', '00000000-0000-0000-0000-0000000000a1/00000000-0000-0000-0000-0000000005a1.png', 100);
 insert into public.final_report_signoffs (id, firm_id, job_id, report_id, report_version, signed_by, signer_name, signer_role, signature_id, signer_utc_offset_minutes, content, content_hash)

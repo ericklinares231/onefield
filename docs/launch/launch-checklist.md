@@ -26,11 +26,26 @@ Tick each line in a commit when it's done.
 
 ## Sign-in and data
 - [x] Sign-in rules decided (`sign-in-rules.md`).
-- [ ] Removing a tech cuts access on a phone that's still signed in (tested).
+- [x] Removing a tech cuts access, also to their own past records and on a phone that's still signed in (migration 20261214000030; tests/db/removed_member.sql; checked on the live database 2026-12-25).
 - [ ] Firm export built and tested (`data-rules.md`).
 
 ## Testing
 - [ ] `edge-case-tests.md` passes, including the Playwright cases.
 - [ ] Independent security review by a separate agent that didn't write the code,
       including password sign-in.
-- [ ] Error alerts switched on (e.g. Sentry).
+- [ ] Error alerts switched on: Sentry built (nothing about people or firms is sent); the owner adds NEXT_PUBLIC_SENTRY_DSN (`owner-steps.md` step 4).
+
+## Re-run to prove each fix
+Every fix found by this checklist is proven by running its check again (the test, the
+SQL test, the browser run) and writing the result next to it. A fix isn't done until
+that re-run passes.
+
+## Still shaky (known, not yet fixed)
+- Offline mode: saves need signal; a failed save waits with "Not saved, tap to retry".
+  Measured by the failed-save log; decided after 15-20 real visits.
+- The full Playwright suite (double taps, two tabs, sign-in links, the whole field day)
+  isn't built yet; those cases were checked by hand.
+- The final report reads clearance and blank rows by the codes FC and FB (the pilot
+  firm's); other firms' codes come later.
+- Real-iPhone checks (camera, share sheet, Larger Text, keyboard) are the owner's.
+

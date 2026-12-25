@@ -3,6 +3,7 @@
 // crash, a silent default or a guessed value. List: docs/launch/edge-case-tests.md.
 import { describe, expect, it } from "vitest";
 import { clockToMinutes, minutesBetween } from "@/lib/calc/time";
+import { sameAsSaved } from "@/lib/db/field-save-shared";
 import { totalHoursOnSite } from "@/lib/calc/hours";
 import { averageFlow, sampleVolumeLitres } from "@/lib/calc/volume";
 import { checkFlowDrift } from "@/lib/checks/flow-drift";
@@ -376,5 +377,18 @@ describe("photos: odd files a tech picks", () => {
   });
   it("a JPEG cut off mid-download is refused, never half-saved", () => {
     expect(cleanPhoto(new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]))).toMatchObject({ ok: false });
+  });
+});
+
+// Code review 2026-12-14: a retry after a lost reply counts as saved only if it's the same entry.
+describe("a retry after a lost reply, with an edit in between", () => {
+  it("the same entry counts as saved; a changed one doesn't (the change is never silently dropped)", () => {
+    expect(sameAsSaved({ body: "Crew on site.", entered_later: false, later_reason: null }, { body: " Crew on site. ", entered_later: false, later_reason: "" })).toBe(true);
+    expect(sameAsSaved({ body: "Crew on site." }, { body: "Crew of 3 on site." })).toBe(false);
+    expect(sameAsSaved({ manometer_reading: "-0.025", worker_count: 3 }, { manometer_reading: "-0.025", worker_count: "3" })).toBe(true);
+    expect(sameAsSaved({ manometer_reading: "-0.025" }, { manometer_reading: "-0.022" })).toBe(false);
+    // Typed differently, the same number: still the same entry.
+    expect(sameAsSaved({ manometer_reading: "0.025" }, { manometer_reading: "+0.025" })).toBe(true);
+    expect(sameAsSaved({ flow_pre_lpm: 10 }, { flow_pre_lpm: "10." })).toBe(true);
   });
 });

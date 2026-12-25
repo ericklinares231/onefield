@@ -32,6 +32,7 @@ describe("setup checks when notifications aren't needed", () => {
     state: "VA",
     neshapNoticeDate: null,
     doliNoticeDate: null,
+    permitNumbers: null,
     noticesNotNeeded: null,
     assignedTechs: 1,
     materials: [{ category: "friable", confirmed: true }],

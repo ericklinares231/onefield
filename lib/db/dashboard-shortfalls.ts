@@ -51,3 +51,28 @@ export async function visitShortfalls(firmId: string, visits: FirmVisit[]): Prom
     }),
   );
 }
+
+/**
+ * The final clearance shortfalls of these visits of one job, per work area, with the
+ * same check as the visit page (the firm's minimums in effect at the visit, the area's
+ * size, the IH's on-site changes). For the final report (code review 2026-12-14).
+ */
+export async function clearanceShortfalls(firmId: string, jobId: string, visits: { id: string; checkedInAt: string; checkedOutAt: string | null }[]): Promise<string[]> {
+  if (visits.length === 0) return [];
+  const [versions, job] = await Promise.all([listMinimumVersions(firmId), loadJob(firmId, jobId)]);
+  const out: string[] = [];
+  for (const v of visits) {
+    const [samples, sizes] = await Promise.all([listVisitSamples(firmId, v.id), listClearanceAreas(firmId, v.id)]);
+    const m = visitMinimums({
+      visit: v,
+      workAreas: job.briefings.filter((b) => b.visitId === v.id).map((b) => b.workArea),
+      activities: job.activities,
+      samples,
+      versions,
+      sizes,
+      changes: job.changes,
+    });
+    for (const a of m.areas) for (const l of a.lines) if (l.rule === "clearance" && !l.met) out.push(`Final clearance, ${a.workArea}: ${l.text}`);
+  }
+  return out;
+}

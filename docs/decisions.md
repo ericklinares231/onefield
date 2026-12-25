@@ -74,6 +74,18 @@ deleting it when a decision changes.
   Only a reviewer or admin signs; export (Word, PDF, Send) is of the signed copy.
   Why: the owner wants whoever finishes the report to fix it in the app, while the
   report never says something the records don't.
+- **2026-12-25: Crash alerts with Sentry (owner, "yes, Sentry").** Errors on the live app
+  go to Sentry, which emails the owner. Nothing about people or firms is sent: no user,
+  cookies, headers, request bodies, typed text or query strings; only the error, where
+  in the code, and page paths. Off until the owner adds the key. Why: a crash on site
+  must not be silent before real data.
+- **2026-12-25: Safety fixes before the first field day.** A removed tech loses access to
+  everything, also their own past records; final reports are saved by the server only;
+  a retried save never drops an edit; the clearance minimum is one number at any size
+  when the firm sets one number; clearance is judged per work area; notices and permits
+  print on the final report. The signed data sheet now lists pump-calibration flags, so
+  daily logs signed before this show "changed since signed" and are signed again once
+  (all of them test data so far). Why: the whole-codebase reviews.
 - **2026-12-14: Sending a signed final report.** Like a daily log: reviewers and admins
   tap "Send signed PDF" (the phone's share sheet, or on a computer a download and a new
   email with the subject filled in); OneField notes who sent which signed copy, how and

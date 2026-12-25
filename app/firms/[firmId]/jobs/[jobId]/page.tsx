@@ -98,6 +98,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
     neshapNoticeDate: job.neshapNoticeDate,
     doliNoticeDate: job.doliNoticeDate,
     noticesNotNeeded: job.noticesNotNeeded,
+    permitNumbers: job.permitNumbers,
     assignedTechs: assigned.length,
     materials: materials.map((m) => ({ category: m.category, confirmed: m.confirmed })),
   });

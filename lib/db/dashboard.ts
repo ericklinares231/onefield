@@ -78,7 +78,7 @@ export async function listJobsForSetupChecks(firmId: string): Promise<JobForSetu
   const supabase = await createSupabaseServerClient();
   const jobs = await supabase
     .from("jobs")
-    .select("id, address, job_type, state, neshap_notice_date, doli_notice_date, notices_not_needed", { count: "exact" })
+    .select("id, address, job_type, state, neshap_notice_date, doli_notice_date, notices_not_needed, permit_numbers", { count: "exact" })
     .eq("firm_id", firmId)
     .neq("status", "complete")
     .order("created_at");
@@ -113,6 +113,7 @@ export async function listJobsForSetupChecks(firmId: string): Promise<JobForSetu
         neshapNoticeDate: j.neshap_notice_date,
         doliNoticeDate: j.doli_notice_date,
         noticesNotNeeded: j.notices_not_needed,
+        permitNumbers: j.permit_numbers,
         assignedTechs: assigned.filter((a) => a.job_id === j.id).length,
         materials: rows.map((m) => {
           if (m.category !== null && !isCategory(m.category)) throw new Error(`A material on job ${j.id} has an unknown category`);

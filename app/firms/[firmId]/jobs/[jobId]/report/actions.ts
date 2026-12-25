@@ -37,7 +37,7 @@ export async function draftReport(firmId: string, jobId: string, expected: numbe
     console.error("Final report draft failed:", e instanceof Error ? e.message : "unknown error");
     return { ok: false, message: AI_DOWN };
   }
-  const r = await saveFinalReport(jobId, expected, "draft", ctx.stored?.letter ?? null, sections, ctx.input.visits.map((v) => v.signoffId));
+  const r = await saveFinalReport(ctx.userId, jobId, expected, "draft", ctx.stored?.letter ?? null, sections, ctx.input.visits.map((v) => v.signoffId));
   if (!r.ok) return r;
   revalidatePath(path(firmId, jobId));
   return { ok: true };
@@ -54,7 +54,7 @@ export async function saveLetter(firmId: string, jobId: string, expected: number
   };
   if (clean.reportDate && !/^\d{4}-\d{2}-\d{2}$/.test(clean.reportDate)) return { ok: false, message: "Pick the report date." };
   if ([clean.greeting, clean.area, ...clean.recipient].some((t) => t.length > 200)) return { ok: false, message: "Each line is at most 200 characters." };
-  const r = await saveFinalReport(jobId, expected, "letter", clean, ctx.stored?.sections ?? null, ctx.stored?.basedOn ?? []);
+  const r = await saveFinalReport(ctx.userId, jobId, expected, "letter", clean, ctx.stored?.sections ?? null, ctx.stored?.basedOn ?? []);
   if (!r.ok) return r;
   revalidatePath(path(firmId, jobId));
   return { ok: true };
@@ -67,7 +67,7 @@ export async function saveSectionText(firmId: string, jobId: string, expected: n
   const ctx = await loadReportContext(firmId, jobId);
   const sections = { ...(ctx.stored?.sections ?? emptySections()) };
   sections[section] = editedSentences(String(text), sections[section] ?? []);
-  const r = await saveFinalReport(jobId, expected, "edit", ctx.stored?.letter ?? null, sections, ctx.stored?.basedOn ?? []);
+  const r = await saveFinalReport(ctx.userId, jobId, expected, "edit", ctx.stored?.letter ?? null, sections, ctx.stored?.basedOn ?? []);
   if (!r.ok) return r;
   revalidatePath(path(firmId, jobId));
   return { ok: true };
@@ -109,7 +109,7 @@ export async function keepChange(firmId: string, jobId: string, expected: number
     .filter((s) => s.text);
   const sections = { ...(ctx.stored?.sections ?? emptySections()) };
   sections[section] = clean;
-  const r = await saveFinalReport(jobId, expected, "change", ctx.stored?.letter ?? null, sections, ctx.stored?.basedOn ?? [], String(request).trim().slice(0, 1000));
+  const r = await saveFinalReport(ctx.userId, jobId, expected, "change", ctx.stored?.letter ?? null, sections, ctx.stored?.basedOn ?? [], String(request).trim().slice(0, 1000));
   if (!r.ok) return r;
   revalidatePath(path(firmId, jobId));
   return { ok: true };

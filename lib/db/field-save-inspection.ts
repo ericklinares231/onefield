@@ -9,7 +9,7 @@ import { pressureStop, pressureStopReason } from "@/lib/checks/work-status";
 import { isUuid } from "@/lib/checks/uuid";
 import { ITEM_LABEL, itemsFor, type TappedItem } from "@/lib/checklists/pre-work";
 import type { FieldSaveRequest } from "./field-save-types";
-import { entryTime, fail, loadMyOpenVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
+import { entryTime, fail, loadMyOpenVisit, NOT_SAVED_RETRY, type Outcome, type Supabase, retryOutcome } from "./field-save-shared";
 import { listVisitMorningSetup } from "./morning-setup";
 
 const MAX_NOTE = 1000;
@@ -44,12 +44,17 @@ export async function saveInspection(
   // A retry of an inspection that already reached the server.
   const { data: existing, error: existsError } = await supabase
     .from("pre_work_inspections")
-    .select("id")
+    .select("manometer_reading, work_authorized, crew_licensed, worker_count")
     .eq("firm_id", firmId)
     .eq("id", r.inspectionId)
     .maybeSingle();
   if (existsError) throw new Error(`Could not check the inspection: ${existsError.message}`);
-  if (existing) return { ok: true };
+  if (existing)
+    return retryOutcome(
+      existing,
+      { manometer_reading: r.manometer && "typed" in r.manometer ? r.manometer.typed : null, work_authorized: r.workAuthorized, crew_licensed: r.crew?.licensed, worker_count: r.crew?.workers },
+      "pre-work inspection",
+    );
 
   const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
   if ("ok" in visit) return visit;

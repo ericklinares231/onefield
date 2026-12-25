@@ -98,7 +98,7 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
             ? {
                 record: recordFinalReportSent.bind(null, firmId, jobId, signing.latest.id),
                 pdfHref: `${here}/file?signoff=${signing.latest.id}&format=pdf`,
-                subject: `Final report: ${ctx.job.address}, ${signedText(signing.latest.signedAt, signing.latest.utcOffsetMinutes).replace(/ \d{2}:\d{2}$/, "")}`,
+                subject: `Final report: ${ctx.job.address}, ${signedText(signing.latest.signedAt, signing.latest.utcOffsetMinutes).replace(/^signed /, "").replace(/ \d{2}:\d{2}$/, "")}`,
               }
             : null
         }

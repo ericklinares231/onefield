@@ -237,6 +237,8 @@ export type ScopeItemRequest = {
 
 /** A save that never reached the server, reported with the next one that does. */
 export type FailedAttempt = {
+  /** The firm the save was for (missing on entries kept by an older version of the app). */
+  firmId?: string | null;
   action: FieldSaveRequest["type"];
   jobId: string | null;
   visitId: string | null;
@@ -251,4 +253,5 @@ export type FieldSaveContext = {
   earlierFailures: FailedAttempt[];
 };
 
-export type FieldSaveResult = { ok: true } | { ok: false; message: string };
+/** `earlierLogged`: the earlier failures sent with this save reached the save log (else the phone keeps them). */
+export type FieldSaveResult = ({ ok: true } | { ok: false; message: string }) & { earlierLogged?: boolean };

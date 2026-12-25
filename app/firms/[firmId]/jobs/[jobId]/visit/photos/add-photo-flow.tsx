@@ -181,7 +181,7 @@ export function AddPhotoFlow(props: {
         setUploading(false);
       }
       if (!up.ok) {
-        rememberFailedAttempt(r, up.detail);
+        rememberFailedAttempt(props.firmId, r, up.detail);
         if (up.retry) setUploadFailed(NOT_SAVED);
         else setProblem(up.message);
         return;

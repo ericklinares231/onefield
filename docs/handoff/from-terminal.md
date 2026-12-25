@@ -15,6 +15,33 @@ Entry format:
 
 ---
 
+## 2026-12-25: Safety work before the first field day
+- Built: a removed tech loses access to everything, also their own past records, and
+  can't add to or check out a visit left open; final reports are saved by the server
+  only; a retried save never silently drops an edit; the clearance minimum is one
+  number at any size when the firm sets one number; clearance judged per work area in
+  the final report; notifications (NESHAP, DOLI) and permits print on the final report
+  and a missing permit is flagged; pump-calibration flags on the signed data sheet; the
+  failed-save log per firm, kept on the phone until logged; Sentry crash alerts (no
+  personal data, off until the owner adds the key); launch docs (dry-run.md,
+  owner-steps.md, 4 edge cases, "still shaky").
+- Commits / migrations: 41f366e … fd2ffc6; migrations 20261214000030 (removed member)
+  and 20261225000031 (server-only report saves, check-out needs membership) applied live
+  (Security Advisor: nothing new; save_final_report no longer callable by signed-in people).
+- Review routine: 493 unit tests pass/1 skip; rolled-back SQL trials for both migrations;
+  live check: a removed test tech sees 0 everywhere; browser check: the letter saved
+  through the server-only path. Whole-codebase /code-review (10) and /security-review
+  (2) findings fixed; branch /code-review 10 findings fixed; branch /security-review
+  none. New package: @sentry/nextjs 11.27.0.
+- Live?: merged to main and pushed.
+- Left / next: owner: set clearance minimums to 2/2/2; owner-steps.md (Supabase Pro +
+  restore test, Vercel rollback drill, Sentry key); the dry run with the IH; re-sign
+  the test daily logs once. Then the first field day (PCM only, paper in parallel),
+  then TEM results.
+- Questions: none.
+
+---
+
 ## 2026-12-14: Send for the final report (step 3a)
 - Built: "Send signed PDF" on the final report (reviewers and admins, when signed as it is
   now): the phone's share sheet, or on a computer a download and a new email with the

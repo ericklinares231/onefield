@@ -10,6 +10,7 @@ import {
   type Minimums,
   type MinimumsVersion,
   minimumsInEffect,
+  needFor,
   readMinimum,
   readMinimums,
   type SamplePurpose,
@@ -72,6 +73,19 @@ describe("the pilot firm's minimums (CLAUDE.md required cases)", () => {
   it("a day with prep work and abatement checks both; no answer checks nothing", () => {
     expect(areaMinimums(ctx({ activities: { prep: true, abatement: true, clearance: false } })).map((l) => l.rule)).toEqual(["prep_background", "abatement_area"]);
     expect(areaMinimums(ctx({ activities: null }))).toEqual([]);
+  });
+});
+
+describe("final clearance: one number at any size (the pilot firm's IH, 2026-12-12)", () => {
+  const ANY: Minimums = { ...PILOT, clearanceUnder1500: 2, clearanceUnder5000: 2, clearance5000Up: 2 };
+  const ctx = (squareFeet: number | null, m: Minimums) => ({ minimums: m, squareFeet, changes: [] as MinimumChange[], visit: { id: "v1", checkedInAt: "2026-12-12T12:00:00Z", checkedOutAt: null }, workArea: "Unit 1" });
+  it("2 at any size, with no containment size needed; Test job E's 5,200 SF needs 2", () => {
+    expect(needFor("clearance", ctx(null, ANY))).toEqual({ count: 2, why: "firm minimum, any containment size", change: null });
+    expect(needFor("clearance", ctx(5200, ANY))).toMatchObject({ count: 2 });
+  });
+  it("a firm that sets different numbers by size still needs the size", () => {
+    expect(needFor("clearance", ctx(null, PILOT))).toMatchObject({ problem: expect.stringContaining("No containment size") });
+    expect(needFor("clearance", ctx(5200, PILOT))).toMatchObject({ count: 4 });
   });
 });
 

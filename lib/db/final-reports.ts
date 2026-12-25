@@ -17,6 +17,8 @@ import { listClearanceAreas } from "./samples";
 import { contentHash, listSignoffs } from "./signoffs";
 import { getVisitDetails } from "./visit-details";
 import { listJobVisits } from "./visits";
+import { writeFinalReport } from "./final-report-secret";
+import { clearanceShortfalls } from "./dashboard-shortfalls";
 
 export async function getFirmWording(firmId: string): Promise<{ wording: FirmWording | null; raw: unknown; updatedAt: string | null }> {
   const supabase = await createSupabaseServerClient();
@@ -74,6 +76,7 @@ export type SaveKind = "draft" | "edit" | "change" | "letter";
 export type SaveResult = { ok: true; version: number } | { ok: false; stale: boolean; message: string };
 
 export async function saveFinalReport(
+  userId: string,
   jobId: string,
   expected: number,
   kind: SaveKind,
@@ -82,16 +85,8 @@ export async function saveFinalReport(
   basedOn: string[],
   request: string | null = null,
 ): Promise<SaveResult> {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("save_final_report", {
-    p_job: jobId,
-    p_expected: expected,
-    p_kind: kind,
-    p_letter: letter,
-    p_sections: sections,
-    p_request: request,
-    p_based_on: basedOn,
-  });
+  // Saved by the server only, after the callers' checks (the database refuses anyone else).
+  const { data, error } = await writeFinalReport({ userId, jobId, expected, kind, letter, sections, request, basedOn });
   if (error) {
     // 23505: two first saves of a new report at once; the other one won.
     if (error.code === "40001" || error.code === "23505") return { ok: false, stale: true, message: "Someone else saved this report in the meantime. Reload to see their changes; your text is still in the box." };
@@ -127,7 +122,6 @@ export async function listReportVersions(firmId: string, reportId: string): Prom
   });
 }
 
-/** clearanceMinimum is null when no containment size was recorded on the job (never guessed). */
 export type VisitExclusion = { excluded: boolean; reason: string; by: string; at: string };
 
 /** The newest decision per visit (whether it's left out of the final report). */
@@ -158,8 +152,8 @@ export async function decideVisitExclusion(firmId: string, jobId: string, visitI
 
 /** A visit that keeps the report from being made, or that was left out of it. */
 export type SourceVisit = { visitId: string; when: string; who: string; problem: string | null; exclusion: VisitExclusion | null };
-/** clearanceMinimum is null when no containment size was recorded on the job (never guessed). */
-export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearanceMinimum: number | null; visitNotes: SourceVisit[]; excludedVisitIds: string[] };
+/** clearanceMinimum is null only when the firm has no minimums; with no containment size recorded it's the firm's strictest number. */
+export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearanceMinimum: number | null; visitNotes: SourceVisit[]; excludedVisitIds: string[]; clearanceShortfalls: string[] };
 
 /**
  * The newest sign-off of every visit of the job, checked against the log as it is now.
@@ -173,6 +167,7 @@ export async function loadReportSources(firmId: string, jobId: string, state: st
   const visits: SignedVisit[] = [];
   const visitNotes: SourceVisit[] = [];
   const excludedVisitIds: string[] = [];
+  const signedVisitIds = new Set<string>();
   const exclusions = await listVisitExclusions(firmId, jobId);
   let largest = 0;
   for (const v of await listJobVisits(firmId, jobId)) {
@@ -203,6 +198,7 @@ export async function loadReportSources(firmId: string, jobId: string, state: st
       continue;
     }
     for (const sf of areas.values()) largest = Math.max(largest, sf);
+    signedVisitIds.add(v.id);
     visits.push({
       signoffId: latest.id,
       reportDate: now.reportDate,
@@ -217,7 +213,10 @@ export async function loadReportSources(firmId: string, jobId: string, state: st
   // The firm's minimum for the largest containment recorded; with no size recorded, its strictest
   // (the pilot firm uses one number for every size: IH, 2026-12-12). Never a lower guess.
   else min = largest > 0 ? clearanceMinimum(largest, minimums) : Math.max(minimums.clearanceUnder1500, minimums.clearanceUnder5000, minimums.clearance5000Up);
-  return { visits, problems, clearanceMinimum: min, visitNotes, excludedVisitIds };
+  // Each work area judged on its own, as on the visit page (not one total for the job).
+  const included = (await listJobVisits(firmId, jobId)).filter((v) => v.checkedOutAt && signedVisitIds.has(v.id));
+  const shortfalls = await clearanceShortfalls(firmId, jobId, included.map((v) => ({ id: v.id, checkedInAt: v.checkedInAt, checkedOutAt: v.checkedOutAt })));
+  return { visits, problems, clearanceMinimum: min, visitNotes, excludedVisitIds, clearanceShortfalls: shortfalls };
 }
 
 /** The signed-in person's titles for the signature block, one per line. */

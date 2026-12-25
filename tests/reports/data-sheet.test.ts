@@ -148,3 +148,13 @@ describe("the data sheet as it prints (Test job F)", () => {
     expect(row[3]).toBe("2.25 / 2.25");
   });
 });
+
+describe("pump calibration on the signed data sheet (code review 2026-12-14)", () => {
+  it("Test job F: the 15:05 background sample started before the pump was calibrated (18:00) is under COMMENTS; no calibration is too", () => {
+    const early = s("102926-10", { sampleType: "BG", purpose: "background", calibratedAt: t("18:00"), startedAt: t("15:05"), stoppedAt: t("15:41") });
+    const none = s("102926-11", { calibratedAt: null, startedAt: t("15:50"), stoppedAt: t("17:50") });
+    const sheet = buildDataSheet({ header: [], samples: [early, none], counts: new Map(), sampleTypes: [] });
+    expect(sheet.comments).toContain("102926-10: the sample started before the pump was calibrated.");
+    expect(sheet.comments).toContain("102926-11: no pump calibration recorded before this sample.");
+  });
+});

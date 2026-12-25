@@ -13,7 +13,7 @@ import { checkShortText } from "@/lib/checks/short-text";
 import { checkLaterTime, TIME_PROBLEM_TEXT } from "@/lib/checks/tap-time";
 import { isUuid } from "@/lib/checks/uuid";
 import type { FieldSaveRequest } from "./field-save-types";
-import { entryTime, fail, loadMyOpenVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
+import { entryTime, fail, loadMyOpenVisit, NOT_SAVED_RETRY, type Outcome, type Supabase, retryOutcome } from "./field-save-shared";
 import { sameWorkArea } from "./morning-setup";
 import { deletePhotoFiles, readIncoming, writePhoto } from "./photo-secret";
 import { incomingPath, MAX_PHOTO_BYTES, photoContentType, photoPath } from "./photo-storage";
@@ -31,9 +31,11 @@ export async function savePhoto(supabase: Supabase, firmId: string, userId: stri
   if (r.kind !== "jpeg" && r.kind !== "png") return fail(BAD_REQUEST, "bad kind");
 
   // A retry of a photo that already reached the server.
-  const { data: existing, error: existsError } = await supabase.from("visit_photos").select("id").eq("firm_id", firmId).eq("id", r.photoId).maybeSingle();
+  const { data: existing, error: existsError } = await supabase.from("visit_photos").select("where_on_site, work_area").eq("firm_id", firmId).eq("id", r.photoId).maybeSingle();
   if (existsError) return fail(NOT_SAVED_RETRY, existsError.message);
-  if (existing) return { ok: true };
+  // The work area is matched like the save does (case and spacing don't count).
+  const area = (a: unknown) => (typeof a === "string" ? a.trim().replace(/\s+/g, " ").toLowerCase() : null);
+  if (existing) return retryOutcome({ ...existing, work_area: area(existing.work_area) }, { where_on_site: r.whereOnSite, work_area: area(r.workArea) }, "photo");
 
   const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
   if ("ok" in visit) return visit;

@@ -57,6 +57,10 @@ export type FinalReportInput = {
   visits: SignedVisit[];
   /** The firm's final clearance minimum for this job (null when the firm has none set: a problem). */
   clearanceMinimum: number | null;
+  /** The job's notifications and permits, as recorded on the job (CLAUDE.md: they print on the report). */
+  notices?: { neshap: string | null; doli: string | null; permits: string | null; notNeeded: string | null; doliRequired: boolean };
+  /** Final clearance shortfalls per work area (the visit page's check); any one stops the clearance letter. */
+  clearanceShortfalls?: string[];
   /** The sign-offs the description was drafted from (null: not drafted). */
   draftedFrom?: string[] | null;
   sections: Sections | null;
@@ -150,13 +154,21 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
     .filter((s) => s.type !== "FC" && s.type !== "FB" && /^\d+(\.\d+)?$/.test(s.result) && Number(s.result) >= 0.01)
     .map((s) => `Sample ${s.id} (${s.type}, ${s.location}, ${s.date}) was ${s.result} f/cc, at or over 0.01. Decide whether the report should say so.`);
   const blanks = samples.filter((s) => s.type === "FB").length;
+  // Notifications and permits that must print but are missing (shown even before the letter is filled in).
+  const nt = input.notices;
+  if (nt && !nt.notNeeded && !nt.neshap) problems.push("The job has no NESHAP notification date (job page), and the report prints it.");
+  if (nt && !nt.notNeeded && !nt.permits?.trim()) problems.push("The job has no permit number (job page), and the report prints it.");
+  if (nt && nt.doliRequired && !nt.doli) problems.push("Virginia job with friable material: the DOLI notice date is missing (job page), and the report prints it.");
   let passes: boolean | null = null;
+  for (const line of input.clearanceShortfalls ?? []) problems.push(line);
   if (fc.length) {
     const over = fc.filter((s) => !s.result.startsWith("<"));
     const min = input.clearanceMinimum;
-    passes = over.length === 0 && min !== null && fc.length >= min;
+    const areaShort = input.clearanceShortfalls ?? [];
+    // Per work area, as on the visit page, when that check ran; the job-wide total only as a stand-in.
+    passes = input.clearanceShortfalls ? over.length === 0 && areaShort.length === 0 : over.length === 0 && min !== null && fc.length >= min;
     if (min === null) problems.push("The firm has no final clearance minimum set (Sampling minimums page).");
-    else if (fc.length < min) problems.push(`Final clearance: ${fc.length} sample${fc.length === 1 ? "" : "s"}, the firm's minimum is ${min}.`);
+    else if (!input.clearanceShortfalls && fc.length < min) problems.push(`Final clearance: ${fc.length} sample${fc.length === 1 ? "" : "s"}, the firm's minimum is ${min}.`);
     for (const s of over) problems.push(`Final clearance sample ${s.id} is ${s.result} f/cc, not below 0.01: the area doesn't pass, so no clearance letter.`);
   } else if (input.kind === "clearance") problems.push("No final clearance sample (FC) on the signed data sheets.");
 
@@ -207,6 +219,18 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
       { kind: "para", text: fill(w.scopeLeadIn, "before the scope table") },
       { kind: "table", columns: ["Location", "Material"], rows: input.scope.map((s) => [s.location, s.material]) },
     );
+    const n = input.notices;
+    if (n) {
+      const day = (ymd: string) => logDate(ymd).replace(/^\w+ /, "");
+      if (n.notNeeded) blocks.push({ kind: "para", text: `Notifications and permits: not required (${n.notNeeded}).` });
+      const lines = [
+        !n.notNeeded && n.neshap ? `NESHAP notification: ${day(n.neshap)}` : null,
+        // DOLI is still printed when required (Virginia friable work), whatever the "not needed" reason.
+        n.doli && (!n.notNeeded || n.doliRequired) ? `DOLI notification: ${day(n.doli)}` : null,
+        !n.notNeeded && n.permits?.trim() ? `Permit numbers: ${n.permits.trim()}` : null,
+      ].filter((l): l is string => l !== null);
+      if (lines.length) blocks.push({ kind: "lines", lines });
+    }
     if (input.kind === "monitoring") blocks.push({ kind: "para", text: fill(w.monitoring.responsibilities, "responsibilities") });
     for (const s of AI_SECTIONS) {
       const sentences = (input.sections?.[s.id] ?? []).map((x) => ({ ...x, problems: checkSentence(x, records) }));

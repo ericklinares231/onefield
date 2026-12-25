@@ -6,7 +6,7 @@ import "server-only";
 import { checkTapTime, TIME_PROBLEM_TEXT } from "@/lib/checks/tap-time";
 import { isUuid } from "@/lib/checks/uuid";
 import type { FieldSaveRequest } from "./field-save-types";
-import { entryTime, fail, loadMyOpenVisit, loadMyVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
+import { entryTime, fail, loadMyOpenVisit, loadMyVisit, NOT_SAVED_RETRY, type Outcome, type Supabase, retryOutcome } from "./field-save-shared";
 import { clearIncoming, clearUnusedPhotoFiles } from "./photo-secret";
 
 const MAX_NOTE = 4000;
@@ -56,7 +56,12 @@ export async function addNote(supabase: Supabase, firmId: string, userId: string
     later_reason: time.laterReason,
   });
   if (!error) return { ok: true };
-  if (error.code === "23505") return { ok: true }; // already saved by an earlier try
+  if (error.code === "23505") {
+    // Already saved by an earlier try: only if it's the same note.
+    const { data: saved, error: readError } = await supabase.from("visit_log").select("body, entered_later, later_reason").eq("firm_id", firmId).eq("id", r.lineId).maybeSingle();
+    if (readError || !saved) return fail(NOT_SAVED_RETRY, readError?.message ?? error.message);
+    return retryOutcome(saved, { body, entered_later: r.enteredLater !== null, later_reason: time.laterReason }, "note");
+  }
   return fail(NOT_SAVED_RETRY, error.message);
 }
 

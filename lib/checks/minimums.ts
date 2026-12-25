@@ -88,6 +88,12 @@ export function needFor(
   if (!ctx.minimums) return { problem: "No firm minimums were in place when this visit started." };
   if (rule === "prep_background") return { count: ctx.minimums.prepBackground, why: "firm minimum", change: null };
   if (rule === "abatement_area") return { count: ctx.minimums.abatementArea, why: "firm minimum", change: null };
+  // One number at every size (the pilot firm's IH, 2026-12-12: "2 whatever the containment
+  // size"): no size needed. Size bands apply only when the firm sets different numbers.
+  const m = ctx.minimums;
+  if (m.clearanceUnder1500 === m.clearanceUnder5000 && m.clearanceUnder5000 === m.clearance5000Up) {
+    return { count: m.clearanceUnder1500, why: "firm minimum, any containment size", change: null };
+  }
   if (ctx.squareFeet === null) return { problem: "No containment size recorded, so the number of clearance samples needed can't be worked out." };
   const count = clearanceMinimum(ctx.squareFeet, ctx.minimums);
   return { count, why: `${ctx.squareFeet.toLocaleString("en-US")} SF`, change: null };

@@ -29,12 +29,19 @@ import { addNote, checkIn, checkOut } from "./field-save-visit";
 
 const MAX_EARLIER_FAILURES = 20;
 
-async function logAttempts(supabase: Supabase, firmId: string, rows: Record<string, unknown>[]): Promise<void> {
-  if (rows.length === 0) return;
-  const { error } = await supabase.from("save_attempts").insert(rows);
-  // The save itself already happened (or failed with its own message); a
-  // missing log row is reported in the server log, not to the tech.
-  if (error) console.error(`Could not write the save log: ${error.message}`);
+/** Writes the earlier failures and this attempt; true when the earlier ones reached the log. */
+async function logAttempts(supabase: Supabase, earlier: Record<string, unknown>[], current: Record<string, unknown>): Promise<boolean> {
+  const { error } = await supabase.from("save_attempts").insert([...earlier, current]);
+  if (!error) return true;
+  // The save itself already happened (or failed with its own message); a missing log
+  // row is reported in the server log, not to the tech. This attempt is still logged
+  // on its own, and the phone keeps the earlier ones to send again.
+  console.error(`Could not write the save log: ${error.message}`);
+  if (earlier.length) {
+    const { error: again } = await supabase.from("save_attempts").insert(current);
+    if (again) console.error(`Could not write the save log: ${again.message}`);
+  }
+  return earlier.length === 0;
 }
 
 function handle(supabase: Supabase, firmId: string, userId: string, request: FieldSaveRequest): Promise<Outcome> {
@@ -88,7 +95,11 @@ export async function saveFieldEntry(
   const userId = claims?.claims.sub;
   if (typeof userId !== "string") return { ok: false, message: "You've been signed out. Sign in again." };
 
-  const earlier = context.earlierFailures.slice(0, MAX_EARLIER_FAILURES).map((f) => ({
+  // Only this firm's failures are logged under this firm (a tech can work for several).
+  const earlier = context.earlierFailures
+    .filter((f) => (f.firmId ?? firmId) === firmId)
+    .slice(0, MAX_EARLIER_FAILURES)
+    .map((f) => ({
     firm_id: firmId,
     user_id: userId,
     job_id: f.jobId && isUuid(f.jobId) ? f.jobId : null,
@@ -107,9 +118,7 @@ export async function saveFieldEntry(
     outcome = fail(NOT_SAVED_RETRY, String(e));
   }
 
-  await logAttempts(supabase, firmId, [
-    ...earlier,
-    {
+  const earlierLogged = await logAttempts(supabase, earlier, {
       firm_id: firmId,
       user_id: userId,
       job_id: jobIdOf(request),
@@ -119,8 +128,7 @@ export async function saveFieldEntry(
       error: outcome.ok ? null : outcome.detail.slice(0, 500),
       device_online: context.deviceOnline,
       tried_at: new Date().toISOString(),
-    },
-  ]);
+  });
 
-  return outcome.ok ? { ok: true } : { ok: false, message: outcome.message };
+  return outcome.ok ? { ok: true, earlierLogged } : { ok: false, message: outcome.message, earlierLogged };
 }
