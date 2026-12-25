@@ -37,6 +37,27 @@ deleting it when a decision changes.
   of app/globals.css (the logo README uses the same). Why: the owner's brand files,
   Dec 25; spinners on sub-second saves would only flicker.
 
+- **2026-12-25: Customers are onboarded by the app owner (concierge).** The owner
+  creates each firm in the owner console and invites its first admin; the firm's admin
+  invites their own reviewers and techs. Being the app owner is a separate list that
+  only a migration adds to, never a firm role: the firm-data rules never look at it,
+  and the owner sees a firm's data only when that firm's admin invites them (support
+  access, removed after). The console shows counts and setup done / not done; an email
+  only for an admin invitation still waiting. Every owner action goes in an add-only
+  owner log. Why: few firms, heavy setup per firm, legal records; agent reviews of the
+  plan (owner's request).
+- **2026-12-25: Firms have a status** (pilot, active, suspended, leaving, test). Stored
+  and shown now; it doesn't lock anyone out yet (that comes with billing). Nothing is
+  ever deleted; a firm that leaves gets its full export. "Test" firms aren't billed or
+  counted. Why: adding the column later means revisiting every rule.
+- **2026-12-25: Invitations expire after 7 days**, and a firm can't lose its last
+  admin (the database refuses it, even two admins removing each other at once). An
+  expired invitation shows on the Team page; inviting again sends a new link. Why: an
+  old admin invitation is the riskiest kind; a firm with no admin can't run itself.
+- **2026-12-25: The login rate limit is Supabase's own** limit on sign-in emails (the
+  app shows "too many emails, try again in a few minutes"). Owner's choice. No extra
+  limit on the owner console.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed

@@ -15,6 +15,8 @@ export type PendingInvitation = {
   email: string;
   role: Role;
   createdAt: string;
+  /** Invitations expire after 7 days (migration 20261225000032). */
+  expiresAt: string;
 };
 
 export type Team = {
@@ -34,7 +36,7 @@ export async function getTeam(firmId: string): Promise<Team> {
       .order("created_at"),
     supabase
       .from("invitations")
-      .select("id, email, role, created_at")
+      .select("id, email, role, created_at, expires_at")
       .eq("firm_id", firmId)
       .is("accepted_at", null)
       .is("revoked_at", null)
@@ -69,7 +71,7 @@ export async function getTeam(firmId: string): Promise<Team> {
       if (!isRole(row.role)) {
         throw new Error(`Invitation ${row.id} has an unknown role`);
       }
-      return { id: row.id, email: row.email, role: row.role, createdAt: row.created_at };
+      return { id: row.id, email: row.email, role: row.role, createdAt: row.created_at, expiresAt: row.expires_at };
     }),
   };
 }
@@ -117,7 +119,7 @@ export async function updateMember(
   firmId: string,
   userId: string,
   change: { role: Role } | { active: boolean },
-): Promise<void> {
+): Promise<"done" | "last-admin"> {
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("memberships")
@@ -126,9 +128,12 @@ export async function updateMember(
     .eq("user_id", userId)
     .select("user_id");
   if (error) {
+    // The database keeps at least one active admin per firm (migration 20261225000032).
+    if (error.code === "23514" && /at least one admin/.test(error.message)) return "last-admin";
     throw new Error(`Could not update the team member: ${error.message}`);
   }
   if (data.length !== 1) {
     throw new Error("That team member was not found");
   }
+  return "done";
 }

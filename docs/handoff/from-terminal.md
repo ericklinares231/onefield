@@ -15,6 +15,26 @@ Entry format:
 
 ---
 
+## 2026-12-25: Owner console
+- Built: the app owner's console (/owner): customer firms as counts and setup done / not
+  done, create a firm and invite its first admin (or resend the link), invite a new
+  admin, change a firm's status with a reason, the add-only owner log. Firm status
+  (pilot, active, suspended, leaving, test), stored and shown. Invitations expire after
+  7 days (shown on the Team page). A firm can't lose its last admin. Admins may change
+  only their firm's name and a member's role/active flag.
+- Commits / migrations: 83c2c89 … 9c4f7f6; migrations 20261225000032 and 33 applied live
+  (Security Advisor: only the expected notes).
+- Review routine: 509 unit tests; rolled-back SQL trials (8 of 8, 5 of 5); browser check of
+  non-owners (no link, /owner not found) and the Team page expiry; /code-review 3 found,
+  fixed; security check 2 found, fixed; /security-review none. Not run: the owner-side
+  screens in a browser (only the owner's own account is an owner; the owner will check
+  /owner on the live app). No new field screens.
+- Live?: merged to main (owner's standing approval, 2026-12-25).
+- Left / next: the owner checks /owner live; desktop office view, field fixes, passwords.
+- Questions: none.
+
+---
+
 ## 2026-12-25: Logo in the app
 - Built: the owner's logo files ("Twist in the lens") in public/brand/; browser tab and
   iPhone home-screen icons (app/icon.svg, app/favicon.ico, app/apple-icon.png); the
