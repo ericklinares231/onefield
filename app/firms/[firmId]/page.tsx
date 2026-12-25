@@ -3,7 +3,7 @@ import styles from "@/components/ui.module.css";
 import { hoursByTech, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
 import { needsAttention, SHORTFALL_DAYS } from "@/lib/checks/dashboard";
 import { checkJobSetup } from "@/lib/checks/job-setup";
-import { countFailedSaves, listCheckedOutSince, listFirmVisits, listJobsForSetupChecks } from "@/lib/db/dashboard";
+import { countFailedSaves, listCheckedOutSince, listFirmVisits, listJobsForSetupChecks, signedVisitIds } from "@/lib/db/dashboard";
 import { visitShortfalls } from "@/lib/db/dashboard-shortfalls";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
@@ -42,19 +42,31 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const sevenDaysAgo = new Date(now.getTime() - 7 * 86_400_000).toISOString();
 
   const shortfallSince = new Date(now.getTime() - SHORTFALL_DAYS * 86_400_000).toISOString();
-  const [visits, jobs, failedSaves, checkedOut] = await Promise.all([
+  // Daily logs to sign: visits checked out in the last 30 days, with visit details, no sign-off yet.
+  const signSince = new Date(now.getTime() - 30 * 86_400_000).toISOString();
+  const [visits, jobs, failedSaves, checkedOut, recent] = await Promise.all([
     listFirmVisits(firmId, since),
     listJobsForSetupChecks(firmId),
     firm.role === "admin" ? countFailedSaves(firmId, sevenDaysAgo) : Promise.resolve(null),
     listCheckedOutSince(firmId, shortfallSince),
+    listCheckedOutSince(firmId, signSince),
   ]);
-  const [details, short] = await Promise.all([
+  const [details, short, recentDetails, signed] = await Promise.all([
     latestDetailsFor(
       firmId,
       visits.map((v) => v.id),
     ),
     visitShortfalls(firmId, checkedOut),
+    latestDetailsFor(
+      firmId,
+      recent.map((v) => v.id),
+    ),
+    signedVisitIds(
+      firmId,
+      recent.map((v) => v.id),
+    ),
   ]);
+  const toSign = recent.filter((v) => recentDetails.has(v.id) && !signed.has(v.id));
 
   const attention = needsAttention(
     {
@@ -62,6 +74,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       shortfalls: short,
       jobs: jobs.map((j) => ({ id: j.id, address: j.address, flags: checkJobSetup(j.input) })),
       failedSaves,
+      toSign,
     },
     firmId,
     now,
@@ -75,7 +88,7 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
     : null;
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.wide}`}>
       <Link href="/" className={styles.back}>
         ← Your firms
       </Link>
@@ -90,9 +103,15 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       </div>
       <p className={styles.muted}>As of when you opened this page. Refresh to update.</p>
 
-      <OnSiteNow firmId={firmId} visits={visits.filter((v) => !v.checkedOutAt)} now={now} />
-      <NeedsAttention items={attention} />
-      {hours ? <HoursByTech rows={hours} weeks={weeks} /> : <PickWeek />}
+      <div className={styles.columns}>
+        <div className={styles.side}>
+          <OnSiteNow firmId={firmId} visits={visits.filter((v) => !v.checkedOutAt)} now={now} />
+        </div>
+        <div className={styles.mainColumn}>
+          <NeedsAttention items={attention} />
+          {hours ? <HoursByTech rows={hours} weeks={weeks} /> : <PickWeek />}
+        </div>
+      </div>
     </main>
   );
 }

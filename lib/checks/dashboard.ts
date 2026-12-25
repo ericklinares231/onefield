@@ -33,13 +33,25 @@ export type DashJob = { id: string; address: string; flags: SetupFlag[] };
 
 export type Attention = { key: string; text: string; href: string };
 
+/** A checked-out visit whose daily log has visit details but no reviewer sign-off yet. */
+export type ToSign = { id: string; jobId: string; jobAddress: string; techName: string };
+
 export function needsAttention(
-  input: { visits: DashVisit[]; shortfalls?: ShortfallVisit[]; jobs: DashJob[]; failedSaves: number | null },
+  input: { visits: DashVisit[]; shortfalls?: ShortfallVisit[]; jobs: DashJob[]; failedSaves: number | null; toSign?: ToSign[] },
   firmId: string,
   now: Date,
 ): Attention[] {
   const job = (id: string) => `/firms/${firmId}/jobs/${id}`;
   const items: Attention[] = [];
+
+  // 0. Daily logs waiting for a reviewer's signature (first: it's the office's own job).
+  for (const v of input.toSign ?? []) {
+    items.push({
+      key: `sign-${v.id}`,
+      text: `Sign the daily log: ${v.jobAddress} (${v.techName}'s visit).`,
+      href: `${job(v.jobId)}/visits/${v.id}`,
+    });
+  }
 
   // 1. Still checked in after a long time: probably forgot to check out.
   for (const v of input.visits) {

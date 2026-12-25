@@ -115,3 +115,13 @@ describe("needsAttention", () => {
     });
   });
 });
+
+describe("needsAttention: daily logs to sign", () => {
+  it("a daily log waiting for a signature comes first and opens the visit", () => {
+    const items = run([visit({ id: "v2", checkedOutAt: "2026-11-28T12:00:00Z" })], {
+      toSign: [{ id: "v9", jobId: "j9", jobAddress: "9 Example Ct", techName: "Tech B" }],
+    });
+    expect(items[0]).toEqual({ key: "sign-v9", text: "Sign the daily log: 9 Example Ct (Tech B's visit).", href: "/firms/f1/jobs/j9/visits/v9" });
+    expect(items).toHaveLength(2);
+  });
+});

@@ -137,3 +137,12 @@ export async function countFailedSaves(firmId: string, since: string): Promise<n
   if (count === null) throw new Error("The failed-save count came back empty");
   return count;
 }
+
+/** Which of these visits have at least one reviewer sign-off on their daily log. */
+export async function signedVisitIds(firmId: string, visitIds: string[]): Promise<Set<string>> {
+  if (visitIds.length === 0) return new Set();
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.from("report_signoffs").select("visit_id").eq("firm_id", firmId).in("visit_id", visitIds);
+  if (error) throw new Error(`Could not load the daily log sign-offs: ${error.message}`);
+  return new Set((data ?? []).map((r) => r.visit_id as string));
+}

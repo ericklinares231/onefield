@@ -15,7 +15,7 @@ export default async function JobsPage({ params, searchParams }: PageProps<"/fir
   const jobs = await listFirmJobs(firmId);
 
   return (
-    <main className={styles.page}>
+    <main className={`${styles.page} ${styles.wide}`}>
       <Link href="/" className={styles.back}>
         ← Your firms
       </Link>
