@@ -78,7 +78,7 @@ describe("the pilot firm's minimums (CLAUDE.md required cases)", () => {
 
 describe("final clearance: one number at any size (the pilot firm's IH, 2026-12-12)", () => {
   const ANY: Minimums = { ...PILOT, clearanceUnder1500: 2, clearanceUnder5000: 2, clearance5000Up: 2 };
-  const ctx = (squareFeet: number | null, m: Minimums) => ({ minimums: m, squareFeet, changes: [], visit: { checkedInAt: "2026-12-12T12:00:00Z", checkedOutAt: null }, workArea: "Unit 1" });
+  const ctx = (squareFeet: number | null, m: Minimums) => ({ minimums: m, squareFeet, changes: [] as MinimumChange[], visit: { id: "v1", checkedInAt: "2026-12-12T12:00:00Z", checkedOutAt: null }, workArea: "Unit 1" });
   it("2 at any size, with no containment size needed; Test job E's 5,200 SF needs 2", () => {
     expect(needFor("clearance", ctx(null, ANY))).toEqual({ count: 2, why: "firm minimum, any containment size", change: null });
     expect(needFor("clearance", ctx(5200, ANY))).toMatchObject({ count: 2 });
