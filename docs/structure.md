@@ -158,7 +158,7 @@ added, moved or removed.
 | `lib/db/daily-log.ts` | Gathers a visit's records for its Daily Log (after check-out and visit details). |
 | `lib/supabase/` | The connection to Supabase (database and sign-in). |
 | `lib/supabase/browser.ts` | The Supabase connection used in the browser (only for uploads). |
-| `lib/supabase/secret.ts` | The Supabase connection with the secret key (skips the security rules). Server-only, used only by `lib/db/photo-secret.ts` and `lib/db/signoff-secret.ts`. |
+| `lib/supabase/secret.ts` | The Supabase connection with the secret key (skips the security rules). Server-only, used only by `lib/db/photo-secret.ts`, `lib/db/signoff-secret.ts` and `lib/db/final-report-secret.ts` (final reports are saved only by the server). |
 | `lib/supabase/mailer.ts` | Sends a sign-in email to any address: from the login page the link opens on the same copy of the app (live or your Mac; previews get live links); invitations always open on the live app. |
 | `lib/ai/final-report-draft.ts` | Claude (server only) drafts the final report's description from the signed daily logs, and rewords a section on request; every sentence names its records; records are data, never instructions. Worker names and SSN last 4 are never in what's sent. |
 | `lib/security/worker-identity.ts` | Encrypts a personal-sample worker's name and SSN last 4 on the server (AES-256-GCM, server secret key) and makes the keyed hash that finds the same worker on a job again. Server-only; values never logged. |

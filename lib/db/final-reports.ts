@@ -17,6 +17,7 @@ import { listClearanceAreas } from "./samples";
 import { contentHash, listSignoffs } from "./signoffs";
 import { getVisitDetails } from "./visit-details";
 import { listJobVisits } from "./visits";
+import { writeFinalReport } from "./final-report-secret";
 import { clearanceShortfalls } from "./dashboard-shortfalls";
 
 export async function getFirmWording(firmId: string): Promise<{ wording: FirmWording | null; raw: unknown; updatedAt: string | null }> {
@@ -75,6 +76,7 @@ export type SaveKind = "draft" | "edit" | "change" | "letter";
 export type SaveResult = { ok: true; version: number } | { ok: false; stale: boolean; message: string };
 
 export async function saveFinalReport(
+  userId: string,
   jobId: string,
   expected: number,
   kind: SaveKind,
@@ -83,16 +85,8 @@ export async function saveFinalReport(
   basedOn: string[],
   request: string | null = null,
 ): Promise<SaveResult> {
-  const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.rpc("save_final_report", {
-    p_job: jobId,
-    p_expected: expected,
-    p_kind: kind,
-    p_letter: letter,
-    p_sections: sections,
-    p_request: request,
-    p_based_on: basedOn,
-  });
+  // Saved by the server only, after the callers' checks (the database refuses anyone else).
+  const { data, error } = await writeFinalReport({ userId, jobId, expected, kind, letter, sections, request, basedOn });
   if (error) {
     // 23505: two first saves of a new report at once; the other one won.
     if (error.code === "40001" || error.code === "23505") return { ok: false, stale: true, message: "Someone else saved this report in the meantime. Reload to see their changes; your text is still in the box." };
@@ -128,7 +122,6 @@ export async function listReportVersions(firmId: string, reportId: string): Prom
   });
 }
 
-/** clearanceMinimum is null when no containment size was recorded on the job (never guessed). */
 export type VisitExclusion = { excluded: boolean; reason: string; by: string; at: string };
 
 /** The newest decision per visit (whether it's left out of the final report). */
@@ -159,7 +152,7 @@ export async function decideVisitExclusion(firmId: string, jobId: string, visitI
 
 /** A visit that keeps the report from being made, or that was left out of it. */
 export type SourceVisit = { visitId: string; when: string; who: string; problem: string | null; exclusion: VisitExclusion | null };
-/** clearanceMinimum is null when no containment size was recorded on the job (never guessed). */
+/** clearanceMinimum is null only when the firm has no minimums; with no containment size recorded it's the firm's strictest number. */
 export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearanceMinimum: number | null; visitNotes: SourceVisit[]; excludedVisitIds: string[]; clearanceShortfalls: string[] };
 
 /**

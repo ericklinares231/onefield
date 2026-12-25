@@ -40,65 +40,86 @@ reset role;
 set local role authenticated;
 
 
--- 1. The assigned tech drafts (version 1) and edits (version 2); a stale save is refused.
+-- 1. Signed-in people can't save a report themselves (only the server can, migration 31).
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
 do $$
 begin
-  if public.save_final_report('00000000-0000-0000-0000-0000000010b1', 0, 'draft', null, '{"observations":[]}', null, array['00000000-0000-0000-0000-0000000005f1']::uuid[]) <> 1 then raise exception 'FAIL 1a'; end if;
-  if public.save_final_report('00000000-0000-0000-0000-0000000010b1', 1, 'edit', null, '{"observations":[{"text":"x","sources":null}]}', null, array['00000000-0000-0000-0000-0000000005f1']::uuid[]) <> 2 then raise exception 'FAIL 1b'; end if;
   begin
-    perform public.save_final_report('00000000-0000-0000-0000-0000000010b1', 1, 'edit', null, '{}', null, '{}');
-    raise exception 'FAIL 1c: a stale save went through';
-  exception when serialization_failure then null;
-  end;
-  begin
-    perform public.save_final_report('00000000-0000-0000-0000-0000000010b1', 2, 'change', null, '{}', '  ', '{}');
-    raise exception 'FAIL 1d: a change without the request';
-  exception when invalid_parameter_value then null;
-  end;
-  begin
-    perform public.save_final_report('00000000-0000-0000-0000-0000000010b1', 2, 'edit', null, '{}', null, array['00000000-0000-0000-0000-000000000999']::uuid[]);
-    raise exception 'FAIL 1e: based on a sign-off of another job';
-  exception when invalid_parameter_value then null;
-  end;
-  if (select count(*) from public.final_report_versions) <> 2 then raise exception 'FAIL 1f: versions not kept'; end if;
-  begin
-    update public.final_report_versions set request = 'x';
-    raise exception 'FAIL 1g: a version was edited';
-  exception when insufficient_privilege then null;
-  end;
-  begin
-    update public.final_reports set version = 9;
-    raise exception 'FAIL 1h: the report was written directly';
+    perform public.save_final_report('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000010b1', 0, 'draft', null, '{}', null, '{}');
+    raise exception 'FAIL 1z: a signed-in person saved a report directly';
   exception when insufficient_privilege then null;
   end;
 end $$;
 
--- 2. A tech not on the job, and another firm's admin, can't see or save it.
-select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
+-- 2. The server saves for the assigned tech: a draft (version 1) and an edit (version 2); a stale save is refused.
+reset role;
+set local role service_role;
 do $$
 begin
-  if exists (select 1 from public.final_reports) or exists (select 1 from public.final_report_versions) then raise exception 'FAIL 2a: unassigned tech saw it'; end if;
+  if public.save_final_report('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000010b1', 0, 'draft', null, '{"observations":[]}', null, array['00000000-0000-0000-0000-0000000005f1']::uuid[]) <> 1 then raise exception 'FAIL 2a'; end if;
+  if public.save_final_report('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000010b1', 1, 'edit', null, '{"observations":[{"text":"x","sources":null}]}', null, array['00000000-0000-0000-0000-0000000005f1']::uuid[]) <> 2 then raise exception 'FAIL 2b'; end if;
   begin
-    perform public.save_final_report('00000000-0000-0000-0000-0000000010b1', 2, 'edit', null, '{}', null, '{}');
-    raise exception 'FAIL 2b: unassigned tech saved';
+    perform public.save_final_report('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000010b1', 1, 'edit', null, '{}', null, '{}');
+    raise exception 'FAIL 2c: a stale save went through';
+  exception when serialization_failure then null;
+  end;
+  begin
+    perform public.save_final_report('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000010b1', 2, 'change', null, '{}', '  ', '{}');
+    raise exception 'FAIL 2d: a change without the request';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.save_final_report('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000010b1', 2, 'edit', null, '{}', null, array['00000000-0000-0000-0000-000000000999']::uuid[]);
+    raise exception 'FAIL 2e: based on a sign-off of another job';
+  exception when invalid_parameter_value then null;
+  end;
+  if (select count(*) from public.final_report_versions v join public.final_reports r on r.id = v.report_id where r.job_id = '00000000-0000-0000-0000-0000000010b1') <> 2 then raise exception 'FAIL 2f: versions not kept'; end if;
+  -- For a tech not on the job, or another firm's admin, the server's save is refused too.
+  begin
+    perform public.save_final_report('00000000-0000-0000-0000-0000000000a3', '00000000-0000-0000-0000-0000000010b1', 2, 'edit', null, '{}', null, '{}');
+    raise exception 'FAIL 2g: saved for a tech not on the job';
   exception when insufficient_privilege then null;
   end;
   begin
+    perform public.save_final_report('00000000-0000-0000-0000-0000000000b0', '00000000-0000-0000-0000-0000000010b1', 2, 'edit', null, '{}', null, '{}');
+    raise exception 'FAIL 2h: saved for another firm';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;
+set local role authenticated;
+
+-- 2b. Nobody writes the report or its versions directly.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+do $$
+begin
+  begin
+    update public.final_report_versions set request = 'x';
+    raise exception 'FAIL 2i: a version was edited';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.final_reports set version = 9;
+    raise exception 'FAIL 2j: the report was written directly';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+
+-- 2c. The job's tech sees the report; a tech not on the job, and another firm's admin, can't see it or ask Claude.
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
+do $$
+begin
+  if exists (select 1 from public.final_reports) or exists (select 1 from public.final_report_versions) then raise exception 'FAIL 2k: unassigned tech saw it'; end if;
+  begin
     perform public.claim_ai_request('00000000-0000-0000-0000-0000000010b1', 'final_report_draft');
-    raise exception 'FAIL 2c: unassigned tech asked Claude';
+    raise exception 'FAIL 2l: unassigned tech asked Claude';
   exception when insufficient_privilege then null;
   end;
 end $$;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b0","role":"authenticated"}', true);
 do $$
 begin
-  if exists (select 1 from public.final_reports) then raise exception 'FAIL 2d: another firm saw it'; end if;
-  begin
-    perform public.save_final_report('00000000-0000-0000-0000-0000000010b1', 2, 'edit', null, '{}', null, '{}');
-    raise exception 'FAIL 2e: another firm saved';
-  exception when insufficient_privilege then null;
-  end;
+  if exists (select 1 from public.final_reports) then raise exception 'FAIL 2m: another firm saw it'; end if;
 end $$;
 
 -- 3. Wording: the admin writes it; the reviewer and techs read it, never write it.
