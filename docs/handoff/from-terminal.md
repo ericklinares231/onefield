@@ -15,6 +15,27 @@ Entry format:
 
 ---
 
+## 2026-12-25: Logo in the app
+- Built: the owner's logo files ("Twist in the lens") in public/brand/; browser tab and
+  iPhone home-screen icons (app/icon.svg, app/favicon.ico, app/apple-icon.png); the
+  wordmark replaces the plain "OneField" text on the home and sign-in screens; the
+  loading spinner beside the longer waits (Claude drafting or rewording, reading a
+  document or photo, uploading a photo, getting a signed PDF, showing worker names),
+  the on-orange version on orange buttons. Colors unchanged (globals.css). The
+  favicon was re-saved as RGBA (the build refused the RGB one), same pixels.
+- Commits / migrations: 5dd1d15, 378bbc0, 647786f; no migrations.
+- Review routine: types, lint and 509 unit tests pass; screenshots at iPhone and desktop
+  size in OneField-reports/screenshots/brand-logo; /code-review (low): no findings.
+  /security-review not run: images and display only (no route, sign-in or data change);
+  the SVGs were checked for scripts and outside links (none). No new field screens, so
+  the edge-case list and slow-4G check don't apply.
+- Live?: merged to main when the owner says so.
+- Left / next: the desktop office view and the owner console (plan and mockups done,
+  waiting on the owner's yes); the Job F replay is running.
+- Questions: none.
+
+---
+
 ## 2026-12-25: End-to-end dry run, two fixes
 - Built: a full pretend day on a fresh test job (office setup, tech day at iPhone size
   with a failing then passing manometer, 4 samples with one drifting pump, photo, note,
