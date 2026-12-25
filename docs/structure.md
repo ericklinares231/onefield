@@ -49,7 +49,8 @@ added, moved or removed.
 | `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/` | `/firms/…/jobs/…/visits/…` | One visit, read-only: the daily report preview. `day-header.tsx` shows the visit details as they'll print (with flags for the reviewer and every edit), or "Visit details missing"; below it the Summary of activities (Time / Activity). `sign-panel.tsx` and `signing.ts`: Review and sign (office). Send signed PDF uses `components/send-signed-copy.tsx`. |
 | `app/firms/[firmId]/jobs/[jobId]/visits/[visitId]/details/` | `/firms/…/jobs/…/visits/…/details` | End of day, step 2 of 2: visit details (address, on site from/to, lunch, mileage, expenses; total hours worked out). Opens right after check-out; the tech can come back to fill in or edit (each save is a new version). |
 | `app/firms/[firmId]/saves/` | `/firms/…/saves` | Field save report (admins): how many field saves failed and whether the phone was offline. |
-| `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. |
+| `app/firms/[firmId]/team/` | `/firms/…/team` | A firm's Team page (admins only): invite people, change roles, remove, cancel invitations. Shows when each invitation's link expires (7 days). |
+| `app/owner/` | `/owner` | The owner console (the app owner only): customer firms as counts and setup done / not done, create a firm and invite its first admin, invite a new admin, change a firm's status with a reason, the owner log. Never a firm's jobs, clients, people's names or reports. |
 | `app/auth/signout/` | `/auth/signout` | Signs you out. |
 
 ## Logic (`lib/`)
@@ -106,6 +107,7 @@ added, moved or removed.
 | `lib/db/` | All reading and saving of data. Screens never talk to the database directly. |
 | `lib/db/session.ts` | Who is signed in (or send them to login). |
 | `lib/db/memberships.ts` | Which firms you belong to, your role in each, and the "admins only" page check. |
+| `lib/db/owner.ts` | The owner console's reads and writes, all through database functions that check the owner list. |
 | `lib/db/team.ts` | A firm's members and invitations: list, invite, cancel, change role, remove. |
 | `lib/db/jobs.ts` | Jobs: list, get one, create, notifications, status, delete (admins; also removes the job's files). |
 | `lib/db/job-people.ts` | Who is assigned to a job: list, assign, remove. |

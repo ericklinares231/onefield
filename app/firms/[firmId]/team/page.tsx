@@ -6,6 +6,7 @@ import { cancelInvite, changeRole, inviteMember, setMemberActive } from "./actio
 import { ROLE_LABEL } from "@/components/labels";
 import styles from "@/components/ui.module.css";
 import { Flag } from "@/components/flag";
+import { LocalTime } from "@/components/local-time";
 
 
 // partial: the invitation was saved but its email was not sent (shown gold, not red).
@@ -35,6 +36,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/fir
   const user = await requireUser();
   const firm = await requireFirmRole(user.id, firmId, ["admin"]);
   const team = await getTeam(firmId);
+  const now = new Date().getTime();
 
   const msgKey = typeof query.msg === "string" ? query.msg : undefined;
   const message = msgKey ? MESSAGES[msgKey] : undefined;
@@ -149,6 +151,13 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/fir
                 <div className={styles.who}>
                   <span className={styles.name}>{inv.email}</span>
                   <span className={styles.muted}>Invited as {ROLE_LABEL[inv.role]}</span>
+                  {Date.parse(inv.expiresAt) > now ? (
+                    <span className={styles.muted}>
+                      Link expires <LocalTime iso={inv.expiresAt} withDate />
+                    </span>
+                  ) : (
+                    <Flag kind="review">Expired. Invite them again to send a new link.</Flag>
+                  )}
                 </div>
                 <form action={cancel}>
                   <input type="hidden" name="invitationId" value={inv.id} />

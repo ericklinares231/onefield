@@ -15,6 +15,8 @@ export type PendingInvitation = {
   email: string;
   role: Role;
   createdAt: string;
+  /** Invitations expire after 7 days (migration 20261225000032). */
+  expiresAt: string;
 };
 
 export type Team = {
@@ -34,7 +36,7 @@ export async function getTeam(firmId: string): Promise<Team> {
       .order("created_at"),
     supabase
       .from("invitations")
-      .select("id, email, role, created_at")
+      .select("id, email, role, created_at, expires_at")
       .eq("firm_id", firmId)
       .is("accepted_at", null)
       .is("revoked_at", null)
@@ -69,7 +71,7 @@ export async function getTeam(firmId: string): Promise<Team> {
       if (!isRole(row.role)) {
         throw new Error(`Invitation ${row.id} has an unknown role`);
       }
-      return { id: row.id, email: row.email, role: row.role, createdAt: row.created_at };
+      return { id: row.id, email: row.email, role: row.role, createdAt: row.created_at, expiresAt: row.expires_at };
     }),
   };
 }
