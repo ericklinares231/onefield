@@ -1,0 +1,110 @@
+/* The owner console: wide on a computer, stacks on a phone. A dark band with an
+   OWNER badge, so it never looks like a customer's screen. */
+.band {
+  background: var(--ink);
+  color: #ffffff;
+  padding: 14px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.badge {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background: var(--accent);
+  color: #ffffff;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+.bandLink {
+  margin-left: auto;
+  color: #ffffff;
+  font-size: 15px;
+}
+
+.bandLink:hover {
+  color: var(--accent-tint);
+}
+
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+.main {
+  flex: 999 1 640px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.side {
+  flex: 1 1 320px;
+  min-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.scroll {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.small {
+  font-size: 14px;
+}
+
+.done {
+  color: var(--ok);
+}
+
+.todo {
+  color: var(--warn);
+}
+
+.bad {
+  color: var(--danger);
+}
+
+.manage {
+  margin-top: 8px;
+}
+
+.manage summary {
+  cursor: pointer;
+  color: var(--accent-dark);
+  font-size: 15px;
+}
+
+.manageForms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 10px;
+}
+
+.manageForms form {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

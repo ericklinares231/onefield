@@ -4,6 +4,7 @@ import { SignOutButton } from "@/components/sign-out-button";
 import { claimMyInvitations } from "@/lib/db/invitations";
 import { listMyAssignedJobs } from "@/lib/db/jobs";
 import { listMyFirms } from "@/lib/db/memberships";
+import { amIAppOwner } from "@/lib/db/owner";
 import { requireUser } from "@/lib/db/session";
 import styles from "./home.module.css";
 import ui from "@/components/ui.module.css";
@@ -15,7 +16,7 @@ export default async function HomePage() {
   const user = await requireUser();
   // Someone already signed in may have been invited since: accept it now.
   await claimMyInvitations();
-  const [firms, myJobs] = await Promise.all([listMyFirms(user.id), listMyAssignedJobs(user.id)]);
+  const [firms, myJobs, owner] = await Promise.all([listMyFirms(user.id), listMyAssignedJobs(user.id), amIAppOwner()]);
   const firmName = new Map(firms.map((f) => [f.firmId, f.firmName]));
   const openJobs = myJobs.filter((j) => j.status !== "complete" && firmName.has(j.firmId));
 
@@ -27,6 +28,12 @@ export default async function HomePage() {
       </header>
 
       <p className={ui.muted}>Signed in as {user.email}</p>
+
+      {owner && (
+        <Link href="/owner" className={`${ui.secondary} ${f.buttonLink}`}>
+          Owner console: customers
+        </Link>
+      )}
 
       {openJobs.length > 0 && (
         <section className={styles.section}>
