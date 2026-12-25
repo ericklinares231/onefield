@@ -17,6 +17,7 @@ import { listClearanceAreas } from "./samples";
 import { contentHash, listSignoffs } from "./signoffs";
 import { getVisitDetails } from "./visit-details";
 import { listJobVisits } from "./visits";
+import { clearanceShortfalls } from "./dashboard-shortfalls";
 
 export async function getFirmWording(firmId: string): Promise<{ wording: FirmWording | null; raw: unknown; updatedAt: string | null }> {
   const supabase = await createSupabaseServerClient();
@@ -159,7 +160,7 @@ export async function decideVisitExclusion(firmId: string, jobId: string, visitI
 /** A visit that keeps the report from being made, or that was left out of it. */
 export type SourceVisit = { visitId: string; when: string; who: string; problem: string | null; exclusion: VisitExclusion | null };
 /** clearanceMinimum is null when no containment size was recorded on the job (never guessed). */
-export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearanceMinimum: number | null; visitNotes: SourceVisit[]; excludedVisitIds: string[] };
+export type ReportSources = { visits: SignedVisit[]; problems: string[]; clearanceMinimum: number | null; visitNotes: SourceVisit[]; excludedVisitIds: string[]; clearanceShortfalls: string[] };
 
 /**
  * The newest sign-off of every visit of the job, checked against the log as it is now.
@@ -173,6 +174,7 @@ export async function loadReportSources(firmId: string, jobId: string, state: st
   const visits: SignedVisit[] = [];
   const visitNotes: SourceVisit[] = [];
   const excludedVisitIds: string[] = [];
+  const signedVisitIds = new Set<string>();
   const exclusions = await listVisitExclusions(firmId, jobId);
   let largest = 0;
   for (const v of await listJobVisits(firmId, jobId)) {
@@ -203,6 +205,7 @@ export async function loadReportSources(firmId: string, jobId: string, state: st
       continue;
     }
     for (const sf of areas.values()) largest = Math.max(largest, sf);
+    signedVisitIds.add(v.id);
     visits.push({
       signoffId: latest.id,
       reportDate: now.reportDate,
@@ -217,7 +220,10 @@ export async function loadReportSources(firmId: string, jobId: string, state: st
   // The firm's minimum for the largest containment recorded; with no size recorded, its strictest
   // (the pilot firm uses one number for every size: IH, 2026-12-12). Never a lower guess.
   else min = largest > 0 ? clearanceMinimum(largest, minimums) : Math.max(minimums.clearanceUnder1500, minimums.clearanceUnder5000, minimums.clearance5000Up);
-  return { visits, problems, clearanceMinimum: min, visitNotes, excludedVisitIds };
+  // Each work area judged on its own, as on the visit page (not one total for the job).
+  const included = (await listJobVisits(firmId, jobId)).filter((v) => v.checkedOutAt && signedVisitIds.has(v.id));
+  const shortfalls = await clearanceShortfalls(firmId, jobId, included.map((v) => ({ id: v.id, checkedInAt: v.checkedInAt, checkedOutAt: v.checkedOutAt })));
+  return { visits, problems, clearanceMinimum: min, visitNotes, excludedVisitIds, clearanceShortfalls: shortfalls };
 }
 
 /** The signed-in person's titles for the signature block, one per line. */

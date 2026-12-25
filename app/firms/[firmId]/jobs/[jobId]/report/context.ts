@@ -66,6 +66,7 @@ export async function loadReportContext(firmId: string, jobId: string): Promise<
       .map((m) => ({ location: [m.workArea, m.locations].filter((x) => x?.trim()).join(" - "), material: m.material })),
     visits: sources.visits,
     clearanceMinimum: sources.clearanceMinimum,
+    clearanceShortfalls: sources.clearanceShortfalls,
     sections: stored?.sections ?? null,
     draftedFrom: stored?.sections ? stored.basedOn : null,
   };

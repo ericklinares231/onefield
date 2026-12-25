@@ -57,6 +57,8 @@ export type FinalReportInput = {
   visits: SignedVisit[];
   /** The firm's final clearance minimum for this job (null when the firm has none set: a problem). */
   clearanceMinimum: number | null;
+  /** Final clearance shortfalls per work area (the visit page's check); any one stops the clearance letter. */
+  clearanceShortfalls?: string[];
   /** The sign-offs the description was drafted from (null: not drafted). */
   draftedFrom?: string[] | null;
   sections: Sections | null;
@@ -151,10 +153,12 @@ export function buildFinalReport(input: FinalReportInput): FinalReport {
     .map((s) => `Sample ${s.id} (${s.type}, ${s.location}, ${s.date}) was ${s.result} f/cc, at or over 0.01. Decide whether the report should say so.`);
   const blanks = samples.filter((s) => s.type === "FB").length;
   let passes: boolean | null = null;
+  for (const line of input.clearanceShortfalls ?? []) problems.push(line);
   if (fc.length) {
     const over = fc.filter((s) => !s.result.startsWith("<"));
     const min = input.clearanceMinimum;
-    passes = over.length === 0 && min !== null && fc.length >= min;
+    const areaShort = input.clearanceShortfalls ?? [];
+    passes = over.length === 0 && min !== null && fc.length >= min && areaShort.length === 0;
     if (min === null) problems.push("The firm has no final clearance minimum set (Sampling minimums page).");
     else if (fc.length < min) problems.push(`Final clearance: ${fc.length} sample${fc.length === 1 ? "" : "s"}, the firm's minimum is ${min}.`);
     for (const s of over) problems.push(`Final clearance sample ${s.id} is ${s.result} f/cc, not below 0.01: the area doesn't pass, so no clearance letter.`);

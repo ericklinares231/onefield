@@ -90,6 +90,13 @@ describe("the final report", () => {
     expect(said.problems).toEqual([]);
   });
 
+  it("a work area short of its clearance samples (checked per area, as on the visit page) stops the letter", () => {
+    const r = buildFinalReport(base({ clearanceShortfalls: ["Final clearance, Unit 2: 1 of 2 final clearance samples."] }));
+    expect(r.passes).toBe(false);
+    expect(r.problems).toContain("Final clearance, Unit 2: 1 of 2 final clearance samples.");
+    expect(text(r)).not.toContain("Every final clearance sample was below 0.01 f/cc.");
+  });
+
   it("one clearance sample is under the firm's minimum (2)", () => {
     const r = buildFinalReport(base({ clearanceMinimum: 3 }));
     expect(r.problems).toContain("Final clearance: 2 samples, the firm's minimum is 3.");
