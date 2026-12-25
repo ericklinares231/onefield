@@ -96,7 +96,7 @@ export function SendSignedCopy(props: { record: RecordSend; pdfHref: string; sub
         </button>
       ) : (
         <button type="button" onClick={() => void send()} disabled={busy} className={styles.primary}>
-          {busy ? <><LoadingMark />Getting the PDF…</> : "Send signed PDF"}
+          {busy ? <><LoadingMark onOrange />Getting the PDF…</> : "Send signed PDF"}
         </button>
       )}
       {note && <span className={styles.muted}>{note}</span>}

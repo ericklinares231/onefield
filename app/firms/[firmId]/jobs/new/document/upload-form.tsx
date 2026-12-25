@@ -111,7 +111,7 @@ export function UploadForm({ firmId }: { firmId: string }) {
       )}
 
       <button type="submit" disabled={busy} className={styles.primary}>
-        {status === "error" ? "Try again" : busy ? <><LoadingMark />Working…</> : "Read document"}
+        {status === "error" ? "Try again" : busy ? <><LoadingMark onOrange />Working…</> : "Read document"}
       </button>
     </form>
   );
