@@ -15,6 +15,25 @@ Entry format:
 
 ---
 
+## 2026-12-25: End-to-end dry run, two fixes
+- Built: a full pretend day on a fresh test job (office setup, tech day at iPhone size
+  with a failing then passing manometer, 4 samples with one drifting pump, photo, note,
+  check-out, visit details, counts, signed daily log, Claude final report, signed Word
+  and PDF, Send). Two bugs found and fixed: re-check saves failed (wrong column name in
+  the retry check); the signed PDF refused on any day with a flow drift over 5% (the
+  drift text used an arrow the PDF font can't print; now "10.0 to 10.8 LPM").
+- Commits / migrations: 75c0af6 (merged fa4bda4), 5b286dd; no migrations.
+- Review routine: 509 unit tests pass (1 skipped); a column guard test fails on the old
+  code; a drifting-sample PDF test; browser re-run of both fixes; /code-review (low) on
+  each: none, and 1 question answered (the on-screen working line never prints).
+  /security-review not run: wording and one column name, no access change.
+- Live?: both merged to main and deployed.
+- Left / next: the same dry run with the IH; the owner's steps (owner-steps.md); the
+  first field day. The test job "200 Dry Run Road" stays as test data.
+- Questions: none.
+
+---
+
 ## 2026-12-25: Safety work before the first field day
 - Built: a removed tech loses access to everything, also their own past records, and
   can't add to or check out a visit left open; final reports are saved by the server
