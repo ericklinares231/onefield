@@ -9,6 +9,7 @@ import styles from "./home.module.css";
 import ui from "@/components/ui.module.css";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
+import { BrandWordmark } from "@/components/brand-wordmark";
 
 export default async function HomePage() {
   const user = await requireUser();
@@ -21,7 +22,7 @@ export default async function HomePage() {
   return (
     <main className={styles.page}>
       <header className={styles.header}>
-        <span className={ui.brand}>OneField</span>
+        <BrandWordmark />
         <SignOutButton className={ui.secondary} />
       </header>
 

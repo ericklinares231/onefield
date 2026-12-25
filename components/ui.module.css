@@ -23,13 +23,6 @@
   gap: 2px;
 }
 
-/* The OneField name at the top of the login and home screens. */
-.brand {
-  font-weight: 700;
-  font-size: 18px;
-  color: var(--accent-dark);
-}
-
 .title {
   margin: 0;
   font-size: 26px;

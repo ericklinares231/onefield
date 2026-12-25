@@ -30,6 +30,13 @@ deleting it when a decision changes.
   choice of brand colour; flags must stand out from the brand (field rule 5). A
   test (tests/components/theme-contrast.test.ts) checks every pair is readable.
 
+- **2026-12-25: The logo ("Twist in the lens") goes into the app.** The wordmark
+  replaces the plain "OneField" text in the headers; the loading spinner shows beside
+  longer waits (Claude drafting, reading a document or photo, getting a PDF, showing
+  worker names); quick saves keep their "Saving…" words. Colors stay the burnt orange
+  of app/globals.css (the logo README uses the same). Why: the owner's brand files,
+  Dec 25; spinners on sub-second saves would only flicker.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed

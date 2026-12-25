@@ -2,6 +2,7 @@ import { sendSignInLink } from "./actions";
 import styles from "./login.module.css";
 import ui from "@/components/ui.module.css";
 import { Flag } from "@/components/flag";
+import { BrandWordmark } from "@/components/brand-wordmark";
 
 const ERRORS: Record<string, string> = {
   email: "Enter a valid email address.",
@@ -19,7 +20,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className={styles.page}>
       <div className={styles.card}>
-        <span className={ui.brand}>OneField</span>
+        <BrandWordmark />
         <h1 className={ui.title}>Sign in</h1>
 
         {sent ? (

@@ -7,6 +7,7 @@ import styles from "@/components/ui.module.css";
 import { MAX_DOCUMENT_BYTES, uploadJobDocument } from "@/lib/db/document-upload";
 import { readDocumentAction } from "./actions";
 import { Flag } from "@/components/flag";
+import { LoadingMark } from "@/components/loading-mark";
 
 type Status = "idle" | "uploading" | "reading" | "error";
 
@@ -110,7 +111,7 @@ export function UploadForm({ firmId }: { firmId: string }) {
       )}
 
       <button type="submit" disabled={busy} className={styles.primary}>
-        {status === "error" ? "Try again" : busy ? "Working…" : "Read document"}
+        {status === "error" ? "Try again" : busy ? <><LoadingMark />Working…</> : "Read document"}
       </button>
     </form>
   );
