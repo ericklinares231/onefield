@@ -51,9 +51,9 @@ async function ask<T>(system: string, user: string, schema: object, effort: "med
     system,
     messages: [{ role: "user", content: user }],
   } as Anthropic.MessageCreateParamsNonStreaming);
-  if (res.stop_reason !== "end_turn") throw new Error(`Claude stopped early (${res.stop_reason}). Try again.`);
+  if (res.stop_reason !== "end_turn") throw new Error(`OneField stopped early (${res.stop_reason}). Try again.`);
   const text = res.content.find((b) => b.type === "text");
-  if (!text || text.type !== "text") throw new Error("Claude gave no answer. Try again.");
+  if (!text || text.type !== "text") throw new Error("OneField gave no answer. Try again.");
   return JSON.parse(text.text) as T;
 }
 

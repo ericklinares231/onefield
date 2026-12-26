@@ -87,6 +87,11 @@ deleting it when a decision changes.
   the daily log" appears only when the log can be signed, else the reason. Why: the owner
   had to hunt for what an item meant.
 
+- **2026-12-26: The app says "OneField", never "Claude"** (owner). "(AI)" is added where it
+  tells a reviewer that AI wrote the text: the draft button, "OneField's version (AI, not
+  saved yet)", the version history ("had OneField (AI) draft the description") and the
+  job page. Why: one name for the product; reviewers still see what AI wrote.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed

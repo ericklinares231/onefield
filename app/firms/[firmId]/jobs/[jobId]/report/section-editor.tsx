@@ -51,7 +51,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
       if (r.ok) setProposal(r);
       else setMessage(r.message);
     } catch {
-      setMessage("Claude couldn't be reached. Check the connection and try again.");
+      setMessage("OneField couldn't be reached. Check the connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -80,15 +80,15 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
       {mode === "ask" && (
         <>
           <label htmlFor={`a-${id}`} className={styles.label}>
-            What should Claude change? (e.g. &quot;shorten this&quot;, &quot;put the manometer problem first&quot;). Claude rewords; it never adds a fact.
+            What should OneField change? (e.g. &quot;shorten this&quot;, &quot;put the manometer problem first&quot;). It rewords; it never adds a fact.
           </label>
           <textarea id={`a-${id}`} rows={3} maxLength={1000} value={request} onChange={(e) => setRequest(e.target.value)} className={styles.input} />
           <button type="button" className={styles.primary} disabled={busy || !request.trim()} onClick={ask}>
-            {busy && !proposal ? <><LoadingMark onOrange />Claude is working… (about 20 seconds)</> : "Ask OneField"}
+            {busy && !proposal ? <><LoadingMark onOrange />OneField is working… (about 20 seconds)</> : "Ask OneField"}
           </button>
           {proposal && (
             <div className={styles.stack}>
-              <p className={styles.label}>Claude&apos;s version (not saved yet):</p>
+              <p className={styles.label}>OneField&apos;s version (AI, not saved yet):</p>
               {proposal.note && <Flag kind="info">{proposal.note}</Flag>}
               <SentenceList sentences={proposal.sentences} records={records} open={openProposal} setOpen={setOpenProposal} />
               <button
@@ -101,7 +101,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
                   setMode("view");
                 })}
               >
-                Keep Claude&apos;s version
+                Keep OneField&apos;s version
               </button>
               <button type="button" className={styles.secondary} disabled={busy} onClick={() => setProposal(null)}>
                 Discard it

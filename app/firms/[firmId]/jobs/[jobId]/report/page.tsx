@@ -17,7 +17,7 @@ import { signedText } from "@/lib/reports/signoff";
 // Claude takes about 20 seconds to draft; the actions on this page may run up to a minute.
 export const maxDuration = 60;
 
-const KIND_TEXT = { draft: "had Claude draft the description", edit: "edited the text", change: "kept a change asked of Claude", letter: "saved the letter" } as const;
+const KIND_TEXT = { draft: "had OneField (AI) draft the description", edit: "edited the text", change: "kept a change asked of OneField (AI)", letter: "saved the letter" } as const;
 
 /** The job's final report: what's missing, the letter, the description (edit or ask Claude), the locked parts, and the history. */
 export default async function FinalReportPage({ params }: PageProps<"/firms/[firmId]/jobs/[jobId]/report">) {
@@ -72,7 +72,7 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
         <h2 className={styles.h2}>The report</h2>
         <p className={styles.muted}>
           Grey parts come from the firm&apos;s wording and the signed data sheets: they change only through Report wording or the records. The description is
-          Claude&apos;s draft from the signed daily logs; tap a sentence to see where it came from.
+          OneField&apos;s draft (AI) from the signed daily logs; tap a sentence to see where it came from.
         </p>
         {canDraft && !ctx.stored?.sections && <DraftButton firmId={firmId} jobId={jobId} version={version} redraft={false} />}
         {ctx.report.blocks.map((b, i) => (
