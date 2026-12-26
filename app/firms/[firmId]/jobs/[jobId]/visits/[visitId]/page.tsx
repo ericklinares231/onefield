@@ -44,7 +44,7 @@ const MESSAGES: Record<string, string> = {
  */
 export default async function VisitLogPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/[jobId]/visits/[visitId]">) {
   const { firmId, jobId, visitId } = await params;
-  const { msg } = await searchParams;
+  const { msg, from } = await searchParams;
   const user = await requireUser();
   const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer", "tech"]);
   const [job, visit] = await Promise.all([getJob(firmId, jobId), getVisit(firmId, jobId, visitId)]);
@@ -157,7 +157,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
 
   return (
     <FieldPage
-      back={{ href: `/firms/${firmId}/jobs/${jobId}`, label: "Job" }}
+      back={from === "dashboard" ? { href: `/firms/${firmId}`, label: "Dashboard" } : { href: `/firms/${firmId}/jobs/${jobId}`, label: "Job" }}
       eyebrow={`${job.address} · ${visit.who}`}
       title={
         <>

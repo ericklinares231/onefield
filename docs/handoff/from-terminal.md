@@ -15,6 +15,20 @@ Entry format:
 
 ---
 
+## 2026-12-26: Back to the Dashboard from Needs attention; "Ask OneField"
+- Built: a page opened from a Needs attention item shows "← Dashboard" (visit page, job
+  page, failed-saves report), so items can be cleared one after another. The final
+  report says "Ask OneField to change it" / "Ask OneField".
+- Commits / migrations: 4ec83a2, 4307556; no migration.
+- Review routine: 532 unit tests; browser check (4 item kinds return to the Dashboard);
+  /code-review: no findings. /security-review not run (links and wording only).
+- Live?: merged to main (owner's words, 2026-12-26).
+- Left / next: owner to decide on the other "Claude" mentions on the final report.
+- Questions: rename the other "Claude" mentions to OneField, or keep "AI" where it shows
+  what AI wrote?
+
+---
+
 ## 2026-12-26: Needs attention opens the exact spot
 - Built: "Sign the daily log" only when the log can be signed; otherwise the item says
   why ("… can't be made yet: no work area was recorded …"). Every item opens its spot,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type DashVisit, needsAttention, type ShortfallVisit } from "@/lib/checks/dashboard";
+import { type DashVisit, fromDashboard, needsAttention, type ShortfallVisit } from "@/lib/checks/dashboard";
 
 const now = new Date("2026-11-28T15:00:00Z");
 const visit = (over: Partial<DashVisit>): DashVisit => ({
@@ -23,13 +23,13 @@ describe("needsAttention", () => {
   it("checked in 14+ hours ago and still open: forgot to check out?", () => {
     const [item] = run([visit({ checkedInAt: "2026-11-27T23:00:00Z" })]);
     expect(item.text).toBe("Tech A has been checked in at 100 Test Street for 16 hours. Forgot to check out?");
-    expect(item.href).toBe("/firms/f1/jobs/j1");
+    expect(item.href).toBe("/firms/f1/jobs/j1?from=dashboard");
   });
 
   it("checked out without visit details links to that visit", () => {
     const [item] = run([visit({ checkedOutAt: "2026-11-28T12:00:00Z" })]);
     expect(item.text).toContain("without visit details");
-    expect(item.href).toBe("/firms/f1/jobs/j1/visits/v1#details");
+    expect(item.href).toBe("/firms/f1/jobs/j1/visits/v1?from=dashboard#details");
   });
 
   it("checked out with details is fine", () => {
@@ -57,7 +57,7 @@ describe("needsAttention", () => {
         { id: "j3", address: "1 Quiet Rd", flags: [{ code: "no-materials", level: "info", message: "No materials yet." }] },
       ],
     });
-    expect(items).toEqual([{ key: "setup-j2", text: "12 Sample Ct: NESHAP notification date is missing. (+1 more)", href: "/firms/f1/jobs/j2#setup" }]);
+    expect(items).toEqual([{ key: "setup-j2", text: "12 Sample Ct: NESHAP notification date is missing. (+1 more)", href: "/firms/f1/jobs/j2?from=dashboard#setup" }]);
   });
 
   it("most urgent first: forgotten check-out, missing details, failed saves, then setup", () => {
@@ -85,7 +85,7 @@ describe("needsAttention", () => {
         {
           key: "minimums-v1",
           text: "Tech A's visit at 100 Test Street is short of the sampling minimums: Basement: background samples 1 of 2 (firm minimum) (+1 more)",
-          href: "/firms/f1/jobs/j1/visits/v1#minimums",
+          href: "/firms/f1/jobs/j1/visits/v1?from=dashboard#minimums",
         },
       ]);
     });
@@ -121,7 +121,7 @@ describe("needsAttention: daily logs to sign", () => {
     const items = run([visit({ id: "v2", checkedOutAt: "2026-11-28T12:00:00Z" })], {
       toSign: [{ id: "v9", jobId: "j9", jobAddress: "9 Example Ct", techName: "Tech B", problem: null }],
     });
-    expect(items[0]).toEqual({ key: "sign-v9", text: "Sign the daily log: 9 Example Ct (Tech B's visit).", href: "/firms/f1/jobs/j9/visits/v9#sign" });
+    expect(items[0]).toEqual({ key: "sign-v9", text: "Sign the daily log: 9 Example Ct (Tech B's visit).", href: "/firms/f1/jobs/j9/visits/v9?from=dashboard#sign" });
     expect(items).toHaveLength(2);
   });
 });
@@ -133,10 +133,17 @@ describe("needsAttention: each item opens the exact spot (owner, 2026-12-26)", (
     });
     expect(item.text).toBe("Tech B's daily log at 9 Example Ct can't be made yet: No work area was recorded on this visit (no briefing or sample).");
     expect(item.text).not.toMatch(/^Sign/);
-    expect(item.href).toBe("/firms/f1/jobs/j9/visits/v9#daily-log");
+    expect(item.href).toBe("/firms/f1/jobs/j9/visits/v9?from=dashboard#daily-log");
   });
   it("missing visit details open the visit details part", () => {
     const [item] = run([visit({ checkedOutAt: "2026-11-28T12:00:00Z" })]);
-    expect(item.href).toBe("/firms/f1/jobs/j1/visits/v1#details");
+    expect(item.href).toBe("/firms/f1/jobs/j1/visits/v1?from=dashboard#details");
+  });
+});
+
+describe("fromDashboard", () => {
+  it("adds 'came from the Dashboard' before the spot", () => {
+    expect(fromDashboard("/firms/f1/jobs/j1/visits/v1#sign")).toBe("/firms/f1/jobs/j1/visits/v1?from=dashboard#sign");
+    expect(fromDashboard("/firms/f1/saves")).toBe("/firms/f1/saves?from=dashboard");
   });
 });

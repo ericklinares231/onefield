@@ -110,9 +110,15 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
 
   return (
     <main className={styles.page}>
-      <Link href={`/firms/${firmId}/jobs`} className={styles.back}>
-        ← {isOffice ? "Jobs" : "Your jobs"}
-      </Link>
+      {query.from === "dashboard" ? (
+        <Link href={`/firms/${firmId}`} className={styles.back}>
+          ← Dashboard
+        </Link>
+      ) : (
+        <Link href={`/firms/${firmId}/jobs`} className={styles.back}>
+          ← {isOffice ? "Jobs" : "Your jobs"}
+        </Link>
+      )}
       <div className={styles.headerRow}>
         <header className={styles.header}>
           <p className={styles.muted}>
