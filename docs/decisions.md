@@ -37,6 +37,12 @@ deleting it when a decision changes.
   of app/globals.css (the logo README uses the same). Why: the owner's brand files,
   Dec 25; spinners on sub-second saves would only flicker.
 
+- **2026-12-25: Sample IDs are unique across the firm for the day** (owner, after the
+  Job F replay), not only within a job: two jobs on the same day no longer both print
+  122526-01 on lab paperwork. Numbering continues from the firm's highest number that
+  day. Samples saved before the change keep their IDs.
+- **2026-12-25: A removal method for drywall and plaster**: "Cut out in sections, hand
+  tools (drywall, plaster)". Why: the Job F replay (ceiling drywall) had to use "Other".
 - **2026-12-25: Customers are onboarded by the app owner (concierge).** The owner
   creates each firm in the owner console and invites its first admin; the firm's admin
   invites their own reviewers and techs. Being the app owner is a separate list that
