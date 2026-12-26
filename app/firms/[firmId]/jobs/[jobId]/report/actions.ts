@@ -17,10 +17,10 @@ export type ActionResult = { ok: true } | { ok: false; message: string; stale?: 
 export type Proposal = { ok: true; sentences: (Sentence & { problems: string[] })[]; note: string } | { ok: false; message: string };
 
 const isSection = (x: unknown): x is SectionId => AI_SECTIONS.some((s) => s.id === x);
-const LIMIT = "You've reached the hourly limit for Claude (20 an hour each, 60 for the firm). Edit the text yourself, or try again later.";
+const LIMIT = "You've reached the hourly limit for OneField drafting (20 an hour each, 60 for the firm). Edit the text yourself, or try again later.";
 // Checked before asking Claude, so a save that would be refused never spends a request.
 const STALE = "The report was saved by someone (or another tab) since this page opened. Reload, then try again.";
-const AI_DOWN = "Claude couldn't answer just now. Try again in a minute; nothing was changed.";
+const AI_DOWN = "OneField couldn't answer just now. Try again in a minute; nothing was changed.";
 const path = (firmId: string, jobId: string) => `/firms/${firmId}/jobs/${jobId}/report`;
 const emptySections = (): Sections => Object.fromEntries(AI_SECTIONS.map((s) => [s.id, []])) as unknown as Sections;
 

@@ -1,5 +1,5 @@
 "use client";
-// "Draft the description with Claude" (or redraft it: the current text stays in
+// "Draft the description with OneField (AI)" (or redraft it: the current text stays in
 // the history, and the person confirms first because their edits are replaced).
 
 import { useRouter } from "next/navigation";
@@ -25,7 +25,7 @@ export function DraftButton({ firmId, jobId, version, redraft }: { firmId: strin
         router.refresh();
       } else setMsg(r.message);
     } catch {
-      setMsg("Claude couldn't be reached. Check the connection and try again.");
+      setMsg("OneField couldn't be reached. Check the connection and try again.");
     } finally {
       setBusy(false);
     }
@@ -34,14 +34,14 @@ export function DraftButton({ firmId, jobId, version, redraft }: { firmId: strin
   if (redraft && !confirm)
     return (
       <button type="button" className={styles.secondary} onClick={() => setConfirm(true)}>
-        Redraft the whole description with Claude
+        Redraft the whole description with OneField (AI)
       </button>
     );
   return (
     <div className={styles.stack}>
       {redraft && <Flag kind="review">This replaces the description, including any edits. The current text stays in the history.</Flag>}
       <button type="button" className={styles.primary} disabled={busy} onClick={go}>
-        {busy ? <><LoadingMark onOrange />Claude is drafting… (about 20 seconds)</> : redraft ? "Yes, redraft it" : "Draft the description with Claude"}
+        {busy ? <><LoadingMark onOrange />OneField is drafting… (about 20 seconds)</> : redraft ? "Yes, redraft it" : "Draft the description with OneField (AI)"}
       </button>
       {redraft && (
         <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirm(false)}>
