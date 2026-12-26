@@ -1,6 +1,6 @@
 // How a material is being removed today: a fixed list for now (to confirm with
 // the pilot firm's IH), plus "Other" with a few words. The codes match the
-// database's own list (migration 0010).
+// database's own list (migrations 0010 and 20261225000034).
 
 export const REMOVAL_METHODS = [
   "wet_scrape",
@@ -8,6 +8,7 @@ export const REMOVAL_METHODS = [
   "chipping_hammer",
   "remove_whole",
   "glove_bag",
+  "cut_sections",
   "other",
 ] as const;
 export type RemovalMethod = (typeof REMOVAL_METHODS)[number];
@@ -18,6 +19,7 @@ export const REMOVAL_LABEL: Record<RemovalMethod, string> = {
   chipping_hammer: "Chipping hammer",
   remove_whole: "Removed whole (intact pieces)",
   glove_bag: "Glove bag",
+  cut_sections: "Cut out in sections, hand tools (drywall, plaster)",
   other: "Other",
 };
 
