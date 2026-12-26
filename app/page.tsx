@@ -13,7 +13,8 @@ import { Flag } from "@/components/flag";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { OfficeLanding } from "@/components/office-landing";
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: PageProps<"/">) {
+  const { msg } = await searchParams;
   const user = await requireUser();
   // Someone already signed in may have been invited since: accept it now.
   await claimMyInvitations();
@@ -30,7 +31,14 @@ export default async function HomePage() {
         <SignOutButton className={ui.secondary} />
       </header>
 
-      <p className={ui.muted}>Signed in as {user.email}</p>
+      <p className={ui.muted}>
+        Signed in as {user.email} · <Link href="/set-password">Password</Link>
+      </p>
+      {msg === "password-saved" && (
+        <Flag kind="ok" role="status">
+          Password saved. Next time, sign in with your email and password, or a sign-in link.
+        </Flag>
+      )}
       {officeFirms.length === 1 && <OfficeLanding dashboardHref={`/firms/${officeFirms[0].firmId}`} />}
 
       {owner && (

@@ -4,8 +4,19 @@ Decided by the owner 2026-11-26.
 
 - Who signs in: admins, reviewers and field techs, each only after an invitation
   from a firm admin.
-- The app offers email sign-in links only. Password sign-in stays enabled in the
-  Supabase settings (not switched off); the security review checks it.
+- Two ways in (owner, 2026-12-25): an email sign-in link, or email and password.
+  Passwords are stored and checked by Supabase Auth only, never by the app.
+  Invitations still arrive as a sign-in link (that's how a new person proves the
+  email is theirs).
+- After a link sign-in, someone with no password yet is offered "Create a password"
+  (at least 10 characters, typed twice). "Not now" is allowed; the offer comes back
+  at the next link sign-in. Everyone (techs too). A forgotten password: sign in with a
+  link, then "Password" on the home screen to set a new one.
+- Supabase settings (Authentication → Sign In / Providers → Email): minimum password
+  length 10. Leaked password protection (checks HaveIBeenPwned) needs Supabase Pro:
+  turn it on with the Pro upgrade (owner-steps.md). The owner sets these in the
+  dashboard; they can't go in a migration.
+- Rate limit on sign-in: Supabase's own limits (owner, 2026-12-25).
 - No automatic sign-out for now. A session lasts until the person signs out, on any
   number of devices (Supabase's default). Time limits would need Supabase Pro if
   wanted later.

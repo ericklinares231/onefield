@@ -6,6 +6,8 @@ the chat. Tick each one in `launch-checklist.md` when it's done.
 ## 1. Supabase Pro and daily backups (about 10 minutes)
 1. supabase.com → sign in → the OneField project → **Organization settings → Billing**.
 2. Change the plan to **Pro** (daily backups kept 7 days).
+   Then Authentication → Sign In / Providers → Email → turn on **Prevent use of
+   leaked passwords** → Save (Pro only; minimum length 10 is already set).
 3. **Database → Backups**: check a backup with today's or yesterday's date is listed.
 
 ## 2. Restore test (about 30 minutes, once)

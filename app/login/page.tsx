@@ -1,4 +1,4 @@
-import { sendSignInLink } from "./actions";
+import { sendSignInLink, signInPassword } from "./actions";
 import styles from "./login.module.css";
 import ui from "@/components/ui.module.css";
 import { Flag } from "@/components/flag";
@@ -9,6 +9,8 @@ const ERRORS: Record<string, string> = {
   rate: "A sign-in link was sent very recently. Wait a minute, then try again.",
   send: "The sign-in email could not be sent. Try again in a moment.",
   link: "That sign-in link has expired or was already used. Request a new one.",
+  password: "Email or password is wrong. No password yet, or forgot it? Use a sign-in link above.",
+  "rate-password": "Too many tries. Wait a few minutes, or use a sign-in link.",
 };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
@@ -47,6 +49,24 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
             )}
             <button type="submit" className={ui.primary}>
               Email me a sign-in link
+            </button>
+          </form>
+        )}
+        {!sent && (
+          <form action={signInPassword} className={styles.form}>
+            <h2 className={ui.h2} style={{ margin: "8px 0 0" }}>
+              Or use your password
+            </h2>
+            <label htmlFor="pw-email" className={ui.label}>
+              Work email
+            </label>
+            <input id="pw-email" name="email" type="email" autoComplete="username" required className={ui.input} />
+            <label htmlFor="pw" className={ui.label}>
+              Password
+            </label>
+            <input id="pw" name="password" type="password" autoComplete="current-password" required className={ui.input} />
+            <button type="submit" className={ui.secondary}>
+              Sign in
             </button>
           </form>
         )}

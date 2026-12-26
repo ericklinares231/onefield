@@ -15,6 +15,28 @@ Entry format:
 
 ---
 
+## 2026-12-25: Passwords
+- Built: after a sign-in link, someone who hasn't set a password is offered "Create a
+  password" (10+ characters, typed twice; "Not now" allowed, asked again next link);
+  email + password on the login page (one plain message when wrong); a "Password" link
+  on home to change it. Supabase stores and checks passwords. The app notes when a
+  person sets one on its screen (Supabase keeps random passwords on some accounts, so
+  its record can't tell).
+- Commits / migrations: 6b15ad1 … 35003b9; migrations 20261225000035 and 36 applied live.
+- Review routine: 519 unit tests; rolled-back SQL trials passed; browser test at iPhone
+  size (offer, too short, mismatch, save, password sign-in, wrong password, link with a
+  password, change screen; screenshots in OneField-reports/screenshots/passwords);
+  /code-review 3 found (1 not a problem: every account has a profile row; 2 fixed);
+  security check and /security-review: no findings.
+- Live?: merged to main (owner's approval, 2026-12-25).
+- Left / next: owner sets Supabase minimum password length 10; leaked password check
+  with the Pro upgrade. Also: TEM entry, "final report ready to sign" on the Dashboard,
+  the IH dry run, the IH's answers on Job F (manometer reading, crew size, decon,
+  personal samples).
+- Questions: none.
+
+---
+
 ## 2026-12-25: Desktop office view
 - Built: office pages (Dashboard, Jobs) use more of the screen at 1024 px and up; the
   Dashboard in two columns (Needs attention and hours left, On site now right; on a
