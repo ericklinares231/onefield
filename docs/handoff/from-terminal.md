@@ -15,6 +15,18 @@ Entry format:
 
 ---
 
+## 2026-12-25: Field fixes from the Job F replay
+- Built: a drywall/plaster removal method; sample IDs unique across the firm per day.
+- Commits / migrations: 052beca; migration 20261225000034 applied live.
+- Review routine: 509 unit tests; rolled-back SQL trial passed; phone screenshot of the
+  method list; /code-review 1 finding, not a problem (the table already limits IDs to
+  MMDDYY-NN). /security-review not run (a list value and numbering; no access change).
+- Live?: merged to main (owner's words, 2026-12-25).
+- Left / next: zero-count fix, desktop office view, passwords.
+- Questions: none.
+
+---
+
 ## 2026-12-25: Owner console
 - Built: the app owner's console (/owner): customer firms as counts and setup done / not
   done, create a firm and invite its first admin (or resend the link), invite a new
