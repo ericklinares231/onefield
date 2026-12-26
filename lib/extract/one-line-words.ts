@@ -58,3 +58,11 @@ export function workAreaIn(text: string): string | null {
   if (/\b(?:exterior|outside|outdoors?|facade)\b/i.test(text)) return "Exterior";
   return null;
 }
+
+/**
+ * Words typed right before a material that describe it ("brown baseboard mastic",
+ * "9x9 floor tile"): colors, shades and tile sizes. They stay with that material,
+ * never in the previous material's location.
+ */
+export const DESCRIBER =
+  /^(?:black|white|gr[ae]y|brown|tan|beige|cream|ivory|green|yellow|red|blue|orange|pink|purple|silver|gold|dark|light|off-white|\d{1,2}\s*[x×]\s*\d{1,2}(?:\s*(?:in|inch|"))?)$/i;
