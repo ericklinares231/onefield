@@ -28,6 +28,8 @@ type Props = {
   current: boolean;
   signer: { name: string | null; titles: string[]; signature: string | null; hasSignature: boolean };
   signatureHref: string;
+  /** "Your name", coming back to this report. */
+  nameHref: string;
   signedCopies: { id: string; signedAt: string; by: string; wordHref: string }[];
   /** The signed copy that matches the report now, to send (office); null otherwise. */
   send: { record: RecordSend; pdfHref: string; subject: string } | null;
@@ -86,7 +88,14 @@ export function FinalSignPanel(p: Props) {
       {!p.current && p.blockers.length > 0 && <p className={styles.muted}>Signing opens when nothing is listed at the top of this page.</p>}
       {p.isOffice && ready && (
         <>
-          {!p.signer.name && <Flag kind="fix">Add your full name first (Team page): it goes under your signature.</Flag>}
+          {!p.signer.name && (
+            <>
+              <Flag kind="fix">Add your full name first: it goes under your signature.</Flag>
+              <Link href={p.nameHref} className={`${styles.primary} ${f.buttonLink}`}>
+                Add my name
+              </Link>
+            </>
+          )}
           <label htmlFor="titles" className={styles.label}>
             Your titles under your name (one per line, e.g. Senior Industrial Hygienist)
           </label>

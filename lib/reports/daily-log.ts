@@ -93,7 +93,7 @@ export function buildDailyLog(input: DailyLogInput): DailyLog {
     return area ?? "";
   };
   const ih = input.ih ?? "";
-  if (!input.ih) problems.push("The technician's profile has no full name. Add it (Team page) so the log can name the Industrial Hygienist.");
+  if (!input.ih) problems.push("The technician hasn't added their full name yet (Your name, on their home screen), so the log can't name the Industrial Hygienist.");
 
   for (const { briefing, inspection } of input.setups) {
     const a = briefing.answers;

@@ -15,6 +15,21 @@ Entry format:
 
 ---
 
+## 2026-12-25: Your name and the Quick job color fix (planning-chat items)
+- Built: a "Your name" screen (/your-name, from home): each person enters their own full
+  name; asked before the first check-in and in both sign panels. No one's name was set by
+  script or SQL. Quick job: describing words (colors, tile sizes) stay with their own
+  material ("Brown baseboard mastic"), never in the previous location.
+- Commits / migrations: 23266ff, 2e88cb9 (name); 24985e5, 2efbcf8 (Quick job); no migration.
+- Review routine: 525 / 523 unit tests; browser check of the name screen at iPhone size
+  (refusals, safe return path, no name saved); /code-review: 1 fixed (name), 2 nits fixed
+  (Quick job); security check of the name screen: no findings.
+- Live?: merged to main (owner's words, 2026-12-26). 400 Mirror Lane left alone.
+- Left / next: the owner enters their name in the live app and checks Quick job.
+- Questions: none.
+
+---
+
 ## 2026-12-25: Passwords
 - Built: after a sign-in link, someone who hasn't set a password is offered "Create a
   password" (10+ characters, typed twice; "Not now" allowed, asked again next link);

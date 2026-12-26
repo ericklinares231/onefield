@@ -11,6 +11,7 @@ import { getJob } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
+import { myFullName } from "@/lib/db/signoffs";
 import { isRunning } from "@/lib/checks/samples";
 import { stoppedText } from "@/lib/checks/work-status";
 import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
@@ -36,7 +37,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const job = await getJob(firmId, jobId);
   if (!job) notFound();
 
-  const [open, assigned] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId)]);
+  const [open, assigned, myName] = await Promise.all([getMyOpenVisit(user.id), listAssignments(firmId, jobId), myFullName(user.id)]);
   const isAssigned = assigned.some((a) => a.userId === user.id);
   const hereVisit = open && open.jobId === jobId ? open : null;
   const [lines, setups, scopes, samples, counts, sizes, versions, activities, changes, workers, photos] = hereVisit
@@ -86,7 +87,17 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
       {!hereVisit && !open && isAssigned && job.status === "complete" && (
         <Flag kind="info">This job is marked complete, so it doesn&apos;t take new visits.</Flag>
       )}
-      {canCheckIn && (
+      {canCheckIn && !myName && (
+        <>
+          <Flag kind="fix">Before your first check-in: add your full name. It prints on the daily log as the Industrial Hygienist.</Flag>
+          <BottomBar>
+            <Link href={`/your-name?next=${encodeURIComponent(`/firms/${firmId}/jobs/${jobId}/visit`)}`} className={`${styles.primary} ${f.buttonLink}`}>
+              Add my name
+            </Link>
+          </BottomBar>
+        </>
+      )}
+      {canCheckIn && myName && (
         <>
           <p style={{ margin: 0 }}>Tap when you arrive.</p>
           <BottomBar>

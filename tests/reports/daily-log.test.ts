@@ -81,7 +81,7 @@ describe("nothing missing is printed as a blank or a guess", () => {
       ],
     });
     expect(log.problems).toEqual([
-      expect.stringContaining("no full name"),
+      expect.stringContaining("hasn't added their full name yet"),
       expect.stringContaining("no longer on the job's material list"),
       expect.stringContaining("102926-09 has no stop recorded"),
     ]);

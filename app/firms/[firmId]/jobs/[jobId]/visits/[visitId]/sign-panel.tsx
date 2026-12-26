@@ -73,7 +73,14 @@ export function SignPanel(props: {
       )}
       {status.kind !== "signed" && blockers.length === 0 && (
         <>
-          {!signer.name && <Flag kind="fix">Add your full name first (Team page): it goes on the signed report.</Flag>}
+          {!signer.name && (
+            <>
+              <Flag kind="fix">Add your full name first: it goes on the signed report.</Flag>
+              <Link href={`/your-name?next=${encodeURIComponent(`/firms/${props.firmId}/jobs/${props.jobId}/visits/${props.visitId}`)}`} className={`${styles.primary} ${f.buttonLink}`}>
+                Add my name
+              </Link>
+            </>
+          )}
           {signer.name && !signer.signature && (
             <Link href={props.signatureHref} className={`${styles.primary} ${f.buttonLink}`}>
               Set up your signature

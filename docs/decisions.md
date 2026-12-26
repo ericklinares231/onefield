@@ -76,6 +76,12 @@ deleting it when a decision changes.
   letter). Why: the Job F replay's 0/100 on a clean blank was flagged, which would have
   blocked every clean clearance.
 
+- **2026-12-25: Each person enters their own full name** on a "Your name" screen (from
+  home). It's asked before the first check-in (the daily log names the Industrial
+  Hygienist) and before signing (it goes under the signature). Nobody's name is set
+  for them. Why: no screen saved a name, so a new person couldn't make a daily log or
+  sign (the messages pointed to a Team page that has no name box).
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed

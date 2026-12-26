@@ -39,7 +39,7 @@ export async function signFinalReport(firmId: string, jobId: string, shownHash: 
   if (!Number.isInteger(utcOffsetMinutes) || utcOffsetMinutes < -840 || utcOffsetMinutes > 840) return { ok: false, message: "Something went wrong. Reload the page." };
   const ctx = await loadReportContext(firmId, jobId);
   const [name, titles, signature] = await Promise.all([myFullName(userId), myReportTitles(userId), mySignature(userId)]);
-  if (!name) return { ok: false, message: "Add your full name first (Team page): it goes under your signature." };
+  if (!name) return { ok: false, message: "Add your full name first (Your name, on the home screen): it goes under your signature." };
   if (!signature) return { ok: false, message: "Set up your signature first." };
   if (!ctx.stored) return { ok: false, message: "Draft the report first." };
   const blockers = finalBlockers(ctx);
