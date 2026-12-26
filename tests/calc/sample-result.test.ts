@@ -155,6 +155,25 @@ describe("results that need care", () => {
     expect(r.working).toMatch(/below the field blank/);
   });
 
+  it("0 fibers on a clean blank (Test job F, 0/100): 0 f/cc, '<0.01', not flagged against the blank", () => {
+    const r = visitResults([sample("1"), blank("2")], new Map([["1", c(0)], ["2", c(0)]])).get("1");
+    expect(r?.kind).toBe("result");
+    if (r?.kind !== "result") return;
+    expect(r.belowBlank).toBe(false);
+    expect(r.text).toBe("<0.01");
+    expect(r.working).toMatch(/= 0\.0000 f\/cc$/);
+  });
+
+  it("equal to the blank but written differently (3/200 against 1.5/100): not flagged", () => {
+    const r = visitResults([sample("1"), blank("2")], new Map([["1", c(3, 200)], ["2", c(1.5, 100)]])).get("1");
+    expect(r?.kind === "result" && r.belowBlank).toBe(false);
+  });
+
+  it("the same count as a blank that has fibers: 0 f/cc, not flagged", () => {
+    const r = visitResults([sample("1"), blank("2")], new Map([["1", c(2)], ["2", c(2)]])).get("1");
+    expect(r?.kind === "result" && r.belowBlank).toBe(false);
+  });
+
   it("personal and excursion samples aren't flagged against the 0.01 re-occupancy level", () => {
     const samples = [sample("1", { purpose: "personal" }), sample("2", { purpose: "excursion" }), sample("3", { purpose: "area" }), blank("9")];
     const r = visitResults(samples, new Map([["1", c(30)], ["2", c(30)], ["3", c(30)], ["9", c(0)]]));
