@@ -69,7 +69,9 @@ function resultOf(s: SampleForResult, count: Count | undefined, blank: { density
   }
   const fcc = fibersPerCc(count, blank.density, litres);
   // Fewer fibers per field than the blank: never a negative concentration on screen.
-  const belowBlank = fcc <= 0;
+  // Equal to the blank (0 fibers on a clean blank, the usual clean result) is not fewer:
+  // it's 0 f/cc, "<0.01" (Job F replay, 2026-12-25: a clean 0/100 was flagged).
+  const belowBlank = fcc < 0;
   const working =
     `(${n(count.fibers)} ÷ ${count.fields} − ${n(blank.density, 4)} blank) × ${EFFECTIVE_FILTER_AREA_MM2} ÷ ` +
     `(${FIELD_AREA_MM2} × ${n(litres)} L × 1,000) = ${belowBlank ? "0 or less (below the field blank)" : `${fcc.toFixed(4)} f/cc`}`;
