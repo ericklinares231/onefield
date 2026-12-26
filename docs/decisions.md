@@ -82,6 +82,11 @@ deleting it when a decision changes.
   for them. Why: no screen saved a name, so a new person couldn't make a daily log or
   sign (the messages pointed to a Team page that has no name box).
 
+- **2026-12-26: Needs attention items open the exact spot** (the Sign panel, the daily
+  log part, visit details, sampling minimums, the job's setup checks), outlined; "Sign
+  the daily log" appears only when the log can be signed, else the reason. Why: the owner
+  had to hunt for what an item meant.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed

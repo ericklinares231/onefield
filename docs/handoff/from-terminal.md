@@ -15,6 +15,21 @@ Entry format:
 
 ---
 
+## 2026-12-26: Needs attention opens the exact spot
+- Built: "Sign the daily log" only when the log can be signed; otherwise the item says
+  why ("… can't be made yet: no work area was recorded …"). Every item opens its spot,
+  outlined: #sign, #daily-log, #details, #minimums (visit page), #setup (job page).
+  Found by the owner: the 100 Example Way item led to a visit with no work recorded.
+- Commits / migrations: 7f8a3e3, dd192d6, 589e4c8; no migration.
+- Review routine: 531 unit tests; browser check (item opens the outlined daily log part;
+  screenshots in OneField-reports/screenshots/attention-links); /code-review 1 nit, fixed.
+  /security-review not run (links and wording; no access change).
+- Live?: merged to main (owner's words, 2026-12-26).
+- Left / next: TEM entry, "final report ready to sign" on the Dashboard.
+- Questions: none.
+
+---
+
 ## 2026-12-25: Your name and the Quick job color fix (planning-chat items)
 - Built: a "Your name" screen (/your-name, from home): each person enters their own full
   name; asked before the first check-in and in both sign panels. No one's name was set by
