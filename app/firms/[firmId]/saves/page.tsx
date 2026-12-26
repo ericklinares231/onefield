@@ -12,7 +12,8 @@ const ACTION_LABEL: Record<string, string> = {
 };
 
 /** Admins: how often field saves fail, to decide whether offline mode is needed. */
-export default async function SaveReportPage({ params }: PageProps<"/firms/[firmId]/saves">) {
+export default async function SaveReportPage({ params, searchParams }: PageProps<"/firms/[firmId]/saves">) {
+  const { from } = await searchParams;
   const { firmId } = await params;
   const user = await requireUser();
   const firm = await requireFirmRole(user.id, firmId, ["admin"]);
@@ -23,8 +24,8 @@ export default async function SaveReportPage({ params }: PageProps<"/firms/[firm
 
   return (
     <main className={styles.page}>
-      <Link href="/" className={styles.back}>
-        ← Home
+      <Link href={from === "dashboard" ? `/firms/${firmId}` : "/"} className={styles.back}>
+        ← {from === "dashboard" ? "Dashboard" : "Home"}
       </Link>
       <header className={styles.header}>
         <p className={styles.muted}>{firm.firmName}</p>

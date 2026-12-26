@@ -39,6 +39,12 @@ export type Attention = { key: string; text: string; href: string };
  */
 export type ToSign = { id: string; jobId: string; jobAddress: string; techName: string; problem: string | null };
 
+/** The link with "came from the Dashboard", so the page opened shows "← Dashboard". */
+export function fromDashboard(href: string): string {
+  const [path, hash] = href.split("#");
+  return `${path}${path.includes("?") ? "&" : "?"}from=dashboard${hash ? `#${hash}` : ""}`;
+}
+
 export function needsAttention(
   input: { visits: DashVisit[]; shortfalls?: ShortfallVisit[]; jobs: DashJob[]; failedSaves: number | null; toSign?: ToSign[] },
   firmId: string,
@@ -119,5 +125,5 @@ export function needsAttention(
     items.push({ key: `setup-${j.id}`, text: `${j.address}: ${warnings[0].message}${more}`, href: `${job(j.id)}#setup` });
   }
 
-  return items;
+  return items.map((item) => ({ ...item, href: fromDashboard(item.href) }));
 }
