@@ -10,13 +10,15 @@ const KEY = "onefield-office-landed";
 export function OfficeLanding({ dashboardHref }: { dashboardHref: string }) {
   const router = useRouter();
   useEffect(() => {
+    // A narrow window doesn't use up the jump: widen it and come back home, and it goes.
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
     try {
       if (sessionStorage.getItem(KEY)) return;
       sessionStorage.setItem(KEY, "1");
     } catch {
       return; // no session storage (private window): stay on the home screen
     }
-    if (window.matchMedia("(min-width: 1024px)").matches) router.replace(dashboardHref);
+    router.replace(dashboardHref);
   }, [dashboardHref, router]);
   return null;
 }

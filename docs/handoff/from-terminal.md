@@ -15,6 +15,73 @@ Entry format:
 
 ---
 
+## 2026-12-25: Desktop office view
+- Built: office pages (Dashboard, Jobs) use more of the screen at 1024 px and up; the
+  Dashboard in two columns (Needs attention and hours left, On site now right; on a
+  phone On site now stays on top); "Sign the daily log" items first in Needs attention
+  (checked out in the last 30 days, details in, no sign-off); after sign-in an admin or
+  reviewer of one firm on a wide screen lands on its Dashboard (once per session).
+  Field screens unchanged.
+- Commits / migrations: 6b0b6b9 and the review fix; no migration.
+- Review routine: 514 unit tests; screenshots at desktop and phone size
+  (OneField-reports/screenshots/desktop-office); landing checked (reviewer on a computer
+  → Dashboard; reviewer on a phone and tech on a computer → home); /code-review 1 nit,
+  fixed. /security-review not run (layout and a read of sign-offs; no access change).
+- Live?: merged to main (owner's approval, 2026-12-25).
+- Left / next: passwords; full jobs table and "final report ready to sign" later.
+- Questions: none.
+
+---
+
+## 2026-12-25: Job F real-time replay and the zero-count fix
+- Built: fix for a clean 0-fiber count being flagged "fewer than the field blank" (it
+  would also have stopped a clearance letter); fibers per field compared directly.
+- Found by the replay of Test job F on the real clock (3:00 to 7:26 PM): background 36
+  min / 360 L, area samples 120 / 1,200 and 119 / 1,190, 8.5 fibers on 1,200 L = 0.0035
+  f/cc, blanks NFO: all match F. F has no manometer reading or crew size (the app needs
+  both); the clearance samples weren't started (a gap in the replay script, not the app).
+- Commits / migrations: 22ae7cd, 4af48fc; no migration.
+- Review routine: 513 unit tests (4 new, 3 fail on the old code); /code-review 1 nit,
+  fixed. /security-review not run (one calculation; no access change).
+- Live?: merged to main (owner's words, 2026-12-25).
+- Left / next: sign the replay's daily log on the fixed build; desktop office view,
+  passwords. Questions for the IH: F's manometer reading, crew size, decon choices,
+  personal samples.
+
+---
+
+## 2026-12-25: Field fixes from the Job F replay
+- Built: a drywall/plaster removal method; sample IDs unique across the firm per day.
+- Commits / migrations: 052beca; migration 20261225000034 applied live.
+- Review routine: 509 unit tests; rolled-back SQL trial passed; phone screenshot of the
+  method list; /code-review 1 finding, not a problem (the table already limits IDs to
+  MMDDYY-NN). /security-review not run (a list value and numbering; no access change).
+- Live?: merged to main (owner's words, 2026-12-25).
+- Left / next: zero-count fix, desktop office view, passwords.
+- Questions: none.
+
+---
+
+## 2026-12-25: Owner console
+- Built: the app owner's console (/owner): customer firms as counts and setup done / not
+  done, create a firm and invite its first admin (or resend the link), invite a new
+  admin, change a firm's status with a reason, the add-only owner log. Firm status
+  (pilot, active, suspended, leaving, test), stored and shown. Invitations expire after
+  7 days (shown on the Team page). A firm can't lose its last admin. Admins may change
+  only their firm's name and a member's role/active flag.
+- Commits / migrations: 83c2c89 … 9c4f7f6; migrations 20261225000032 and 33 applied live
+  (Security Advisor: only the expected notes).
+- Review routine: 509 unit tests; rolled-back SQL trials (8 of 8, 5 of 5); browser check of
+  non-owners (no link, /owner not found) and the Team page expiry; /code-review 3 found,
+  fixed; security check 2 found, fixed; /security-review none. Not run: the owner-side
+  screens in a browser (only the owner's own account is an owner; the owner will check
+  /owner on the live app). No new field screens.
+- Live?: merged to main (owner's standing approval, 2026-12-25).
+- Left / next: the owner checks /owner live; desktop office view, field fixes, passwords.
+- Questions: none.
+
+---
+
 ## 2026-12-25: Logo in the app
 - Built: the owner's logo files ("Twist in the lens") in public/brand/; browser tab and
   iPhone home-screen icons (app/icon.svg, app/favicon.ico, app/apple-icon.png); the
