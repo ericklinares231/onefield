@@ -27,7 +27,9 @@ function readWeek(week: unknown, tzo: unknown): { week: string; tzo: number } | 
 /** The first reason in a "can't be made yet" message, as one short line. */
 function firstProblem(problem: string): string {
   const lines = problem.split("\n").map((l) => l.replace(/^- /, "").trim()).filter(Boolean);
-  return (lines.length > 1 && /can't be made yet:$/.test(lines[0]) ? lines[1] : lines[0]) + (lines.length > 2 ? ` (+${lines.length - 2} more)` : "");
+  const start = lines.length > 1 && /can't be made yet:$/.test(lines[0]) ? 1 : 0;
+  const more = lines.length - start - 1;
+  return lines[start] + (more > 0 ? ` (+${more} more)` : "");
 }
 
 // Firm dashboard (office: admins and reviewers). Shows what's true when the
