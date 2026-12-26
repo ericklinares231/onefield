@@ -19,7 +19,7 @@ export function WorkAreaMinimums(props: {
 }) {
   if (props.areas.length === 0 && props.workerLines.length === 0) return null;
   return (
-    <section className={`${styles.card} ${styles.stack}`}>
+    <section id="minimums" className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Today&apos;s work and sampling minimums</h2>
       {props.noMinimums && <Flag kind="review">{NO_MINIMUMS_TEXT}</Flag>}
       {props.areas.map((a) => (

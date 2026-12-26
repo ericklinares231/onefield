@@ -8,6 +8,7 @@ import { visitShortfalls } from "@/lib/db/dashboard-shortfalls";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
 import { latestDetailsFor } from "@/lib/db/visit-details";
+import { loadDailyLog } from "@/lib/db/daily-log";
 import { HoursByTech, NeedsAttention, OnSiteNow } from "./dashboard-sections";
 import { PickWeek } from "./pick-week";
 
@@ -21,6 +22,14 @@ function readWeek(week: unknown, tzo: unknown): { week: string; tzo: number } | 
   } catch {
     return null;
   }
+}
+
+/** The first reason in a "can't be made yet" message, as one short line. */
+function firstProblem(problem: string): string {
+  const lines = problem.split("\n").map((l) => l.replace(/^- /, "").trim()).filter(Boolean);
+  const start = lines.length > 1 && /can't be made yet:$/.test(lines[0]) ? 1 : 0;
+  const more = lines.length - start - 1;
+  return lines[start] + (more > 0 ? ` (+${more} more)` : "");
 }
 
 // Firm dashboard (office: admins and reviewers). Shows what's true when the
@@ -66,7 +75,16 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       recent.map((v) => v.id),
     ),
   ]);
-  const toSign = recent.filter((v) => recentDetails.has(v.id) && !signed.has(v.id));
+  // Only a daily log that can be made can be signed; otherwise say what's stopping it.
+  const toSign = await Promise.all(
+    recent
+      .filter((v) => recentDetails.has(v.id) && !signed.has(v.id))
+      .map(async (v) => {
+        const log = await loadDailyLog(firmId, v.jobId, v.id);
+        const problem = !log ? "the visit wasn't found." : log.ok ? null : firstProblem(log.problem);
+        return { ...v, problem };
+      }),
+  );
 
   const attention = needsAttention(
     {

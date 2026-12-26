@@ -54,3 +54,10 @@ a:hover {
   outline: 3px solid var(--accent-dark);
   outline-offset: 2px;
 }
+
+/* Opened from a Needs attention item (…#sign, #daily-log): outline the spot it points to. */
+section:target {
+  outline: 3px solid var(--warn-line);
+  outline-offset: 2px;
+  scroll-margin-top: 16px;
+}
