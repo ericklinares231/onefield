@@ -7,6 +7,44 @@
   gap: 14px;
 }
 
+/* Office pages on a computer: the page uses more of the screen (phones unchanged). */
+@media (min-width: 1024px) {
+  .wide {
+    max-width: 1280px;
+    padding: 24px 32px;
+  }
+}
+
+/* Two columns on a computer (main and side), one column on a phone or tablet. */
+.columns {
+  display: grid;
+  gap: 14px;
+  align-items: start;
+}
+
+.columns > * {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+@media (min-width: 1024px) {
+  .columns {
+    grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+    gap: 24px;
+  }
+  /* The side column comes first on a phone (on site now, on top) and sits on the right here. */
+  .columns > .side {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .columns > .mainColumn {
+    grid-column: 1;
+    grid-row: 1;
+  }
+}
+
 /* Field screens (components/field-page.tsx) set the --f-* sizes: 60 px
    targets, 17 px text, 12 px gaps. Office screens keep the defaults. */
 .back {

@@ -11,6 +11,7 @@ import ui from "@/components/ui.module.css";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
 import { BrandWordmark } from "@/components/brand-wordmark";
+import { OfficeLanding } from "@/components/office-landing";
 
 export default async function HomePage() {
   const user = await requireUser();
@@ -19,6 +20,8 @@ export default async function HomePage() {
   const [firms, myJobs, owner] = await Promise.all([listMyFirms(user.id), listMyAssignedJobs(user.id), amIAppOwner()]);
   const firmName = new Map(firms.map((f) => [f.firmId, f.firmName]));
   const openJobs = myJobs.filter((j) => j.status !== "complete" && firmName.has(j.firmId));
+  // An office person of exactly one firm: on a computer, their Dashboard first.
+  const officeFirms = firms.filter((f) => f.role === "admin" || f.role === "reviewer");
 
   return (
     <main className={styles.page}>
@@ -28,6 +31,7 @@ export default async function HomePage() {
       </header>
 
       <p className={ui.muted}>Signed in as {user.email}</p>
+      {officeFirms.length === 1 && <OfficeLanding dashboardHref={`/firms/${officeFirms[0].firmId}`} />}
 
       {owner && (
         <Link href="/owner" className={`${ui.secondary} ${f.buttonLink}`}>
