@@ -15,6 +15,23 @@ Entry format:
 
 ---
 
+## 2026-12-25: Job F real-time replay and the zero-count fix
+- Built: fix for a clean 0-fiber count being flagged "fewer than the field blank" (it
+  would also have stopped a clearance letter); fibers per field compared directly.
+- Found by the replay of Test job F on the real clock (3:00 to 7:26 PM): background 36
+  min / 360 L, area samples 120 / 1,200 and 119 / 1,190, 8.5 fibers on 1,200 L = 0.0035
+  f/cc, blanks NFO: all match F. F has no manometer reading or crew size (the app needs
+  both); the clearance samples weren't started (a gap in the replay script, not the app).
+- Commits / migrations: 22ae7cd, 4af48fc; no migration.
+- Review routine: 513 unit tests (4 new, 3 fail on the old code); /code-review 1 nit,
+  fixed. /security-review not run (one calculation; no access change).
+- Live?: merged to main (owner's words, 2026-12-25).
+- Left / next: sign the replay's daily log on the fixed build; desktop office view,
+  passwords. Questions for the IH: F's manometer reading, crew size, decon choices,
+  personal samples.
+
+---
+
 ## 2026-12-25: Field fixes from the Job F replay
 - Built: a drywall/plaster removal method; sample IDs unique across the firm per day.
 - Commits / migrations: 052beca; migration 20261225000034 applied live.

@@ -27,6 +27,12 @@ describe("final clearance from a data sheet (the final-clearance skill)", () => 
     expect(stops(three).join(" ")).toContain("3 clearance samples taken; 4 needed");
   });
 
+  it("clearance samples with 0 fibers on a clean blank pass (0/100 is a clean result, not 'fewer than the blank')", () => {
+    const t = run([fc("1", { fibers: 0 }), fc("2", { fibers: 0 }), fb("3")]);
+    expect(t).toMatchObject({ passes: true, flags: [] });
+    expect(t.rows[0].result).toBe("<0.01");
+  });
+
   it("a sample at or over 0.01 f/cc fails", () => {
     const t = run([fc("1"), fc("2", { fibers: 40 }), fb("3")]);
     expect(t.passes).toBe(false);

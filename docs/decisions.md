@@ -64,6 +64,11 @@ deleting it when a decision changes.
   app shows "too many emails, try again in a few minutes"). Owner's choice. No extra
   limit on the owner console.
 
+- **2026-12-25: A count equal to the field blank is a clean result, not "below the
+  blank".** Only fewer fibers per field than the blank is flagged (and stops a clearance
+  letter). Why: the Job F replay's 0/100 on a clean blank was flagged, which would have
+  blocked every clean clearance.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed
