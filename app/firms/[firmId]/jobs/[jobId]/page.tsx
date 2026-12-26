@@ -5,7 +5,7 @@ import styles from "@/components/ui.module.css";
 import { checkJobSetup, isAsbestosJob } from "@/lib/checks/job-setup";
 import { NOTICES_PROBLEM_TEXT } from "@/lib/checks/notices";
 import { listAssignments } from "@/lib/db/job-people";
-import { getJob } from "@/lib/db/jobs";
+import { getJob, takesFieldWork } from "@/lib/db/jobs";
 import { listJobDocuments } from "@/lib/db/documents";
 import { listMaterials } from "@/lib/db/materials";
 import { latestDetailsFor } from "@/lib/db/visit-details";
@@ -23,6 +23,8 @@ import {
   saveNotices,
   setWorkAreaAction,
   unassignTech,
+  cancelJobAction,
+  restoreJobAction,
 } from "./actions";
 import { DocumentsSection } from "./documents-section";
 import { VisitsSection } from "./visits-section";
@@ -54,6 +56,10 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   "notices-too-long": { text: NOTICES_PROBLEM_TEXT["too-long"], ok: false },
   "notices-use-residential": { text: NOTICES_PROBLEM_TEXT["use-residential"], ok: false },
   "status-saved": { text: "Job status updated.", ok: true },
+  cancelled: { text: "Job cancelled. Its visits and records stay; it takes no new visits.", ok: true },
+  restored: { text: "Job restored to Active.", ok: true },
+  "cancel-reason": { text: "Say why the job is cancelled.", ok: false },
+  "cancel-reason-long": { text: "Keep the reason under 300 characters.", ok: false },
   assigned: { text: "Person assigned. They'll see this job on their home screen.", ok: true },
   "already-assigned": { text: "That person is already assigned.", ok: false },
   unassigned: { text: "Person removed from this job.", ok: true },
@@ -167,7 +173,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
           jobId={jobId}
           visits={visits}
           detailsMissing={detailsMissing}
-          canVisit={isAssigned && job.status !== "complete"}
+          canVisit={isAssigned && takesFieldWork(job.status)}
           hasOpenVisitHere={openVisit?.jobId === jobId}
         />
       )}
@@ -205,6 +211,9 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
           techCount={assigned.length}
           visitCount={visits.length}
           action={bind(deleteJobAction)}
+          cancelled={job.cancelled}
+          cancelAction={bind(cancelJobAction)}
+          restoreAction={bind(restoreJobAction)}
         />
       )}
     </main>

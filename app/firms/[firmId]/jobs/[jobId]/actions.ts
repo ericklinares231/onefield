@@ -2,7 +2,7 @@
 
 import { notFound, redirect } from "next/navigation";
 import { assignToJob, unassignFromJob } from "@/lib/db/job-people";
-import { deleteJob, getJob, setJobStatus, updateJobNotices, type JobStatus } from "@/lib/db/jobs";
+import { cancelJob, deleteJob, getJob, setJobStatus, updateJobNotices } from "@/lib/db/jobs";
 import { readQuantity } from "@/lib/checks/quantity";
 import { addMaterial, confirmMaterial, deleteMaterial, isCategory, setMaterialWorkArea } from "@/lib/db/materials";
 import { requireFirmRole } from "@/lib/db/memberships";
@@ -59,7 +59,7 @@ export async function changeStatus(firmId: string, jobId: string, formData: Form
   await requireOffice(firmId);
   const status = text(formData, "status");
   if (status !== "setup" && status !== "active" && status !== "complete") back(firmId, jobId, "bad-status");
-  await setJobStatus(firmId, jobId, status as JobStatus);
+  await setJobStatus(firmId, jobId, status);
   back(firmId, jobId, "status-saved");
 }
 
@@ -135,4 +135,26 @@ export async function deleteJobAction(firmId: string, jobId: string, formData: F
   if (text(formData, "confirm").toLowerCase() !== "delete") back(firmId, jobId, "type-delete");
   if ((await deleteJob(firmId, jobId)) === "has-visits") back(firmId, jobId, "has-visits");
   redirect(`/firms/${firmId}/jobs?msg=job-deleted`);
+}
+
+/** Admins: cancel a job that has field work (it can't be deleted). Its records stay. */
+export async function cancelJobAction(firmId: string, jobId: string, formData: FormData) {
+  const user = await requireUser();
+  await requireFirmRole(user.id, firmId, ["admin"]);
+  const reason = text(formData, "reason").replace(/\s+/g, " ").trim();
+  if (!reason) back(firmId, jobId, "cancel-reason");
+  if (reason.length > 300) back(firmId, jobId, "cancel-reason-long");
+  await cancelJob(firmId, jobId, reason);
+  back(firmId, jobId, "cancelled");
+}
+
+/** Admins: put a cancelled job back to Active. */
+export async function restoreJobAction(firmId: string, jobId: string) {
+  const user = await requireUser();
+  await requireFirmRole(user.id, firmId, ["admin"]);
+  const job = await getJob(firmId, jobId);
+  if (!job) notFound();
+  if (job.status !== "cancelled") back(firmId, jobId, "status-saved");
+  await setJobStatus(firmId, jobId, "active");
+  back(firmId, jobId, "restored");
 }

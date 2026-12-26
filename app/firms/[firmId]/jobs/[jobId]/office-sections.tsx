@@ -72,6 +72,7 @@ const NEXT_STATUS: Record<JobStatus, { to: JobStatus; label: string } | null> = 
   setup: { to: "active", label: "Mark job active" },
   active: { to: "complete", label: "Mark job complete" },
   complete: null,
+  cancelled: null,
 };
 
 export function StatusControl({ job, action }: { job: Job; action: Action }) {
