@@ -15,6 +15,24 @@ Entry format:
 
 ---
 
+## 2026-12-25: Desktop office view
+- Built: office pages (Dashboard, Jobs) use more of the screen at 1024 px and up; the
+  Dashboard in two columns (Needs attention and hours left, On site now right; on a
+  phone On site now stays on top); "Sign the daily log" items first in Needs attention
+  (checked out in the last 30 days, details in, no sign-off); after sign-in an admin or
+  reviewer of one firm on a wide screen lands on its Dashboard (once per session).
+  Field screens unchanged.
+- Commits / migrations: 6b0b6b9 and the review fix; no migration.
+- Review routine: 514 unit tests; screenshots at desktop and phone size
+  (OneField-reports/screenshots/desktop-office); landing checked (reviewer on a computer
+  → Dashboard; reviewer on a phone and tech on a computer → home); /code-review 1 nit,
+  fixed. /security-review not run (layout and a read of sign-offs; no access change).
+- Live?: merged to main (owner's approval, 2026-12-25).
+- Left / next: passwords; full jobs table and "final report ready to sign" later.
+- Questions: none.
+
+---
+
 ## 2026-12-25: Job F real-time replay and the zero-count fix
 - Built: fix for a clean 0-fiber count being flagged "fewer than the field blank" (it
   would also have stopped a clearance letter); fibers per field compared directly.
