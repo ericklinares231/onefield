@@ -59,9 +59,9 @@ export async function signVisitLog(firmId: string, jobId: string, visitId: strin
   const user = await requireUser();
   const me = await requireFirmRole(user.id, firmId, ["admin", "reviewer"]);
   const [name, signature, daily] = await Promise.all([myFullName(user.id), mySignature(user.id), loadDailyLog(firmId, jobId, visitId)]);
-  if (!name) return { ok: false, message: "Add your full name first (Team page): it goes on the signed report." };
+  if (!name) return { ok: false, message: "Add your full name first (Your name, on the home screen): it goes on the signed report." };
   const initials = initialsOf(name);
-  if (!initials) return { ok: false, message: "Initials can't be made from your name. Write your name in Latin letters (Team page)." };
+  if (!initials) return { ok: false, message: "Initials can't be made from your name. Write your name in Latin letters (Your name, on the home screen)." };
   if (!Number.isInteger(utcOffsetMinutes) || utcOffsetMinutes < -840 || utcOffsetMinutes > 840) return { ok: false, message: "Something went wrong. Reload the page." };
   if (!signature) return { ok: false, message: "Set up your signature first." };
   if (!daily) return { ok: false, message: "This visit wasn't found." };

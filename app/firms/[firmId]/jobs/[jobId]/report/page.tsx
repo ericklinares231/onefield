@@ -92,6 +92,7 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
         current={signing.current}
         signer={{ name: signing.name, titles: signing.titles, signature: signing.preview, hasSignature: signing.hasSignature }}
         signatureHref={`/signature?back=${encodeURIComponent(here)}`}
+        nameHref={`/your-name?next=${encodeURIComponent(here)}`}
         signedCopies={signing.signoffs.map((s) => ({ id: s.id, signedAt: s.signedAt, by: s.signerName, wordHref: `${here}/file?signoff=${s.id}` }))}
         send={
           signing.isOffice && signing.current && signing.latest

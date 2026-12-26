@@ -32,8 +32,13 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       </header>
 
       <p className={ui.muted}>
-        Signed in as {user.email} · <Link href="/set-password">Password</Link>
+        Signed in as {user.email} · <Link href="/your-name">Your name</Link> · <Link href="/set-password">Password</Link>
       </p>
+      {msg === "name-saved" && (
+        <Flag kind="ok" role="status">
+          Name saved. It prints on your daily logs and under your signature.
+        </Flag>
+      )}
       {msg === "password-saved" && (
         <Flag kind="ok" role="status">
           Password saved. Next time, sign in with your email and password, or a sign-in link.
