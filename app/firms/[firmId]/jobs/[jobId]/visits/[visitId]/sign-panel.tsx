@@ -54,7 +54,7 @@ export function SignPanel(props: {
   }
 
   return (
-    <section className={`${styles.card} ${styles.stack}`}>
+    <section id="sign" className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Review and sign</h2>
       {status.kind === "signed" && (
         <Flag kind="ok">

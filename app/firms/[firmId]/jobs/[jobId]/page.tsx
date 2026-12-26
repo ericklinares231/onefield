@@ -136,7 +136,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
       )}
 
       {isOffice && flags.length > 0 && (
-        <section className={`${styles.card} ${styles.stack}`}>
+        <section id="setup" className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Setup checks</h2>
           {flags.map((f) => (
             <Flag key={f.code} kind={f.level === "warning" ? "review" : "info"}>

@@ -21,7 +21,7 @@ export function DayHeader(props: { visit: VisitSummary; jobAddress: string; vers
   if (!d) {
     if (!visit.checkedOutAt) return null;
     return (
-      <section className={`${styles.card} ${styles.stack}`}>
+      <section id="details" className={`${styles.card} ${styles.stack}`}>
         <Flag kind="review">
           <strong>Visit details missing.</strong> The daily log needs them (date, address), and the office uses the hours, lunch, mileage and expenses.
         </Flag>
@@ -45,7 +45,7 @@ export function DayHeader(props: { visit: VisitSummary; jobAddress: string; vers
   ];
   const flags = detailFlags(d, visit, props.jobAddress);
   return (
-    <section className={`${styles.card} ${styles.stack}`}>
+    <section id="details" className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Visit details</h2>
       <table className={styles.table}>
         <tbody>

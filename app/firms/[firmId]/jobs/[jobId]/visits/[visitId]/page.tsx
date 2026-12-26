@@ -173,7 +173,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
         editHref={own ? `/firms/${firmId}/jobs/${jobId}/visits/${visitId}/details` : null}
       />
       {daily && (
-        <section className={`${styles.card} ${styles.stack}`}>
+        <section id="daily-log" className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Daily log and data sheet</h2>
           <p className={styles.muted} style={{ margin: 0 }}>
             One Word file (or PDF) in the firm&apos;s layout, from what was recorded below: the daily log, then the PCM data sheet. A draft until a reviewer signs it. Lunch, hours, mileage and expenses stay in the app.

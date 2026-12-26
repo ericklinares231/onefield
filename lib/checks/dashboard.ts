@@ -33,8 +33,11 @@ export type DashJob = { id: string; address: string; flags: SetupFlag[] };
 
 export type Attention = { key: string; text: string; href: string };
 
-/** A checked-out visit whose daily log has visit details but no reviewer sign-off yet. */
-export type ToSign = { id: string; jobId: string; jobAddress: string; techName: string };
+/**
+ * A checked-out visit whose daily log has visit details but no reviewer sign-off yet.
+ * problem: why its daily log can't be made yet (then there's nothing to sign), or null.
+ */
+export type ToSign = { id: string; jobId: string; jobAddress: string; techName: string; problem: string | null };
 
 export function needsAttention(
   input: { visits: DashVisit[]; shortfalls?: ShortfallVisit[]; jobs: DashJob[]; failedSaves: number | null; toSign?: ToSign[] },
@@ -45,12 +48,21 @@ export function needsAttention(
   const items: Attention[] = [];
 
   // 0. Daily logs waiting for a reviewer's signature (first: it's the office's own job).
+  // Each item opens the exact place on the page (#sign, #daily-log, #details, #minimums, #setup).
   for (const v of input.toSign ?? []) {
-    items.push({
-      key: `sign-${v.id}`,
-      text: `Sign the daily log: ${v.jobAddress} (${v.techName}'s visit).`,
-      href: `${job(v.jobId)}/visits/${v.id}`,
-    });
+    items.push(
+      v.problem
+        ? {
+            key: `sign-${v.id}`,
+            text: `${v.techName}'s daily log at ${v.jobAddress} can't be made yet: ${v.problem}`,
+            href: `${job(v.jobId)}/visits/${v.id}#daily-log`,
+          }
+        : {
+            key: `sign-${v.id}`,
+            text: `Sign the daily log: ${v.jobAddress} (${v.techName}'s visit).`,
+            href: `${job(v.jobId)}/visits/${v.id}#sign`,
+          },
+    );
   }
 
   // 1. Still checked in after a long time: probably forgot to check out.
@@ -72,7 +84,7 @@ export function needsAttention(
     items.push({
       key: `details-${v.id}`,
       text: `${v.techName} checked out at ${v.jobAddress} without visit details (needed for the daily report and hours).`,
-      href: `${job(v.jobId)}/visits/${v.id}`,
+      href: `${job(v.jobId)}/visits/${v.id}#details`,
     });
   }
 
@@ -80,7 +92,7 @@ export function needsAttention(
   const shortfallSince = now.getTime() - SHORTFALL_DAYS * 86_400_000;
   for (const v of input.shortfalls ?? []) {
     if (!v.checkedOutAt || Date.parse(v.checkedOutAt) < shortfallSince) continue;
-    const href = `${job(v.jobId)}/visits/${v.id}`;
+    const href = `${job(v.jobId)}/visits/${v.id}#minimums`;
     if (v.error) {
       items.push({ key: `minimums-${v.id}`, text: `${v.techName}'s visit at ${v.jobAddress}: the sampling minimums couldn't be checked. Open the visit.`, href });
       continue;
@@ -104,7 +116,7 @@ export function needsAttention(
     const warnings = j.flags.filter((f) => f.level === "warning");
     if (warnings.length === 0) continue;
     const more = warnings.length > 1 ? ` (+${warnings.length - 1} more)` : "";
-    items.push({ key: `setup-${j.id}`, text: `${j.address}: ${warnings[0].message}${more}`, href: job(j.id) });
+    items.push({ key: `setup-${j.id}`, text: `${j.address}: ${warnings[0].message}${more}`, href: `${job(j.id)}#setup` });
   }
 
   return items;
