@@ -160,7 +160,8 @@ function describersBefore(text: string, end: number): { words: string; start: nu
   const re = /\s*(\S+)\s*$/;
   for (;;) {
     const m = re.exec(text.slice(0, start));
-    if (!m || !DESCRIBER.test(m[1].replace(/[,;:]+$/, ""))) break;
+    // "brown, mastic": the comma ends it, so "brown" isn't the mastic's.
+    if (!m || !DESCRIBER.test(m[1])) break;
     words = [m[1], ...words];
     start = m.index;
   }
@@ -217,7 +218,9 @@ export function readOneLine(input: string): QuickJob {
     if (qty.quantity === null && notes.length === 0) qty = quantityIn(before, notes);
     const workArea = workAreaIn(`${before} ${after}`) ?? leading;
     const words = described[i].words;
-    const material = words ? `${words.charAt(0).toUpperCase()}${words.slice(1)} ${h.name.charAt(0).toLowerCase()}${h.name.slice(1)}` : h.name;
+    // "Brown baseboard mastic"; a name in capitals stays so ("Brown VAT").
+    const name = /^[A-Z]{2}/.test(h.name) ? h.name : `${h.name.charAt(0).toLowerCase()}${h.name.slice(1)}`;
+    const material = words ? `${words.charAt(0).toUpperCase()}${words.slice(1)} ${name}` : h.name;
     return { material, location, workArea, quantity: qty.quantity, unit: qty.unit, notes };
   });
 

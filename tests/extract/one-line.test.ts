@@ -105,6 +105,10 @@ describe("describing words stay with their own material (owner's report, 2026-12
       ["9x9 floor tile", "hall"],
     ]);
   });
+  it("a comma after the color ends it: 'brown, mastic' isn't 'Brown, mastic'", () => {
+    const r = readOneLine("9 Example Ct, Testville MD asbestos: floor tile in the hall and brown, mastic in the kitchen");
+    expect(r.rows.map((x) => x.material)).toEqual(["Floor tile", "Mastic"]);
+  });
   it("'kitchen and dining room' stays one location (not a describing word)", () => {
     const r = readOneLine("9 Example Ct, Testville MD asbestos: floor tile in the kitchen and dining room");
     expect(r.rows[0].location).toBe("kitchen and dining room");
