@@ -8,7 +8,7 @@
 import type { JobType } from "@/lib/checks/job-setup";
 import { readQuantity, type Unit } from "@/lib/checks/quantity";
 import { jobTypeFrom } from "./job-type";
-import { ASBESTOS_WORDS, EITHER_TYPE, MATERIALS, MOLD_WORDS, workAreaIn } from "./one-line-words";
+import { ASBESTOS_WORDS, EITHER_TYPE, MATERIALS, MOLD_WORDS, workAreaIn, DESCRIBER } from "./one-line-words";
 import { stateCode } from "./us-states";
 
 export const MAX_LINE = 500;
@@ -153,6 +153,21 @@ function placeIn(after: string, before: string): string | null {
   return b ? cleanPlace(before.slice(b.index + b[0].length)) : null;
 }
 
+/** The describing words typed right before a material ("brown", "9x9"), and where they start. */
+function describersBefore(text: string, end: number): { words: string; start: number } {
+  let start = end;
+  let words: string[] = [];
+  const re = /\s*(\S+)\s*$/;
+  for (;;) {
+    const m = re.exec(text.slice(0, start));
+    // "brown, mastic": the comma ends it, so "brown" isn't the mastic's.
+    if (!m || !DESCRIBER.test(m[1])) break;
+    words = [m[1], ...words];
+    start = m.index;
+  }
+  return { words: words.join(" "), start };
+}
+
 function quantityIn(text: string, notes: string[]): { quantity: number | null; unit: Unit | null } {
   const m = QUANTITY.exec(text);
   if (!m) return { quantity: null, unit: null };
@@ -188,18 +203,25 @@ export function readOneLine(input: string): QuickJob {
   // A work area typed before the first material ("4th floor: ...") covers rows that don't name their own.
   const leading = hits.length > 0 ? workAreaIn(rest.slice(0, hits[0].start)) : null;
 
+  // Describing words typed right before each material go with it.
+  const described = hits.map((h) => describersBefore(rest, h.start));
+
   const rows: QuickRow[] = hits.map((h, i) => {
     const notes: string[] = [];
     // Its own part of the line: up to a ";", a comma that isn't inside a number
     // ("1,360"), or an "and" that starts the next item's quantity.
-    const after = rest.slice(h.end, i + 1 < hits.length ? hits[i + 1].start : rest.length).split(PART_END)[0];
+    const after = rest.slice(h.end, i + 1 < hits.length ? described[i + 1].start : rest.length).split(PART_END)[0];
     const prevEnd = i > 0 ? hits[i - 1].end : 0;
-    const before = rest.slice(prevEnd, h.start).split(PART_START).pop() ?? "";
+    const before = rest.slice(prevEnd, described[i].start).split(PART_START).pop() ?? "";
     const location = placeIn(after, before);
     let qty = quantityIn(after, notes);
     if (qty.quantity === null && notes.length === 0) qty = quantityIn(before, notes);
     const workArea = workAreaIn(`${before} ${after}`) ?? leading;
-    return { material: h.name, location, workArea, quantity: qty.quantity, unit: qty.unit, notes };
+    const words = described[i].words;
+    // "Brown baseboard mastic"; a name in capitals stays so ("Brown VAT").
+    const name = /^[A-Z]{2}/.test(h.name) ? h.name : `${h.name.charAt(0).toLowerCase()}${h.name.slice(1)}`;
+    const material = words ? `${words.charAt(0).toUpperCase()}${words.slice(1)} ${name}` : h.name;
+    return { material, location, workArea, quantity: qty.quantity, unit: qty.unit, notes };
   });
 
   const mold = MOLD_WORDS.test(line);

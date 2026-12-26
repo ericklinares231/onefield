@@ -89,3 +89,28 @@ describe("monitoring and clearance in the same line", () => {
     expect(readOneLine("asbestos abatement monitoring through final clearance, 1 Test St, Laurel MD 20707").jobType).toBeNull();
   });
 });
+
+describe("describing words stay with their own material (owner's report, 2026-12-25)", () => {
+  it("'floor tile in Suite 301 and brown baseboard mastic in Suite 302': the color isn't put in the first location", () => {
+    const r = readOneLine("123 Test St, Testville VA asbestos removal: floor tile in Suite 301 and brown baseboard mastic in Suite 302");
+    expect(r.rows.map((x) => [x.material, x.location])).toEqual([
+      ["Floor tile", "Suite 301"],
+      ["Brown baseboard mastic", "Suite 302"],
+    ]);
+  });
+  it("a tile size before the material stays with it", () => {
+    const r = readOneLine("9 Example Ct, Testville MD asbestos: mastic in the kitchen, 9x9 floor tile in the hall");
+    expect(r.rows.map((x) => [x.material, x.location])).toEqual([
+      ["Mastic", "kitchen"],
+      ["9x9 floor tile", "hall"],
+    ]);
+  });
+  it("a comma after the color ends it: 'brown, mastic' isn't 'Brown, mastic'", () => {
+    const r = readOneLine("9 Example Ct, Testville MD asbestos: floor tile in the hall and brown, mastic in the kitchen");
+    expect(r.rows.map((x) => x.material)).toEqual(["Floor tile", "Mastic"]);
+  });
+  it("'kitchen and dining room' stays one location (not a describing word)", () => {
+    const r = readOneLine("9 Example Ct, Testville MD asbestos: floor tile in the kitchen and dining room");
+    expect(r.rows[0].location).toBe("kitchen and dining room");
+  });
+});
