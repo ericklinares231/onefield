@@ -15,6 +15,19 @@ Entry format:
 
 ---
 
+## 2026-12-26: The app says OneField
+- Built: every on-screen "Claude" now says OneField; "(AI)" where it shows what AI wrote
+  (draft buttons, "OneField's version (AI, not saved yet)", version history, job page).
+  Printed reports never said Claude.
+- Commits / migrations: c74dacd; no migration.
+- Review routine: 532 unit tests; /code-review: no findings. Not run: /security-review
+  and screenshots (wording only).
+- Live?: merged to main (owner's words, 2026-12-26).
+- Left / next: TEM entry, "final report ready to sign" on the Dashboard.
+- Questions: none.
+
+---
+
 ## 2026-12-26: Back to the Dashboard from Needs attention; "Ask OneField"
 - Built: a page opened from a Needs attention item shows "← Dashboard" (visit page, job
   page, failed-saves report), so items can be cleared one after another. The final
