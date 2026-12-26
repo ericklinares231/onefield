@@ -164,6 +164,11 @@ describe("results that need care", () => {
     expect(r.working).toMatch(/= 0\.0000 f\/cc$/);
   });
 
+  it("equal to the blank but written differently (3/200 against 1.5/100): not flagged", () => {
+    const r = visitResults([sample("1"), blank("2")], new Map([["1", c(3, 200)], ["2", c(1.5, 100)]])).get("1");
+    expect(r?.kind === "result" && r.belowBlank).toBe(false);
+  });
+
   it("the same count as a blank that has fibers: 0 f/cc, not flagged", () => {
     const r = visitResults([sample("1"), blank("2")], new Map([["1", c(2)], ["2", c(2)]])).get("1");
     expect(r?.kind === "result" && r.belowBlank).toBe(false);
