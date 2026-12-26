@@ -24,6 +24,10 @@ export async function GET(request: NextRequest) {
 
   await claimMyInvitations();
   // No password yet: offer to create one ("Not now" goes home; asked again next link).
-  const next = (await iHaveAPassword()) ? "/" : "/set-password";
+  // Already signed in: if the check fails, open the app rather than an error page.
+  const next = await iHaveAPassword().then(
+    (has) => (has ? "/" : "/set-password"),
+    () => "/",
+  );
   return NextResponse.redirect(new URL(next, request.url));
 }

@@ -18,8 +18,10 @@ export async function setMyPassword(password: string): Promise<PasswordResult> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.updateUser({ password });
   if (!error) {
+    // The password already works. If noting it fails, the only effect is that the offer
+    // may come back at the next link sign-in, so it isn't shown as a failure.
     const mark = await supabase.rpc("mark_my_password_set");
-    if (mark.error) throw new Error(`Password saved, but not recorded: ${mark.error.message}`);
+    if (mark.error) console.error("Password saved, but not noted:", mark.error.message);
     return { ok: true };
   }
   if (error.code === "weak_password") return { ok: false, problem: "That password is too easy to guess or has appeared in a data leak. Pick another one." };
