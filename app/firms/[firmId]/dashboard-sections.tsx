@@ -55,9 +55,10 @@ export function NeedsAttention({ items }: { items: Attention[] }) {
         <Flag kind="ok">Nothing needs attention right now.</Flag>
       ) : (
         items.map((item) => (
-          <Link key={item.key} href={item.href} style={{ textDecoration: "none" }}>
+          // A plain link (a full page load), so the browser marks and scrolls to the spot it points to.
+          <a key={item.key} href={item.href} style={{ textDecoration: "none" }}>
             <Flag kind="review">{item.text}</Flag>
-          </Link>
+          </a>
         ))
       )}
     </section>
