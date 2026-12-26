@@ -84,7 +84,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
           </label>
           <textarea id={`a-${id}`} rows={3} maxLength={1000} value={request} onChange={(e) => setRequest(e.target.value)} className={styles.input} />
           <button type="button" className={styles.primary} disabled={busy || !request.trim()} onClick={ask}>
-            {busy && !proposal ? <><LoadingMark onOrange />Claude is working… (about 20 seconds)</> : "Ask Claude"}
+            {busy && !proposal ? <><LoadingMark onOrange />Claude is working… (about 20 seconds)</> : "Ask OneField"}
           </button>
           {proposal && (
             <div className={styles.stack}>
@@ -119,7 +119,7 @@ export function SectionEditor({ firmId, jobId, version, id, heading, sentences, 
             Edit the text
           </button>
           <button type="button" className={styles.secondary} onClick={() => setMode("ask")}>
-            Ask Claude to change it
+            Ask OneField to change it
           </button>
         </div>
       ) : (
