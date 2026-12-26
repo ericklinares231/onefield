@@ -31,6 +31,7 @@ import { DeleteJobSection } from "./delete-job-section";
 import { NoticesForm } from "./notices-form";
 import { PeopleSection, StatusControl } from "./office-sections";
 import { Flag } from "@/components/flag";
+import f from "@/components/field.module.css";
 
 const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   created: { text: "Job created. Assign who does the visits and add the material list.", ok: true },
@@ -176,7 +177,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
         <section className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Final report</h2>
           <p className={styles.muted}>Built from the signed daily logs; OneField (AI) drafts the description, anyone on the job can edit it, a reviewer signs it.</p>
-          <Link href={`/firms/${firmId}/jobs/${jobId}/report`} className={styles.primary}>
+          <Link href={`/firms/${firmId}/jobs/${jobId}/report`} className={`${styles.primary} ${f.buttonLink}`}>
             Open the final report
           </Link>
         </section>
