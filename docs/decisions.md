@@ -92,6 +92,12 @@ deleting it when a decision changes.
   saved yet)", the version history ("had OneField (AI) draft the description") and the
   job page. Why: one name for the product; reviewers still see what AI wrote.
 
+- **2026-12-26: A "Cancelled" job status.** A job with visits can't be deleted (field
+  work is never deleted), so an admin cancels it with a reason; who and when are set by
+  the database. Its records stay; it takes no new visits, leaves the techs' home screens
+  and the Dashboard's setup checks. "Restore" puts it back to Active. Why: the delete
+  section promised it; jobs that stop after field work had no way out.
+
 ## Trust and accuracy
 
 - **AI drafts prose only.** Every number comes from stored data; a credentialed

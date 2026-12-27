@@ -7,7 +7,7 @@ import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
 import { progressText } from "@/lib/checks/setup-steps";
 import { listAssignments } from "@/lib/db/job-people";
-import { getJob } from "@/lib/db/jobs";
+import { getJob, takesFieldWork } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
@@ -73,7 +73,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
     };
   });
   const unfinished = areas.find((a) => !a.done);
-  const canCheckIn = !hereVisit && !open && isAssigned && job.status !== "complete";
+  const canCheckIn = !hereVisit && !open && isAssigned && takesFieldWork(job.status);
 
   return (
     <FieldPage back={{ href: `/firms/${firmId}/jobs/${jobId}`, label: "Job" }} eyebrow={job.clientName} title={job.address}>
@@ -84,8 +84,8 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
         </Flag>
       )}
       {!hereVisit && !open && !isAssigned && <Flag kind="info">You&apos;re not assigned to this job, so you can&apos;t check in here.</Flag>}
-      {!hereVisit && !open && isAssigned && job.status === "complete" && (
-        <Flag kind="info">This job is marked complete, so it doesn&apos;t take new visits.</Flag>
+      {!hereVisit && !open && isAssigned && !takesFieldWork(job.status) && (
+        <Flag kind="info">This job is marked {job.status === "cancelled" ? "cancelled" : "complete"}, so it doesn&apos;t take new visits.</Flag>
       )}
       {canCheckIn && !myName && (
         <>

@@ -80,7 +80,7 @@ export async function listJobsForSetupChecks(firmId: string): Promise<JobForSetu
     .from("jobs")
     .select("id, address, job_type, state, neshap_notice_date, doli_notice_date, notices_not_needed, permit_numbers", { count: "exact" })
     .eq("firm_id", firmId)
-    .neq("status", "complete")
+    .not("status", "in", "(complete,cancelled)")
     .order("created_at");
   if (jobs.error) throw new Error(`Could not load the jobs: ${jobs.error.message}`);
   const openJobs = complete("open jobs", jobs.data, jobs.count);

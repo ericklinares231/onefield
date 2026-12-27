@@ -3,7 +3,14 @@ import { isJobType, type JobType } from "@/lib/checks/job-setup";
 import { isUuid } from "@/lib/checks/uuid";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export type JobStatus = "setup" | "active" | "complete";
+export type JobStatus = "setup" | "active" | "complete" | "cancelled";
+
+const STATUSES: readonly string[] = ["setup", "active", "complete", "cancelled"];
+
+/** No new field work on a complete or cancelled job. */
+export function takesFieldWork(status: JobStatus): boolean {
+  return status !== "complete" && status !== "cancelled";
+}
 
 export type JobSummary = {
   id: string;
@@ -25,10 +32,12 @@ export type Job = JobSummary & {
   /** Who last changed Needed / Not needed, and when (set by the database). */
   noticesDecidedBy: string | null;
   noticesDecidedAt: string | null;
+  /** Cancelled: why, by whom and when (set by the database); null otherwise. */
+  cancelled: { reason: string; by: string; at: string } | null;
 };
 
 const SUMMARY_COLUMNS = "id, firm_id, job_type, client_name, job_number, address, state, status";
-const JOB_COLUMNS = `${SUMMARY_COLUMNS}, neshap_notice_date, doli_notice_date, permit_numbers, notices_not_needed, notices_decided_at, notices_decider:profiles!jobs_notices_decided_by_fkey(email, full_name)`;
+const JOB_COLUMNS = `${SUMMARY_COLUMNS}, neshap_notice_date, doli_notice_date, permit_numbers, notices_not_needed, notices_decided_at, notices_decider:profiles!jobs_notices_decided_by_fkey(email, full_name), cancel_reason, cancelled_at, canceller:profiles!jobs_cancelled_by_fkey(email, full_name)`;
 
 type JobRow = {
   id: string;
@@ -45,13 +54,16 @@ type JobRow = {
   notices_not_needed?: string | null;
   notices_decided_at?: string | null;
   notices_decider?: { email: string; full_name: string | null } | null;
+  cancel_reason?: string | null;
+  cancelled_at?: string | null;
+  canceller?: { email: string; full_name: string | null } | null;
 };
 
 function toSummary(row: JobRow): JobSummary {
   if (!isJobType(row.job_type)) {
     throw new Error(`Job ${row.id} has an unknown type`);
   }
-  if (row.status !== "setup" && row.status !== "active" && row.status !== "complete") {
+  if (!STATUSES.includes(row.status)) {
     throw new Error(`Job ${row.id} has an unknown status`);
   }
   return {
@@ -62,7 +74,7 @@ function toSummary(row: JobRow): JobSummary {
     jobNumber: row.job_number,
     address: row.address,
     state: row.state,
-    status: row.status,
+    status: row.status as JobStatus,
   };
 }
 
@@ -129,6 +141,10 @@ export async function getJob(firmId: string, jobId: string): Promise<Job | null>
         ? (row.notices_decider.full_name ?? row.notices_decider.email)
         : "a former team member"
       : null,
+    cancelled:
+      row.cancel_reason && row.cancelled_at
+        ? { reason: row.cancel_reason, at: row.cancelled_at, by: row.canceller ? (row.canceller.full_name ?? row.canceller.email) : "a former team member" }
+        : null,
   };
 }
 
@@ -222,8 +238,13 @@ export async function updateJobNotices(firmId: string, jobId: string, n: JobNoti
   });
 }
 
-export async function setJobStatus(firmId: string, jobId: string, status: JobStatus): Promise<void> {
-  await updateJob(firmId, jobId, { status });
+export async function setJobStatus(firmId: string, jobId: string, status: Exclude<JobStatus, "cancelled">): Promise<void> {
+  await updateJob(firmId, jobId, { status, cancel_reason: null });
+}
+
+/** Cancels a job that has field work (it can't be deleted); who and when are set by the database. */
+export async function cancelJob(firmId: string, jobId: string, reason: string): Promise<void> {
+  await updateJob(firmId, jobId, { status: "cancelled", cancel_reason: reason });
 }
 
 async function updateJob(firmId: string, jobId: string, values: Record<string, unknown>) {

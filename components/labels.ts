@@ -23,6 +23,7 @@ export const JOB_STATUS_LABEL: Record<JobStatus, string> = {
   setup: "Setting up",
   active: "Active",
   complete: "Complete",
+  cancelled: "Cancelled",
 };
 
 export const CATEGORY_LABEL: Record<MaterialCategory, string> = {

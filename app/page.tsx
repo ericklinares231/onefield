@@ -2,7 +2,7 @@ import Link from "next/link";
 import { JOB_TYPE_LABEL, ROLE_LABEL } from "@/components/labels";
 import { SignOutButton } from "@/components/sign-out-button";
 import { claimMyInvitations } from "@/lib/db/invitations";
-import { listMyAssignedJobs } from "@/lib/db/jobs";
+import { listMyAssignedJobs, takesFieldWork } from "@/lib/db/jobs";
 import { listMyFirms } from "@/lib/db/memberships";
 import { amIAppOwner } from "@/lib/db/owner";
 import { requireUser } from "@/lib/db/session";
@@ -20,7 +20,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   await claimMyInvitations();
   const [firms, myJobs, owner] = await Promise.all([listMyFirms(user.id), listMyAssignedJobs(user.id), amIAppOwner()]);
   const firmName = new Map(firms.map((f) => [f.firmId, f.firmName]));
-  const openJobs = myJobs.filter((j) => j.status !== "complete" && firmName.has(j.firmId));
+  const openJobs = myJobs.filter((j) => takesFieldWork(j.status) && firmName.has(j.firmId));
   // An office person of exactly one firm: on a computer, their Dashboard first.
   const officeFirms = firms.filter((f) => f.role === "admin" || f.role === "reviewer");
 
