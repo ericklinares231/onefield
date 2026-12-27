@@ -15,6 +15,19 @@ Entry format:
 
 ---
 
+## 2026-12-26: "Open the final report" centered
+- Built: the job page's "Open the final report" button text is centered like every other
+  link button (it lacked the link-button centering; the only one in the app).
+- Commits / migrations: 20a5795; no migration.
+- Review routine: 532 unit tests; checked at phone and desktop size (text centered,
+  screenshots in OneField-reports/screenshots/center-report-button). /code-review and
+  /security-review not run (one class name on one link).
+- Live?: merged to main (owner's words, 2026-12-27).
+- Left / next: Cancelled job status (migration 37 applied; browser test and reviews).
+- Questions: none.
+
+---
+
 ## 2026-12-26: The app says OneField
 - Built: every on-screen "Claude" now says OneField; "(AI)" where it shows what AI wrote
   (draft buttons, "OneField's version (AI, not saved yet)", version history, job page).
