@@ -59,6 +59,9 @@ const MESSAGES: Record<string, { text: string; ok: boolean }> = {
   "status-saved": { text: "Job status updated.", ok: true },
   cancelled: { text: "Job cancelled. Its visits and records stay; it takes no new visits.", ok: true },
   restored: { text: "Job restored to Active.", ok: true },
+  "cancelled-locked": { text: "This job is cancelled. Restore it first to change its status.", ok: false },
+  "cancel-open-visit": { text: "Someone is checked in on this job. Cancel it after they check out.", ok: false },
+  "cancel-not-allowed": { text: "Only a job with visits that isn't complete can be cancelled. A job with no visits can be deleted.", ok: false },
   "cancel-reason": { text: "Say why the job is cancelled.", ok: false },
   "cancel-reason-long": { text: "Keep the reason under 300 characters.", ok: false },
   assigned: { text: "Person assigned. They'll see this job on their home screen.", ok: true },
@@ -213,6 +216,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/firm
           visitCount={visits.length}
           action={bind(deleteJobAction)}
           cancelled={job.cancelled}
+          complete={job.status === "complete"}
           cancelAction={bind(cancelJobAction)}
           restoreAction={bind(restoreJobAction)}
         />

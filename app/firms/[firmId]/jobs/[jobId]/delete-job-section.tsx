@@ -10,6 +10,8 @@ type Props = {
   action: (formData: FormData) => Promise<void>;
   /** Cancelled: why, by whom and when; null if not cancelled. */
   cancelled: { reason: string; by: string; at: string } | null;
+  /** A complete job keeps its records and isn't cancelled. */
+  complete: boolean;
   cancelAction: (formData: FormData) => Promise<void>;
   restoreAction: (formData: FormData) => Promise<void>;
 };
@@ -21,7 +23,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
  * be deleted (field work is never deleted): it can be cancelled with a reason instead,
  * and restored.
  */
-export function DeleteJobSection({ materialCount, documentCount, techCount, visitCount, action, cancelled, cancelAction, restoreAction }: Props) {
+export function DeleteJobSection({ materialCount, documentCount, techCount, visitCount, action, cancelled, complete, cancelAction, restoreAction }: Props) {
   if (cancelled) {
     return (
       <section className={`${styles.card} ${styles.stack}`}>
@@ -37,6 +39,16 @@ export function DeleteJobSection({ materialCount, documentCount, techCount, visi
             Restore job (back to Active)
           </button>
         </form>
+      </section>
+    );
+  }
+  if (visitCount > 0 && complete) {
+    return (
+      <section className={`${styles.card} ${styles.stack}`}>
+        <h2 className={styles.h2}>Delete job</h2>
+        <p className={styles.muted} style={{ margin: 0 }}>
+          This job is complete and has {plural(visitCount, "visit")} recorded. Field work is never deleted, and a complete job isn&apos;t cancelled.
+        </p>
       </section>
     );
   }

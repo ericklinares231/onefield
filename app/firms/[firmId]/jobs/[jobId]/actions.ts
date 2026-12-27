@@ -8,6 +8,7 @@ import { addMaterial, confirmMaterial, deleteMaterial, isCategory, setMaterialWo
 import { requireFirmRole } from "@/lib/db/memberships";
 import { RESIDENTIAL, readNoticesChoice } from "@/lib/checks/notices";
 import { requireUser } from "@/lib/db/session";
+import { listJobVisits } from "@/lib/db/visits";
 
 // Every action checks the signed-in person's role in this firm first; the
 // database's security rules check again.
@@ -57,6 +58,10 @@ export async function saveNotices(firmId: string, jobId: string, formData: FormD
 
 export async function changeStatus(firmId: string, jobId: string, formData: FormData) {
   await requireOffice(firmId);
+  const job = await getJob(firmId, jobId);
+  if (!job) notFound();
+  // A cancelled job changes only through Restore (admins), which keeps the record honest.
+  if (job.status === "cancelled") back(firmId, jobId, "cancelled-locked");
   const status = text(formData, "status");
   if (status !== "setup" && status !== "active" && status !== "complete") back(firmId, jobId, "bad-status");
   await setJobStatus(firmId, jobId, status);
@@ -144,6 +149,12 @@ export async function cancelJobAction(firmId: string, jobId: string, formData: F
   const reason = text(formData, "reason").replace(/\s+/g, " ").trim();
   if (!reason) back(firmId, jobId, "cancel-reason");
   if (reason.length > 300) back(firmId, jobId, "cancel-reason-long");
+  const [job, visits] = await Promise.all([getJob(firmId, jobId), listJobVisits(firmId, jobId)]);
+  if (!job) notFound();
+  if (job.status === "cancelled") back(firmId, jobId, "cancelled");
+  // A job with no visits is deleted instead; a complete job stays complete.
+  if (visits.length === 0 || job.status === "complete") back(firmId, jobId, "cancel-not-allowed");
+  if (visits.some((v) => !v.checkedOutAt)) back(firmId, jobId, "cancel-open-visit");
   await cancelJob(firmId, jobId, reason);
   back(firmId, jobId, "cancelled");
 }
