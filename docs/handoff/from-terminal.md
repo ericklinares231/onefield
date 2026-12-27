@@ -15,6 +15,25 @@ Entry format:
 
 ---
 
+## 2026-12-27: Cancelled job status
+- Built: an admin cancels a job that has visits (it can't be deleted), with a reason; who
+  and when set by the database; records stay; no new visits; off the techs' home screens
+  and the Dashboard's setup checks; "Restore job" goes back to Active. Not for complete
+  jobs or while someone is checked in. Worker identities on cancelled jobs follow the
+  firm's deletion schedule (from the cancellation date).
+- Commits / migrations: 961f124, 24074c3; migrations 20261226000037 and 20261227000038
+  applied live.
+- Review routine: 532 unit tests; rolled-back SQL trials (37; 38 with 11 checks); browser
+  test on the 200 Dry Run Road test job (cancel, tech can't check in, restore);
+  /code-review 3 found, fixed; security check 4 found (admin-only and reason fixed in the
+  database; complete/open-visit blocked; worker-data schedule extended). The visit-open
+  point was already true for complete jobs and is now blocked for cancelling.
+- Live?: merged to main (owner's words, 2026-12-27).
+- Left / next: TEM entry, "final report ready to sign" on the Dashboard.
+- Questions: none.
+
+---
+
 ## 2026-12-26: "Open the final report" centered
 - Built: the job page's "Open the final report" button text is centered like every other
   link button (it lacked the link-button centering; the only one in the app).
