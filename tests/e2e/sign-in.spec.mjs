@@ -31,5 +31,6 @@ test("a wrong password gets one plain message (no hint whether the email exists)
   await page.locator("#pw-email").fill(TECH);
   await page.locator("#pw").fill("not-the-password-123");
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await expect(page.getByText("Email or password is wrong.", { exact: false })).toBeVisible();
+  // After several runs Supabase's sign-in limit may answer instead: also one plain message.
+  await expect(page.getByText(/Email or password is wrong\.|Too many tries\./)).toBeVisible();
 });

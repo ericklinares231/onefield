@@ -8,8 +8,11 @@ import { defineConfig, devices } from "@playwright/test";
 // The secret key is read here on this Mac only, from the git-ignored .env.local.
 try {
   process.loadEnvFile(".env.local");
-} catch {
-  /* already in the environment */
+} catch (e) {
+  if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
+}
+for (const key of ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY"]) {
+  if (!process.env[key]) throw new Error(`Browser tests need ${key} (in .env.local on this Mac)`);
 }
 
 export default defineConfig({
