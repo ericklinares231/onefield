@@ -55,6 +55,13 @@
   align-items: center;
 }
 
+/* On a computer the office top bar shows where you are, so the "← back" links go. */
+@media (min-width: 1024px) {
+  :global([data-office-shell]) .back {
+    display: none;
+  }
+}
+
 .header {
   display: flex;
   flex-direction: column;

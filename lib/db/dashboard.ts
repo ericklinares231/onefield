@@ -8,7 +8,7 @@ import { isCategory } from "./materials";
 import { mayNeedSigning } from "@/lib/checks/final-sign";
 
 /** Stop loudly if the database returned fewer rows than exist (its row cap). */
-function complete<T>(what: string, data: T[] | null, count: number | null): T[] {
+export function complete<T>(what: string, data: T[] | null, count: number | null): T[] {
   if (!data || count === null) throw new Error(`Could not load ${what}`);
   if (data.length < count) throw new Error(`Too many ${what} to show at once (${count}); the dashboard needs paging`);
   return data;

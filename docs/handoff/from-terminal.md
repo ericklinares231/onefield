@@ -15,6 +15,30 @@ Entry format:
 
 ---
 
+## 2026-12-27: Browser tests (dry run rehearsal) and the desktop office layout
+- Built: `npm run e2e` (Playwright, local build on the live database, test people only):
+  the dry run's whole day (office setup; the tech's day at iPhone size with two tabs, a
+  double tap, lost signal, an entered-later note, a failing manometer and re-check, a 6%
+  flow drift; counts; signing the daily log and the final report from the Dashboard;
+  Word/PDF downloads), sign-in cases, and the desktop layout. Each run's job is
+  cancelled afterwards. Desktop layout (computer, office only): sidebar with jobs
+  grouped Today/Yesterday/This week/This month/Older/Closed, the open job broken into
+  its visits, final report and materials with dots for what's to sign (the Dashboard's
+  own final report check), Settings, account; top bar with where you are (from the
+  Dashboard: starts there), search (Cmd/Ctrl+K), hide sidebar. Phones and techs unchanged.
+- Commits / migrations: e2e-suite 60ba283, cef104f; desktop-layout 5192526 + review
+  fixes; no migration.
+- Review routine: 562 unit tests; 14 browser tests pass; /code-review on e2e-suite 10
+  found, all fixed; on desktop-layout 10 found (stale dots after signing, server/browser
+  time zone grouping, a sidebar failure breaking pages, a second "to sign" rule; 6 nits),
+  all fixed; security check on desktop-layout: no findings. The dry run rehearsal found
+  nothing broken in the app.
+- Live?: branches e2e-suite and desktop-layout (on top of it), waiting on the owner's
+  "merge".
+- Left / next: TEM results entry after the IH's answers.
+
+---
+
 ## 2026-12-27: Dashboard lists final reports to sign; nothing of cancelled jobs
 - Built: Needs attention shows "Sign the final report: (address)" (never signed) or "Sign
   the final report again" (changed since signed), opening the report's Sign panel with

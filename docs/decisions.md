@@ -82,6 +82,16 @@ deleting it when a decision changes.
   for them. Why: no screen saved a name, so a new person couldn't make a daily log or
   sign (the messages pointed to a Team page that has no name box).
 
+- **2026-12-27: Office pages on a computer get a sidebar and a top bar** (owner, in the
+  style of a tool the owner likes; OneField orange kept). Sidebar: Dashboard, Jobs, Team
+  (admins), every job grouped by its latest activity (Today, Yesterday, This week, This
+  month, Older; complete and cancelled jobs folded under Closed), the open job broken
+  down into its visits by date, its final report and materials, an orange dot on what's
+  waiting for a signature; Settings (admins); the account at the bottom. Top bar: hide
+  the sidebar, where you are (starting at the Dashboard when opened from it), search
+  jobs (Cmd/Ctrl+K). The "← back" links are hidden on a computer. Phones, tablets under
+  1024 px and techs see no change. Why: the owner wants each job broken down on the
+  side and grouped by date.
 - **2026-12-27: The Dashboard lists final reports to sign, and nothing of cancelled
   jobs.** A job's final report with a description written shows "Sign the final report"
   (never signed) or "Sign the final report again" (changed since it was signed), opening
