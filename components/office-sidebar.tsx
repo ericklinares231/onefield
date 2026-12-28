@@ -5,6 +5,7 @@
 // waiting for a signature. Closed jobs are folded away. The account is at the bottom.
 
 import Link from "next/link";
+import { useSyncExternalStore } from "react";
 import { BrandWordmark } from "@/components/brand-wordmark";
 import { SignOutButton } from "@/components/sign-out-button";
 import { groupJobs } from "@/lib/calc/date-groups";
@@ -22,7 +23,14 @@ export type SidebarProps = {
   breakdown: JobBreakdown | null;
   pathname: string;
   query: string;
+  /** The sidebar couldn't load or refresh: said, so stale dots aren't trusted. */
+  failed: boolean;
 };
+
+// The date groups depend on the reader's time zone: worked out only in the browser
+// (the server may be in another zone), a plain newest-first list until then.
+const noSubscribe = () => () => {};
+const useInBrowser = () => useSyncExternalStore(noSubscribe, () => true, () => false);
 
 /** "Dec 27, 9:05 AM · Test Tech One" (check-in, local time): the visit's name in the sidebar and the top bar. */
 export const visitLabel = (v: { checkedInAt: string; who: string }) =>
@@ -42,7 +50,10 @@ export function OfficeSidebar(p: SidebarProps) {
   const shown = q
     ? p.jobs.filter((j) => [j.address, j.clientName, j.jobNumber ?? ""].some((t) => t.toLowerCase().includes(q)))
     : p.jobs;
-  const groups = groupJobs(shown, new Date());
+  const inBrowser = useInBrowser();
+  const groups = inBrowser
+    ? groupJobs(shown, new Date())
+    : [{ group: "Recent" as const, jobs: [...shown].sort((a, b) => Date.parse(b.lastActivity) - Date.parse(a.lastActivity)) }];
 
   const jobRow = (j: SidebarJob) => {
     const href = `${base}/jobs/${j.id}`;
@@ -120,8 +131,13 @@ export function OfficeSidebar(p: SidebarProps) {
           +
         </Link>
       </div>
-      {groups.length === 0 && <p className={s.empty}>{q ? "No job matches." : "No jobs yet."}</p>}
-      {groups.map((g) =>
+      {p.failed && (
+        <p className={s.failed} role="alert">
+          The sidebar couldn&apos;t refresh. Reload the page.
+        </p>
+      )}
+      {shown.length === 0 && <p className={s.empty}>{q ? "No job matches." : "No jobs yet."}</p>}
+      {groups.filter((g) => g.jobs.length > 0).map((g) =>
         g.group === "Closed" && !g.jobs.some((j) => j.id === p.openJobId) && !q ? (
           <details key={g.group} className={s.group}>
             <summary className={s.groupTitle}>

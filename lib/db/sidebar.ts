@@ -15,26 +15,37 @@ const RECENT_DAYS = 31;
 /** asbestos: the job has a final report in OneField (mold reports come later). */
 export type SidebarJob = { id: string; address: string; clientName: string; jobNumber: string | null; closed: boolean; asbestos: boolean; lastActivity: string };
 
+/** Closed (complete or cancelled) jobs shown: the newest this many (the Jobs page lists them all). */
+const CLOSED_SHOWN = 200;
+
 const later = (a: string, b: string | null | undefined) => (b && Date.parse(b) > Date.parse(a) ? b : a);
 
-/** Every job of the firm, with its latest activity: created, a visit, a report save or sign-off. */
+/**
+ * The firm's open jobs and its newest closed ones, with their latest activity: created,
+ * a visit, a report save or a daily log sign-off (activity in the last month only: older
+ * is "Older" either way).
+ */
 export async function listSidebarJobs(firmId: string): Promise<SidebarJob[]> {
   const supabase = await createSupabaseServerClient();
   const since = new Date(Date.now() - RECENT_DAYS * 86_400_000).toISOString();
-  const [jobs, visits, reports, logSigns] = await Promise.all([
-    supabase.from("jobs").select("id, address, client_name, job_number, job_type, status, created_at", { count: "exact" }).eq("firm_id", firmId),
+  const columns = "id, address, client_name, job_number, job_type, status, created_at";
+  const [open, closed, visits, reports, logSigns] = await Promise.all([
+    supabase.from("jobs").select(columns, { count: "exact" }).eq("firm_id", firmId).not("status", "in", "(complete,cancelled)"),
+    supabase.from("jobs").select(columns).eq("firm_id", firmId).in("status", ["complete", "cancelled"]).order("created_at", { ascending: false }).limit(CLOSED_SHOWN),
     supabase.from("visits").select("job_id, checked_in_at, checked_out_at", { count: "exact" }).eq("firm_id", firmId).gte("checked_in_at", since),
-    supabase.from("final_reports").select("job_id, updated_at", { count: "exact" }).eq("firm_id", firmId),
+    supabase.from("final_reports").select("job_id, updated_at", { count: "exact" }).eq("firm_id", firmId).gte("updated_at", since),
     supabase.from("report_signoffs").select("job_id, signed_at", { count: "exact" }).eq("firm_id", firmId).gte("signed_at", since),
   ]);
-  const error = jobs.error ?? visits.error ?? reports.error ?? logSigns.error;
+  const error = open.error ?? closed.error ?? visits.error ?? reports.error ?? logSigns.error;
   if (error) throw new Error(`Could not load the jobs for the sidebar: ${error.message}`);
   const last = new Map<string, string>();
-  const bump = (jobId: string, at: string | null) => last.set(jobId, later(last.get(jobId) ?? at ?? "", at));
+  const bump = (jobId: string, at: string | null) => {
+    if (at) last.set(jobId, later(last.get(jobId) ?? at, at));
+  };
   for (const v of complete("visits", visits.data, visits.count)) bump(v.job_id, v.checked_out_at ?? v.checked_in_at);
   for (const r of complete("final reports", reports.data, reports.count)) bump(r.job_id, r.updated_at);
   for (const s of complete("sign-offs", logSigns.data, logSigns.count)) bump(s.job_id, s.signed_at);
-  return complete("jobs", jobs.data, jobs.count).map((j) => ({
+  return [...complete("open jobs", open.data, open.count), ...(closed.data ?? [])].map((j) => ({
     id: j.id,
     address: j.address,
     clientName: j.client_name,
@@ -48,15 +59,22 @@ export async function listSidebarJobs(firmId: string): Promise<SidebarJob[]> {
 export type SidebarVisit = { id: string; checkedInAt: string; who: string; open: boolean; toSign: boolean };
 export type JobBreakdown = { visits: SidebarVisit[]; report: { exists: boolean; toSign: boolean } };
 
+/** What the final report's "to sign" check needs (lib/checks/final-sign.ts); null: no description written. */
+export type ReportFacts = { jobComplete: boolean; updatedAt: string; latestSignedAt: string | null; latestHash: string | null } | null;
+
 /**
- * One job's parts for the sidebar. A visit is "to sign" when it's checked out with
- * visit details and has no sign-off yet (as on the Dashboard). The final report is "to
- * sign" when its description is written and it was never signed or saved since its
- * newest signed copy; the Dashboard's full check also catches a change in the daily logs.
+ * One job's parts for the sidebar: its visits, each "to sign" when checked out with
+ * visit details and no sign-off yet (as on the Dashboard), and the facts for the final
+ * report's check. A cancelled job has nothing to sign (the Dashboard lists nothing of it).
  */
-export async function jobBreakdown(firmId: string, jobId: string): Promise<JobBreakdown> {
+export async function jobBreakdown(firmId: string, jobId: string): Promise<{ visits: SidebarVisit[]; reportExists: boolean; report: ReportFacts }> {
   const supabase = await createSupabaseServerClient();
-  const visits = await listJobVisits(firmId, jobId);
+  const [visits, job] = await Promise.all([
+    listJobVisits(firmId, jobId),
+    supabase.from("jobs").select("status").eq("firm_id", firmId).eq("id", jobId).maybeSingle(),
+  ]);
+  if (job.error) throw new Error(`Could not load the job: ${job.error.message}`);
+  const cancelled = job.data?.status === "cancelled";
   const done = visits.filter((v) => v.checkedOutAt !== null).map((v) => v.id);
   const [details, signed, report] = await Promise.all([
     latestDetailsFor(firmId, done),
@@ -64,12 +82,12 @@ export async function jobBreakdown(firmId: string, jobId: string): Promise<JobBr
     supabase.from("final_reports").select("id, updated_at, sections").eq("firm_id", firmId).eq("job_id", jobId).maybeSingle(),
   ]);
   if (report.error) throw new Error(`Could not load the final report: ${report.error.message}`);
-  let reportToSign = false;
-  if (report.data?.sections) {
-    const newest = await supabase.from("final_report_signoffs").select("signed_at").eq("firm_id", firmId).eq("report_id", report.data.id).order("signed_at", { ascending: false }).limit(1);
+  let facts: ReportFacts = null;
+  if (report.data?.sections && !cancelled) {
+    const newest = await supabase.from("final_report_signoffs").select("signed_at, content_hash").eq("firm_id", firmId).eq("report_id", report.data.id).order("signed_at", { ascending: false }).limit(1);
     if (newest.error) throw new Error(`Could not load the signed reports: ${newest.error.message}`);
-    const at = newest.data[0]?.signed_at as string | undefined;
-    reportToSign = !at || Date.parse(report.data.updated_at) > Date.parse(at);
+    const n = newest.data[0];
+    facts = { jobComplete: job.data?.status === "complete", updatedAt: report.data.updated_at, latestSignedAt: n?.signed_at ?? null, latestHash: n?.content_hash ?? null };
   }
   return {
     visits: visits.map((v) => ({
@@ -77,8 +95,9 @@ export async function jobBreakdown(firmId: string, jobId: string): Promise<JobBr
       checkedInAt: v.checkedInAt,
       who: v.who,
       open: v.checkedOutAt === null,
-      toSign: v.checkedOutAt !== null && details.has(v.id) && !signed.has(v.id),
+      toSign: !cancelled && v.checkedOutAt !== null && details.has(v.id) && !signed.has(v.id),
     })),
-    report: { exists: done.length > 0, toSign: reportToSign },
+    reportExists: done.length > 0,
+    report: facts,
   };
 }

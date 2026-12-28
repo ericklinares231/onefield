@@ -14,7 +14,8 @@ import { crumbsFor } from "./office-crumbs";
 import { OfficeSidebar, visitLabel } from "./office-sidebar";
 import s from "./office-shell.module.css";
 
-type Props = { firmId: string; firmName: string; isAdmin: boolean; who: string; jobs: SidebarJob[]; children: React.ReactNode };
+/** jobs: null when the server couldn't load them (the sidebar says so; the page still shows). */
+type Props = { firmId: string; firmName: string; isAdmin: boolean; who: string; jobs: SidebarJob[] | null; children: React.ReactNode };
 
 const COLLAPSED_KEY = "onefield:sidebar-collapsed";
 const listeners = new Set<() => void>();
@@ -43,27 +44,59 @@ let memory: boolean | null = null;
 export function OfficeShell(p: Props) {
   const pathname = usePathname();
   const fromDashboard = useSearchParams().get("from") === "dashboard";
-  const [jobs, setJobs] = useState(p.jobs);
+  const [jobs, setJobs] = useState(p.jobs ?? []);
+  const [failed, setFailed] = useState(p.jobs === null);
+  // A refresh (e.g. after signing) re-runs the layout with new jobs: take them.
+  const [givenJobs, setGivenJobs] = useState(p.jobs);
+  if (p.jobs !== givenJobs) {
+    setGivenJobs(p.jobs);
+    if (p.jobs) setJobs(p.jobs);
+    setFailed(p.jobs === null);
+  }
   const [breakdown, setBreakdown] = useState<{ jobId: string; parts: JobBreakdown } | null>(null);
+  const firstPath = useRef(pathname);
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
 
   const openJobId = pathname.match(/\/jobs\/([0-9a-f-]{36})/)?.[1] ?? null;
 
-  // Every page change: the job list again, and the open job's parts.
+  // A page change keeps this layout, so the job list is asked again (the first page's
+  // came from the server). A failure is said in the sidebar, never hidden.
   useEffect(() => {
+    if (pathname === firstPath.current) return;
+    firstPath.current = "";
     let live = true;
-    loadSidebarJobs(p.firmId).then((j) => live && setJobs(j), (e) => console.error(`Sidebar jobs: ${String(e)}`));
-    if (openJobId) {
-      loadJobBreakdown(p.firmId, openJobId).then(
-        (parts) => live && setBreakdown(parts ? { jobId: openJobId, parts } : null),
-        (e) => console.error(`Sidebar job parts: ${String(e)}`),
-      );
-    }
+    loadSidebarJobs(p.firmId).then(
+      (j) => {
+        if (!live) return;
+        setJobs(j);
+        setFailed(false);
+      },
+      (e) => {
+        console.error(`Sidebar jobs: ${String(e)}`);
+        if (live) setFailed(true);
+      },
+    );
     return () => {
       live = false;
     };
-  }, [p.firmId, pathname, openJobId]);
+  }, [p.firmId, pathname]);
+
+  // The open job's parts: on every page change and after every refresh (p.jobs changes).
+  useEffect(() => {
+    if (!openJobId) return;
+    let live = true;
+    loadJobBreakdown(p.firmId, openJobId).then(
+      (parts) => live && setBreakdown(parts ? { jobId: openJobId, parts } : null),
+      (e) => {
+        console.error(`Sidebar job parts: ${String(e)}`);
+        if (live) setFailed(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [p.firmId, pathname, openJobId, p.jobs]);
 
   // The sidebar hidden or shown is remembered on this computer (a convenience only).
   const collapsed = useSyncExternalStore(subscribeCollapsed, readCollapsed, () => false);
@@ -73,6 +106,10 @@ export function OfficeShell(p: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        // Not while typing in the page (Ctrl+K edits text in some fields).
+        const el = document.activeElement;
+        const typing = el instanceof HTMLElement && el !== search.current && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+        if (typing) return;
         e.preventDefault();
         if (collapsed) toggle();
         search.current?.focus();
@@ -104,6 +141,7 @@ export function OfficeShell(p: Props) {
           breakdown={parts}
           pathname={pathname}
           query={query}
+          failed={failed}
         />
       )}
       <div className={s.content}>

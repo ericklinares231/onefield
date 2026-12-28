@@ -21,7 +21,8 @@ test("sidebar: pages, jobs by date, a job's parts, where you are", async ({ brow
   for (const name of ["Jobs", "Team", "Sampling minimums", "Report wording", "Worker data", "Field saves"]) await expect(side.getByRole("link", { name, exact: true })).toBeVisible();
   // At least one date group is shown, and closed jobs are folded away.
   await expect(side.getByText(/^(Today|Yesterday|This week|This month|Older)$/).first()).toBeVisible();
-  await expect(side.getByText(/^Closed \(\d+\)$/)).toBeVisible();
+  const closedJobs = (await admin.from("jobs").select("id", { count: "exact", head: true }).eq("firm_id", firmId).in("status", ["complete", "cancelled"])).count;
+  if (closedJobs) await expect(side.getByText(/^Closed \(\d+\)$/)).toBeVisible();
   // Open a job: its visits, final report and materials appear under it.
   await side.getByRole("link", { name: "200 Dry Run Road" }).click();
   await expect(p).toHaveURL(new RegExp(`/jobs/${job.id}$`));
@@ -68,6 +69,7 @@ test("on a phone: no sidebar or top bar, the page as before", async ({ browser }
   await expect(p.getByRole("navigation", { name: "OneField" })).toBeHidden();
   await expect(p.getByRole("searchbox")).toBeHidden();
   await expect(p.getByRole("link", { name: "← Your firms" })).toBeVisible();
+  await p.context().close();
 });
 
 test("a tech on a computer gets no office sidebar", async ({ browser }) => {

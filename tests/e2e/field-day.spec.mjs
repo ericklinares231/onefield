@@ -271,7 +271,7 @@ test("office: count the samples, sign the daily log from the Dashboard", async (
   await p.getByRole("button", { name: "Sign the daily log" }).click();
   await p.getByRole("button", { name: /^Sign as/ }).click();
   await expect(p.getByText(/Signed by/).first()).toBeVisible({ timeout: 30000 });
-  await p.reload();
+  // Right after signing (no reload), the sidebar's dot goes.
   await expect(sidebar.getByRole("img", { name: "Daily log to sign" })).toHaveCount(0);
   // The signed copy downloads (Word and PDF).
   for (const format of ["Word", "PDF"]) {
@@ -301,7 +301,9 @@ test("office: final report letter, OneField (AI) draft, one edit, sign from the 
   const box = p.locator('textarea[id^="t-"]').first();
   await box.fill(`${await box.inputValue()} The work area was left broom clean.`);
   await p.getByRole("button", { name: "Save the text" }).click();
-  await expect(p.getByText("The work area was left broom clean.").first()).toBeVisible({ timeout: 30000 });
+  // Saved by the server: the history lists the edit.
+  await expect(p.getByText(/Version 3: .* edited the text/)).toBeVisible({ timeout: 30000 });
+  await expect(p.getByText("The work area was left broom clean.").first()).toBeVisible();
   // The Dashboard lists it to sign and opens its Sign panel.
   await p.goto(`/firms/${firmId}`);
   const item = p.getByRole("link", { name: new RegExp(`Sign the final report: ${ADDRESS.split(",")[0]}`) });

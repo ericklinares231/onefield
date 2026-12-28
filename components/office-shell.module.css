@@ -150,6 +150,14 @@
   summary.groupTitle {
     cursor: pointer;
   }
+  .failed {
+    margin: 4px 6px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: var(--danger-tint);
+    color: var(--danger);
+    font-size: 14px;
+  }
   .empty {
     margin: 4px 10px;
     color: var(--muted);
