@@ -19,6 +19,9 @@ const KIND: Partial<Record<JobType, ReportKind>> = {
   asbestos_clearance_va: "clearance",
 };
 
+/** Whether this kind of job has a final report in OneField yet (mold reports come later). */
+export const hasFinalReport = (jobType: string): boolean => jobType in KIND;
+
 export type ReportContext = {
   userId: string;
   firm: MyFirm;

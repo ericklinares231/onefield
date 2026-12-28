@@ -141,6 +141,50 @@ describe("needsAttention: each item opens the exact spot (owner, 2026-12-26)", (
   });
 });
 
+describe("needsAttention: final reports to sign (2026-12-27)", () => {
+  const fr = { jobId: "j7", jobAddress: "7 Example Rd", changed: false, problem: null };
+  it("a final report never signed opens the report's Sign panel, right after the daily logs", () => {
+    const items = run([], {
+      toSign: [{ id: "v9", jobId: "j9", jobAddress: "9 Example Ct", techName: "Tech B", problem: null }],
+      finalToSign: [fr],
+      failedSaves: 1,
+    });
+    expect(items.map((i) => i.key)).toEqual(["sign-v9", "final-j7", "saves"]);
+    expect(items[1].text).toBe("Sign the final report: 7 Example Rd.");
+    expect(items[1].href).toBe("/firms/f1/jobs/j7/report?from=dashboard#sign");
+  });
+
+  it("changed since it was signed: sign again", () => {
+    const [item] = run([], { finalToSign: [{ ...fr, changed: true }] });
+    expect(item.text).toBe("Sign the final report again: 7 Example Rd (changed since it was signed).");
+    expect(item.href).toBe("/firms/f1/jobs/j7/report?from=dashboard#sign");
+  });
+
+  it("can't be signed yet: says why and opens the report's top, where the problems are listed", () => {
+    const [item] = run([], { finalToSign: [{ ...fr, problem: "The daily log of Dec 12, 2026 isn't signed yet." }] });
+    expect(item.text).toBe("The final report for 7 Example Rd can't be signed yet: The daily log of Dec 12, 2026 isn't signed yet.");
+    expect(item.href).toBe("/firms/f1/jobs/j7/report?from=dashboard");
+  });
+});
+
+describe("needsAttention: cancelled jobs aren't listed (2026-12-27)", () => {
+  it("no sign, final report, check-out, details, shortfall or setup item for a cancelled job", () => {
+    const items = run([visit({ checkedInAt: "2026-11-27T20:00:00Z" }), visit({ id: "v2", checkedOutAt: "2026-11-28T12:00:00Z" })], {
+      toSign: [{ id: "v3", jobId: "j1", jobAddress: "100 Test Street", techName: "Tech A", problem: null }],
+      finalToSign: [{ jobId: "j1", jobAddress: "100 Test Street", changed: false, problem: null }],
+      shortfalls: [{ id: "v2", jobId: "j1", jobAddress: "100 Test Street", techName: "Tech A", checkedOutAt: "2026-11-28T12:00:00Z", lines: ["1 of 2 background samples."] }],
+      jobs: [{ id: "j1", address: "100 Test Street", flags: [{ code: "no-tech", level: "warning", message: "No one is assigned." } as never] }],
+      cancelledJobIds: new Set(["j1"]),
+    });
+    expect(items).toEqual([]);
+  });
+
+  it("other jobs still show", () => {
+    const items = run([], { finalToSign: [{ jobId: "j2", jobAddress: "2 Example Rd", changed: false, problem: null }], cancelledJobIds: new Set(["j1"]) });
+    expect(items.map((i) => i.key)).toEqual(["final-j2"]);
+  });
+});
+
 describe("fromDashboard", () => {
   it("adds 'came from the Dashboard' before the spot", () => {
     expect(fromDashboard("/firms/f1/jobs/j1/visits/v1#sign")).toBe("/firms/f1/jobs/j1/visits/v1?from=dashboard#sign");

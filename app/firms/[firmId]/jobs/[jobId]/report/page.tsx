@@ -20,8 +20,9 @@ export const maxDuration = 60;
 const KIND_TEXT = { draft: "had OneField (AI) draft the description", edit: "edited the text", change: "kept a change asked of OneField (AI)", letter: "saved the letter" } as const;
 
 /** The job's final report: what's missing, the letter, the description (edit or ask Claude), the locked parts, and the history. */
-export default async function FinalReportPage({ params }: PageProps<"/firms/[firmId]/jobs/[jobId]/report">) {
+export default async function FinalReportPage({ params, searchParams }: PageProps<"/firms/[firmId]/jobs/[jobId]/report">) {
   const { firmId, jobId } = await params;
+  const fromDashboard = (await searchParams).from === "dashboard";
   const ctx = await loadReportContext(firmId, jobId);
   const version = ctx.stored?.version ?? 0;
   const [history, signing] = await Promise.all([ctx.stored ? listReportVersions(firmId, ctx.stored.id) : Promise.resolve([]), loadFinalSigning(ctx)]);
@@ -32,8 +33,8 @@ export default async function FinalReportPage({ params }: PageProps<"/firms/[fir
 
   return (
     <main className={styles.page}>
-      <Link href={`/firms/${firmId}/jobs/${jobId}`} className={styles.back}>
-        ← The job
+      <Link href={fromDashboard ? `/firms/${firmId}` : `/firms/${firmId}/jobs/${jobId}`} className={styles.back}>
+        {fromDashboard ? "← Dashboard" : "← The job"}
       </Link>
       <header className={styles.header}>
         <p className={styles.muted}>{ctx.job.address}</p>

@@ -146,3 +146,31 @@ export async function signedVisitIds(firmId: string, visitIds: string[]): Promis
   if (error) throw new Error(`Could not load the daily log sign-offs: ${error.message}`);
   return new Set((data ?? []).map((r) => r.visit_id as string));
 }
+
+/** The ids of the firm's cancelled jobs (the Dashboard lists nothing of theirs). */
+export async function listCancelledJobIds(firmId: string): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error, count } = await supabase.from("jobs").select("id", { count: "exact" }).eq("firm_id", firmId).eq("status", "cancelled");
+  if (error) throw new Error(`Could not load the cancelled jobs: ${error.message}`);
+  return new Set(complete("cancelled jobs", data, count).map((j) => j.id as string));
+}
+
+export type DraftedReportJob = { jobId: string; jobAddress: string; jobType: string };
+
+/** Jobs (not cancelled) whose final report has a description written: each may be waiting for a signature. */
+export async function listDraftedReportJobs(firmId: string): Promise<DraftedReportJob[]> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error, count } = await supabase
+    .from("final_reports")
+    .select("job_id, jobs!inner(address, job_type, status)", { count: "exact" })
+    .eq("firm_id", firmId)
+    .not("sections", "is", null)
+    .neq("jobs.status", "cancelled")
+    .order("updated_at");
+  if (error) throw new Error(`Could not load the final reports: ${error.message}`);
+  return complete("final reports", data, count).map((r) => {
+    const job = r.jobs as unknown as { address: string; job_type: string } | null;
+    if (!job) throw new Error(`Final report of job ${r.job_id} is missing its job`);
+    return { jobId: r.job_id as string, jobAddress: job.address, jobType: job.job_type };
+  });
+}
