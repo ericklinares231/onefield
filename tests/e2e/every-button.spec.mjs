@@ -5,11 +5,15 @@
 // request to the server. Then it presses every button on the firm's own pages and on a
 // new test job made for this run, checking the same after each press.
 //
-// Never pressed here (each has its own test that undoes itself, or would spend money or
-// send mail): sign, send, delete, remove / add back, cancel or restore a job, check in or
-// out, start or stop a pump, authorize work, AI drafting, sign out, saving a name or a
-// password, worker-data deletion schedules. Other jobs (e.g. 400 Mirror Lane) are only
-// opened, never pressed. Browser "Are you sure?" boxes are answered No.
+// Never pressed here: buttons that change records or firm settings for good, send mail
+// or spend money. Most have their own test that undoes itself: sign (field-day), delete
+// job (this file's clean-up), remove / add back (team), cancel / restore job (field-day's
+// clean-up), check in / out, pumps, authorize, AI drafting (field-day), sign out
+// (sign-in), mark job complete (the last test here). Not pressed anywhere yet: send
+// invitation and send signed PDF (mail), ask OneField to change (AI), cancel an
+// invitation, save minimums / report wording / a member's role (each save is a new
+// version of the firm's settings), names, passwords and worker-data schedules.
+// Other jobs in the Test firm are only opened, never pressed. "Are you sure?" boxes: No.
 // A list of what was opened and pressed is saved in OneField-reports/screenshots/every-button.
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -26,9 +30,11 @@ const PEOPLE = [
 ];
 
 /** Buttons never pressed here (see the top of this file). */
-const SKIP = /sign out|^sign\b|sign the|sign as|send|delete|remove|add back|cancel job|restore|check in|check out|start pump|stop pump|authorize|work stopped|draft|ask onefield|keep this|use this change|save password|save my name|save the name|deletion|delete/i;
+const SKIP = /sign out|^sign\b|sign the|sign as|send|delete|remove|add back|cancel job|^cancel$|restore|check in|check out|start pump|stop pump|authorize|work stopped|draft|ask onefield|keep this|use this change|save password|save my name|save the name|deletion|mark job complete|save new minimums|save the wording/i;
 /** Pages whose buttons are never pressed (names, passwords, the owner console, worker data). */
-const NO_PRESS_PAGES = /^\/(your-name|set-password|owner)|\/worker-data/;
+const NO_PRESS_PAGES = /^\/(your-name|set-password|owner)|\/worker-data|\/minimums|\/report-wording/;
+/** The Team page's role "Save" (a new role record per press): not pressed. */
+const skipOn = (url, name) => /\/team$/.test(url) && /^save$/i.test(name);
 /** Server error pages, whatever their wording. */
 const ERROR_TEXT = /This page couldn.t load|Application error|Internal Server Error|A server error occurred|Unhandled Runtime Error/;
 
@@ -46,6 +52,7 @@ const log = [];
 test.beforeAll(async ({ browser }) => {
   test.setTimeout(240_000);
   firmId = await prepareRun(browser, "e2e.tech1@example.test");
+  await removeButtonJobs(browser); // left by a run that stopped half-way
   const p = await signedInPage(browser, "e2e.admin@example.test", COMPUTER);
   const url = await createTestJob(p, firmId, `${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "")} ${TEST_JOB_STREET} (buttons), Testville, MD 20000`);
   ownJob = new URL(url).pathname;
@@ -56,20 +63,30 @@ test.afterAll(async ({ browser }) => {
   const outDir = path.join(SHOTS, "every-button");
   mkdirSync(outDir, { recursive: true });
   writeFileSync(path.join(outDir, `${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.txt`), log.join("\n"));
-  // Nothing here checks in, so the job has no visit: delete it like the office would.
-  if (!ownJob) return;
-  const { count } = await admin.from("visits").select("id", { count: "exact", head: true }).eq("job_id", ownJob.split("/jobs/")[1]);
-  if (count) {
-    await cancelTestJob(browser, ownJob);
-    return;
-  }
-  const p = await signedInPage(browser, "e2e.admin@example.test", COMPUTER);
-  await p.goto(ownJob);
-  await p.locator("#confirmDelete").fill("delete");
-  await p.getByRole("button", { name: "Delete job", exact: true }).click();
-  await p.waitForURL(/\/jobs(\?|$)/);
-  await p.context().close();
+  // The run's job (and any a half-finished run left): deleted, or cancelled if it has a visit.
+  await removeButtonJobs(browser);
 });
+
+/** Every "(buttons)" test job still open: deleted like the office would (no visits), else cancelled. */
+async function removeButtonJobs(browser) {
+  const { data, error } = await admin.from("jobs").select("id, status").eq("firm_id", firmId).like("address", `%${TEST_JOB_STREET} (buttons)%`).neq("status", "cancelled");
+  if (error) throw new Error(`Finding the run's jobs: ${error.message}`);
+  for (const j of data) {
+    const url = `/firms/${firmId}/jobs/${j.id}`;
+    const visits = await admin.from("visits").select("id", { count: "exact", head: true }).eq("job_id", j.id);
+    if (visits.error) throw new Error(`Counting the run job's visits: ${visits.error.message}`);
+    if (visits.count) {
+      await cancelTestJob(browser, url);
+      continue;
+    }
+    const p = await signedInPage(browser, "e2e.admin@example.test", COMPUTER);
+    await p.goto(url);
+    await p.locator("#confirmDelete").fill("delete");
+    await p.getByRole("button", { name: "Delete job", exact: true }).click();
+    await p.waitForURL(/\/jobs(\?|$)/);
+    await p.context().close();
+  }
+}
 
 /** Collects everything that goes wrong on a page: browser errors and failed server requests. */
 function watch(page) {
@@ -80,7 +97,9 @@ function watch(page) {
   });
   page.on("response", (r) => {
     const u = new URL(r.url());
-    if (u.origin === new URL(page.url() || "http://x").origin && r.status() >= 500) problems.push(`server ${r.status()}: ${u.pathname}`);
+    // The app's own server, and the database the browser talks to directly.
+    const ours = u.origin === new URL(page.url() || "http://x").origin || u.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin;
+    if (ours && r.status() >= 500) problems.push(`server ${r.status()}: ${u.origin}${u.pathname}`);
   });
   page.on("dialog", (d) => void d.dismiss()); // "Are you sure?": No
   return problems;
@@ -89,7 +108,7 @@ function watch(page) {
 async function checkPage(page, problems, where) {
   const body = await page.locator("body").innerText().catch(() => "");
   if (ERROR_TEXT.test(body)) problems.push(`error page at ${where}`);
-  if (/404|This page could not be found/.test(await page.title()) || /^404\b/m.test(body)) problems.push(`page not found: ${where}`);
+  if (/^404: This page could not be found/.test(await page.title()) || /This page could not be found\./.test(body)) problems.push(`page not found: ${where}`);
 }
 
 for (const who of PEOPLE) {
@@ -141,19 +160,22 @@ for (const who of PEOPLE) {
     for (const url of pressable) {
       await page.goto(url);
       await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
-      const names = await page.locator("button:visible").evaluateAll((bs) => bs.map((b) => (b.getAttribute("aria-label") || b.innerText || "").trim()));
-      const seenName = new Map();
-      for (const name of names) {
-        // The k-th button with this name: found again by name after every reload.
-        const k = seenName.get(name) ?? 0;
-        seenName.set(name, k + 1);
-        if (!name || SKIP.test(name)) {
+      const names = await page.locator("button:visible").evaluateAll((bs) => bs.map((b) => (b.getAttribute("aria-label") || b.innerText || "").replace(/\s+/g, " ").trim()));
+      for (let i = 0; i < names.length; i++) {
+        const name = names[i];
+        if (!name || SKIP.test(name) || skipOn(url, name)) {
           log.push(`${who.name} | skipped "${name}" on ${url}`);
           continue;
         }
-        const button = page.getByRole("button", { name, exact: true }).nth(k);
-        if (!(await button.isVisible().catch(() => false)) || !(await button.isEnabled().catch(() => false))) {
-          log.push(`${who.name} | not there any more: "${name}" on ${url}`);
+        // The same button again, by position, checked by its label (the page is reloaded each time).
+        const button = page.locator("button:visible").nth(i);
+        const now = await button.evaluate((b) => (b.getAttribute("aria-label") || b.innerText || "").replace(/\s+/g, " ").trim()).catch(() => null);
+        if (now !== name) {
+          problems.push(`"${name}" on ${url} wasn't there after a reload (found "${now}"): the page changes by itself`);
+          continue;
+        }
+        if (!(await button.isEnabled())) {
+          log.push(`${who.name} | disabled (not pressable now) "${name}" on ${url}`);
           continue;
         }
         const before = problems.length;
@@ -174,3 +196,15 @@ for (const who of PEOPLE) {
     expect(problems, problems.join("\n")).toEqual([]);
   });
 }
+
+test("the run's job: Mark job complete (after every person has pressed its buttons)", async ({ browser }) => {
+  const p = await signedInPage(browser, "e2e.admin@example.test", COMPUTER);
+  const problems = watch(p);
+  await p.goto(ownJob);
+  await p.getByRole("button", { name: "Mark job complete" }).click();
+  await expect(p.getByText("Job status updated.")).toBeVisible({ timeout: 30000 });
+  await checkPage(p, problems, ownJob);
+  log.push("admin on a computer | pressed \"Mark job complete\" on the run's job");
+  await p.context().close();
+  expect(problems, problems.join("\n")).toEqual([]);
+});

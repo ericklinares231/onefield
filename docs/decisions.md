@@ -86,7 +86,8 @@ deleting it when a decision changes.
   Team page broke). `npm run e2e` includes a test that opens every page each role can
   reach (admin, reviewer on a computer; admin, tech on a phone) and presses every button
   on the firm's pages and a test job made for the run, failing on any error. Buttons
-  that sign, send, delete or remove are pressed by their own tests that undo themselves.
+  that sign, delete or remove are pressed by their own tests that undo themselves; ones
+  that send mail, spend AI credits or make a new settings version aren't pressed yet.
   Part of the review routine (CLAUDE.md step 2, /ship-feature).
 - **2026-12-27: Removed team members stay, by name, for the firm's admins.** A removed
   person's records and every signed copy (signer name and titles frozen at signing)

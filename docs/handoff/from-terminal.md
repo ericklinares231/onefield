@@ -15,6 +15,29 @@ Entry format:
 
 ---
 
+## 2026-12-27: Every page and every button, before every merge
+- Built: `tests/e2e/every-button.spec.mjs` opens every page the admin and reviewer (computer)
+  and the admin and tech (phone) can reach in the Test firm and presses every button on the
+  firm's pages and a job made for the run; fails on an error page, a missing page, a broken
+  link or download, a browser error, or a server or database error. Last run: 66 pages,
+  20 downloads, 40 presses, no problems. Sign out and Restore job got their own tests. The
+  whole suite (`npm run e2e`, 21 tests) is now step 2 of the review routine (CLAUDE.md,
+  /ship-feature).
+- Not pressed anywhere yet: Send invitation, Send signed PDF (mail), Ask OneField to
+  change (AI), cancel an invitation, save minimums / report wording / a member's role
+  (each makes a new settings version). Signing, deleting, removing, check-in/out and AI
+  drafting are pressed by their own tests that undo themselves.
+- Commits / migrations: every-button 6f252ab + review fixes; no migration.
+- Review routine: 21 browser tests, 562 unit tests pass; /code-review 9 found (cancel
+  invitations, mark-complete starving later runs, settings re-saved, a too-broad 404 check,
+  buttons silently missed; 4 nits), all fixed. No invitations existed, so none were lost.
+  Test jobs all cancelled or deleted; members unchanged.
+- Live?: merged to main (tests and rules only; the live app is unchanged).
+- Left / next: owner to answer the TEM questions with the IH (reminder for 2026-12-28);
+  license numbers on reports (owner to decide).
+
+---
+
 ## 2026-12-27: Team page after removing someone; past members by name
 - Built: the Team page (and office job pages) failed after removing a member (live, first
   hit by the owner): the database hid the removed person's profile. Now a firm's admins
