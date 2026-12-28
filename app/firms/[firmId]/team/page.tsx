@@ -95,7 +95,7 @@ export default async function TeamPage({ params, searchParams }: PageProps<"/fir
               <li key={m.userId} className={m.active ? styles.row : `${styles.row} ${styles.inactive}`}>
                 <div className={styles.who}>
                   <span className={styles.name}>{m.name ?? m.email}</span>
-                  {m.name && <span className={styles.muted}>{m.email}</span>}
+                  {m.name && m.email && <span className={styles.muted}>{m.email}</span>}
                   {!m.active && <span className={styles.muted}>Removed</span>}
                   {isMe && <span className={styles.muted}>You</span>}
                 </div>

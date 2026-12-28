@@ -11,9 +11,8 @@ export default async function QuickJobPage({ params }: PageProps<"/firms/[firmId
   const user = await requireUser();
   const firm = await requireFirmRole(user.id, firmId, ["admin", "reviewer"]);
   const team = await getTeam(firmId);
-  const people = team.members
-    .filter((m) => m.active)
-    .map((m) => ({ userId: m.userId, label: m.name ?? m.email, role: m.role }));
+  // Active members always have a profile (getTeam fails loudly otherwise).
+  const people = team.members.flatMap((m) => (m.active && m.email ? [{ userId: m.userId, label: m.name ?? m.email, role: m.role }] : []));
 
   return (
     <main className={styles.page}>

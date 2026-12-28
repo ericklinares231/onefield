@@ -1,10 +1,12 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { REMOVED_MEMBER } from "./dashboard";
 import { isRole, type Role } from "./memberships";
 
 export type TeamMember = {
   userId: string;
-  email: string;
+  /** null for someone removed: their profile is no longer readable (RLS shows only active colleagues). */
+  email: string | null;
   name: string | null;
   role: Role;
   active: boolean;
@@ -53,7 +55,10 @@ export async function getTeam(firmId: string): Promise<Team> {
   return {
     members: members.data.map((row) => {
       const profile = row.profiles as unknown as { email: string; full_name: string | null } | null;
-      if (!profile) {
+      // A removed member's profile is hidden by the database (private.shares_firm needs both
+      // active), so they show as "A former team member" with Add back. An active member
+      // always has one: missing means something is wrong.
+      if (!profile && row.active) {
         throw new Error(`Team member ${row.user_id} has no profile`);
       }
       if (!isRole(row.role)) {
@@ -61,8 +66,8 @@ export async function getTeam(firmId: string): Promise<Team> {
       }
       return {
         userId: row.user_id,
-        email: profile.email,
-        name: profile.full_name,
+        email: profile?.email ?? null,
+        name: profile ? profile.full_name : REMOVED_MEMBER,
         role: row.role,
         active: row.active,
       };
