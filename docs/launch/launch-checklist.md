@@ -43,8 +43,10 @@ that re-run passes.
 ## Still shaky (known, not yet fixed)
 - Offline mode: saves need signal; a failed save waits with "Not saved, tap to retry".
   Measured by the failed-save log; decided after 15-20 real visits.
-- The full Playwright suite (double taps, two tabs, sign-in links, the whole field day)
-  isn't built yet; those cases were checked by hand.
+- The Playwright suite (`npm run e2e`, 2026-12-27) covers the whole dry-run day, two
+  tabs, a double tap, lost signal and sign-in links. Not covered yet: two techs saving at
+  once, removed-tech access on a signed-in phone, HEIC photos, and sending a signed PDF
+  (the share sheet is the owner's real-iPhone check).
 - The final report reads clearance and blank rows by the codes FC and FB (the pilot
   firm's); other firms' codes come later.
 - Real-iPhone checks (camera, share sheet, Larger Text, keyboard) are the owner's.

@@ -1,0 +1,36 @@
+// Sign-in links and signed-out pages (docs/launch/sign-in-rules.md). Test people only.
+import { expect, test } from "@playwright/test";
+import { admin } from "./helpers.mjs";
+
+const TECH = "e2e.tech1@example.test";
+
+test("a sign-in link works once; opened again it says so and offers a new one", async ({ page, browser }) => {
+  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: TECH });
+  if (error) throw error;
+  const link = `/auth/confirm?token_hash=${data.properties.hashed_token}&type=email`;
+  await page.goto(link);
+  await page.waitForURL((u) => u.pathname === "/" || u.pathname === "/set-password");
+  // The same link on another device (no session there).
+  const other = await browser.newContext();
+  const p2 = await other.newPage();
+  await p2.goto(link);
+  await expect(p2).toHaveURL(/\/login\?error=link/);
+  await expect(p2.getByText("That sign-in link has expired or was already used. Request a new one.")).toBeVisible();
+  await other.close();
+});
+
+test("signed out, a firm page sends you to the login page and shows no firm data", async ({ page }) => {
+  const { data } = await admin.from("firms").select("id").eq("name", "Test firm").single();
+  await page.goto(`/firms/${data.id}`);
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText(/Needs attention/i)).toHaveCount(0);
+});
+
+test("a wrong password gets one plain message (no hint whether the email exists)", async ({ page }) => {
+  await page.goto("/login");
+  await page.locator("#pw-email").fill(TECH);
+  await page.locator("#pw").fill("not-the-password-123");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  // After several runs Supabase's sign-in limit may answer instead: also one plain message.
+  await expect(page.getByText(/Email or password is wrong\.|Too many tries\./)).toBeVisible();
+});
