@@ -1,10 +1,12 @@
 import "server-only";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { REMOVED_MEMBER } from "./dashboard";
 import { isRole, type Role } from "./memberships";
 
 export type TeamMember = {
   userId: string;
-  email: string;
+  /** null for a removed member whose profile the reader can't see (only admins see past members). */
+  email: string | null;
   name: string | null;
   role: Role;
   active: boolean;
@@ -24,7 +26,7 @@ export type Team = {
   invitations: PendingInvitation[];
 };
 
-/** Everyone in a firm plus its open invitations. Admins only (enforced by RLS). */
+/** Everyone in a firm plus its open invitations (admins; office job pages read it too, for reviewers). */
 export async function getTeam(firmId: string): Promise<Team> {
   const supabase = await createSupabaseServerClient();
 
@@ -53,7 +55,10 @@ export async function getTeam(firmId: string): Promise<Team> {
   return {
     members: members.data.map((row) => {
       const profile = row.profiles as unknown as { email: string; full_name: string | null } | null;
-      if (!profile) {
+      // Admins see past members' profiles (migration 20261228000039). Anyone else reading
+      // the team (or before that migration) can't see a removed member's: they show as
+      // "A former team member". An active member always has one: missing is an error.
+      if (!profile && row.active) {
         throw new Error(`Team member ${row.user_id} has no profile`);
       }
       if (!isRole(row.role)) {
@@ -61,8 +66,8 @@ export async function getTeam(firmId: string): Promise<Team> {
       }
       return {
         userId: row.user_id,
-        email: profile.email,
-        name: profile.full_name,
+        email: profile?.email ?? null,
+        name: profile ? profile.full_name : REMOVED_MEMBER,
         role: row.role,
         active: row.active,
       };

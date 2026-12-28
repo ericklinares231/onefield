@@ -82,6 +82,12 @@ deleting it when a decision changes.
   for them. Why: no screen saved a name, so a new person couldn't make a daily log or
   sign (the messages pointed to a Team page that has no name box).
 
+- **2026-12-27: Removed team members stay, by name, for the firm's admins.** A removed
+  person's records and every signed copy (signer name and titles frozen at signing)
+  stay. The firm's admins see a removed member's name and email on the Team page, marked
+  Removed, with Add back (migration 20261228000039); reviewers, techs and other firms
+  don't, and the removed person sees nothing of the firm. Why: owner, to keep past
+  members' details for reports and to re-add them.
 - **2026-12-27: Office pages on a computer get a sidebar and a top bar** (owner, in the
   style of a tool the owner likes; OneField orange kept). Sidebar: Dashboard, Jobs, Team
   (admins), every job grouped by its latest activity (Today, Yesterday, This week, This
