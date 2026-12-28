@@ -10,17 +10,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
   <!-- The marketing website at onefields.app (the app itself is app.onefields.app).
-       Every claim here is something the app does today; no invented customers or numbers. -->
+       Every claim here is something the app does today; no invented customers or numbers.
+       The videos show the Test firm only. -->
   <header class="nav">
     <div class="wrap nav-row">
-      <a href="/" class="logo"><img src="brand/onefield-wordmark.svg" alt="OneField" width="150" height="30" /></a>
+      <a href="#top" class="logo"><img src="brand/onefield-wordmark-sway.svg" alt="OneField" width="150" height="30" /></a>
       <nav class="nav-links" aria-label="Sections">
+        <a href="#who">Who we serve</a>
         <a href="#features">Features</a>
-        <a href="#how">How it works</a>
-        <a href="#trust">Built for a legal record</a>
+        <a href="#watch">Watch it work</a>
+        <a href="#math">Try the math</a>
         <a href="#faq">FAQ</a>
       </nav>
       <div class="nav-actions">
@@ -30,23 +33,24 @@
     </div>
   </header>
 
-  <main>
+  <main id="top">
     <!-- Hero -->
     <section class="hero">
+      <img src="brand/onefield-sway.svg" alt="" class="hero-mark" aria-hidden="true" />
       <div class="wrap hero-grid">
-        <div>
+        <div class="reveal">
           <p class="eyebrow">For asbestos project monitoring and clearance</p>
           <h1>Field data in.<br />Signed reports out.</h1>
           <p class="lead">Your techs tap in what happens on site. OneField works out every number, flags problems before the crew leaves, and drafts the daily log and final report in your own template, ready for your reviewer to sign.</p>
           <div class="hero-ctas">
             <a href="#demo" class="btn btn-primary">Book a demo</a>
-            <a href="#how" class="btn btn-ghost">See how it works</a>
+            <a href="#watch" class="btn btn-ghost"><span class="play" aria-hidden="true">▶</span> Watch it work</a>
           </div>
           <p class="micro">Built side by side with a working asbestos and mold consulting firm in Maryland and Virginia.</p>
         </div>
 
-        <!-- A phone showing one air sample, worked out by the app -->
-        <div class="hero-visual" aria-hidden="true">
+        <!-- A phone showing one air sample, worked out the way the app does it -->
+        <div class="hero-visual reveal" aria-hidden="true">
           <div class="phone">
             <div class="phone-notch"></div>
             <div class="phone-screen">
@@ -56,14 +60,14 @@
                 <div class="ph-row"><span>Pump started</span><b>15:50</b></div>
                 <div class="ph-row"><span>Pump stopped</span><b>17:50</b></div>
                 <div class="ph-row"><span>Minutes</span><b>120</b></div>
-                <div class="ph-row"><span>Volume</span><b>1,200 L</b></div>
-                <p class="ph-how">120 min × 10.0 LPM, worked out by OneField</p>
+                <div class="ph-row"><span>Volume</span><b>1,236 L</b></div>
+                <p class="ph-how">120 min × 10.3 LPM (average of 10.0 and 10.6), worked out by OneField</p>
               </div>
               <div class="ph-flag">
                 <span class="ph-flag-icon">!</span>
                 <span><b>Flow changed 6%</b> (10.0 to 10.6 LPM), over the 5% limit. Flagged for the reviewer.</span>
               </div>
-              <div class="ph-btn">Stop pump</div>
+              <div class="ph-btn">Save count</div>
               <div class="ph-quick"><span>Note</span><span>Photo</span><span>Sample</span></div>
             </div>
           </div>
@@ -78,56 +82,230 @@
     <!-- Credibility strip: things that are true, not invented stats -->
     <section class="strip">
       <div class="wrap strip-row">
-        <div><b>0</b><span>numbers typed by hand</span></div>
-        <div><b>5%</b><span>flow drift flagged automatically</span></div>
-        <div><b>100%</b><span>of reports signed by your reviewer</span></div>
-        <div><b>MD · VA</b><span>notification rules built in</span></div>
+        <div class="reveal"><b data-count="0">0</b><span>numbers typed by hand</span></div>
+        <div class="reveal"><b data-count="5" data-suffix="%">5%</b><span>flow drift flagged automatically</span></div>
+        <div class="reveal"><b data-count="100" data-suffix="%">100%</b><span>of reports signed by your reviewer</span></div>
+        <div class="reveal"><b>MD · VA</b><span>notification rules built in</span></div>
       </div>
     </section>
 
     <!-- The problem -->
     <section class="section">
-      <div class="wrap narrow center">
+      <div class="wrap narrow center reveal">
         <p class="eyebrow">Sound familiar?</p>
         <h2>The day ends on site. The paperwork doesn't.</h2>
       </div>
       <div class="wrap pains">
-        <div class="pain"><h3>Retyping every sheet</h3><p>Handwritten logs and data sheets get typed up again at night, one line at a time.</p></div>
-        <div class="pain"><h3>Math done by hand</h3><p>One real data sheet said 80 minutes. The pump times said 86. Every volume and f/cc after it was off.</p></div>
-        <div class="pain"><h3>Found too late</h3><p>A missing background sample or a pump that drifted shows up in the office, after the crew has gone home.</p></div>
-        <div class="pain"><h3>Reports from scratch</h3><p>Final reports are rebuilt by copying from daily logs, data sheets and lab results.</p></div>
+        <div class="pain reveal"><h3>Retyping every sheet</h3><p>Handwritten logs and data sheets get typed up again at night, one line at a time.</p></div>
+        <div class="pain reveal"><h3>Math done by hand</h3><p>One real data sheet said 80 minutes. The pump times said 86. Every volume and f/cc after it was off.</p></div>
+        <div class="pain reveal"><h3>Found too late</h3><p>A missing background sample or a pump that drifted shows up in the office, after the crew has gone home.</p></div>
+        <div class="pain reveal"><h3>Reports from scratch</h3><p>Final reports are rebuilt by copying from daily logs, data sheets and lab results.</p></div>
+      </div>
+    </section>
+
+    <!-- Who we serve: one tab per person at the firm -->
+    <section id="who" class="section alt">
+      <div class="wrap narrow center reveal">
+        <p class="eyebrow">Who we serve</p>
+        <h2>Built for everyone on an asbestos job</h2>
+        <p class="lead">Environmental consulting firms that monitor asbestos abatement and clear containments, from the owner to the tech in the Tyvek suit.</p>
+      </div>
+      <div class="wrap tabs reveal" data-tabs>
+        <div class="tab-list" role="tablist" aria-label="Who we serve">
+          <button role="tab" id="t-owner" aria-controls="p-owner" aria-selected="true">Firm owners</button>
+          <button role="tab" id="t-reviewer" aria-controls="p-reviewer" aria-selected="false" tabindex="-1">Reviewers &amp; IHs</button>
+          <button role="tab" id="t-tech" aria-controls="p-tech" aria-selected="false" tabindex="-1">Field techs</button>
+          <button role="tab" id="t-office" aria-controls="p-office" aria-selected="false" tabindex="-1">Office &amp; project managers</button>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="p-owner" aria-labelledby="t-owner">
+          <div>
+            <h3>Send more reports, with fewer evenings spent on them</h3>
+            <ul class="checks">
+              <li>Reports go out in your firm's own layout, with your letterhead and wording</li>
+              <li>Every number is worked out the same way on every job, by every tech</li>
+              <li>1099 techs can work for your firm and others: each firm sees only its own jobs</li>
+              <li>A full export of your data whenever you want it</li>
+            </ul>
+          </div>
+          <div class="mock" aria-hidden="true">
+            <div class="mock-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-title">Jobs this week</span></div>
+            <div class="mock-body">
+              <div class="m-item"><span class="m-ok-dot">✓</span>100 Example Way · final report signed</div>
+              <div class="m-item"><span class="m-ok-dot">✓</span>200 Sample Road · daily log signed</div>
+              <div class="m-item"><span class="m-dot"></span>12 Demo Court · on site now</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="p-reviewer" aria-labelledby="t-reviewer" hidden>
+          <div>
+            <h3>Read, check and sign, with every problem already listed</h3>
+            <ul class="checks">
+              <li>Flags come to you in plain words: flow drift, too few samples, times entered later</li>
+              <li>Tap any sentence in the draft to see the records it came from</li>
+              <li>Confirm the material list before a job goes live</li>
+              <li>Nothing reaches a client until you sign it; a change after signing needs signing again</li>
+            </ul>
+          </div>
+          <div class="mock" aria-hidden="true">
+            <div class="mock-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-title">Final report · ready to sign</span></div>
+            <div class="mock-body">
+              <div class="m-ok">✓ Nothing is missing. A reviewer can read it and sign it.</div>
+              <div class="m-item warn"><span class="m-tri">!</span>Sample 121426-02: flow changed 6%</div>
+              <div class="m-big">Sign the final report</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="p-tech" aria-labelledby="t-tech" hidden>
+          <div>
+            <h3>Big buttons, one step at a time, and no math</h3>
+            <ul class="checks">
+              <li>Works in the phone's browser: no app store, no laptop on site</li>
+              <li>Made for gloves, a respirator and sun glare: big targets, big text</li>
+              <li>Tomorrow's briefing starts from today's answers: tap Same or Change</li>
+              <li>Interrupted? Come back to the same step with your answers still there</li>
+            </ul>
+          </div>
+          <div class="mock" aria-hidden="true">
+            <div class="mock-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-title">Today · 3 of 4 samples logged</span></div>
+            <div class="mock-body">
+              <div class="m-ok">✓ Morning setup done</div>
+              <div class="m-big">Start pump</div>
+              <div class="m-row3"><span>Note</span><span>Photo</span><span>Check out</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="p-office" aria-labelledby="t-office" hidden>
+          <div>
+            <h3>Set up jobs fast and see what needs attention</h3>
+            <ul class="checks">
+              <li>Upload the inspection report: the material list is read out for you, with page numbers</li>
+              <li>Or start a job with just an address and let the tech enter the scope on site</li>
+              <li>NESHAP, DEQ and DOLI dates and permits are checked before the job starts</li>
+              <li>Hours, lunch, mileage and expenses from every visit, worked out</li>
+            </ul>
+          </div>
+          <div class="mock" aria-hidden="true">
+            <div class="mock-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-title">Dashboard · Needs attention</span></div>
+            <div class="mock-body">
+              <div class="m-item"><span class="m-dot"></span>Sign the daily log: 100 Example Way</div>
+              <div class="m-item warn"><span class="m-tri">!</span>DOLI notice date missing at 5 Test Street</div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
     <!-- Features -->
-    <section id="features" class="section alt">
-      <div class="wrap narrow center">
+    <section id="features" class="section">
+      <div class="wrap narrow center reveal">
         <p class="eyebrow">What OneField does</p>
         <h2>One app for the field. One dashboard for the office.</h2>
       </div>
       <div class="wrap cards3">
-        <div class="card">
+        <div class="card reveal">
           <div class="icon">∑</div>
           <h3>The app does the math</h3>
           <p>Sampling minutes, volume, f/cc, dew point and pass or fail are worked out from what was recorded. Nothing is typed, nothing is rounded by hand.</p>
         </div>
-        <div class="card">
+        <div class="card reveal">
           <div class="icon">!</div>
           <h3>Problems caught on site</h3>
           <p>Flow drift over 5%, duplicate sample IDs, a failing manometer, too few clearance or background samples: flagged in plain words while the tech can still fix it.</p>
         </div>
-        <div class="card">
+        <div class="card reveal">
           <div class="icon">¶</div>
           <h3>Reports in your template</h3>
           <p>Every visit makes a daily log and PCM data sheet in your firm's own Word layout. The final report adds every daily log in date order.</p>
         </div>
       </div>
+    </section>
 
-      <!-- Detail rows -->
+    <!-- Watch it work: the two walk-through videos -->
+    <section id="watch" class="section dark">
+      <div class="wrap narrow center reveal">
+        <p class="eyebrow light">Watch it work</p>
+        <h2>A real day in OneField</h2>
+        <p class="lead light">Recorded in the app with a test firm, start to finish.</p>
+      </div>
+      <div class="wrap tabs reveal" data-tabs>
+        <div class="tab-list on-dark" role="tablist" aria-label="Videos">
+          <button role="tab" id="t-v1" aria-controls="p-v1" aria-selected="true">On site, on the phone · 5 min</button>
+          <button role="tab" id="t-v2" aria-controls="p-v2" aria-selected="false" tabindex="-1">In the office · 2.5 min</button>
+        </div>
+        <div class="tab-panel video-panel" role="tabpanel" id="p-v1" aria-labelledby="t-v1">
+          <video class="video-phone" controls preload="none" playsinline poster="videos/on-site.jpg">
+            <source src="videos/on-site.mp4" type="video/mp4" />
+          </video>
+          <div class="video-notes">
+            <h3>The tech's day</h3>
+            <ol class="video-steps">
+              <li>Open today's job and start the visit</li>
+              <li>The morning briefing</li>
+              <li>Containment, decon and today's scope</li>
+              <li>A failing pressure check stops work, a fix and a passing re-check</li>
+              <li>Air samples with Start pump and Stop pump</li>
+              <li>Check out at the end of the day</li>
+            </ol>
+          </div>
+        </div>
+        <div class="tab-panel video-panel" role="tabpanel" id="p-v2" aria-labelledby="t-v2" hidden>
+          <video class="video-wide" controls preload="none" playsinline poster="videos/in-the-office.jpg">
+            <source src="videos/in-the-office.mp4" type="video/mp4" />
+          </video>
+        </div>
+      </div>
+    </section>
+
+    <!-- Try the math: the same formulas the app uses -->
+    <section id="math" class="section alt">
+      <div class="wrap narrow center reveal">
+        <p class="eyebrow">Try the math</p>
+        <h2>Change a number. Watch OneField work it out.</h2>
+        <p class="lead">The same formulas the app uses for every PCM sample (NIOSH 7400). Filled in with a real clearance sample from one of our test jobs.</p>
+      </div>
+      <div class="wrap calc reveal">
+        <form class="calc-form" id="calc" novalidate>
+          <fieldset>
+            <legend>Pump times</legend>
+            <label>Start pump<input type="time" name="start" value="18:05" required /></label>
+            <label>Stop pump<input type="time" name="stop" value="19:25" required /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Flow (LPM)</legend>
+            <label>Before<input type="number" name="pre" value="15.0" step="0.1" min="0" inputmode="decimal" required /></label>
+            <label>After<input type="number" name="post" value="15.0" step="0.1" min="0" inputmode="decimal" required /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Fibers counted</legend>
+            <label>Fibers<input type="number" name="fibers" value="8.5" step="0.5" min="0" inputmode="decimal" required /></label>
+            <label>Fields<input type="number" name="fields" value="100" step="1" min="1" inputmode="numeric" required /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Field blank</legend>
+            <label>Fibers<input type="number" name="bfibers" value="0" step="0.5" min="0" inputmode="decimal" required /></label>
+            <label>Fields<input type="number" name="bfields" value="100" step="1" min="1" inputmode="numeric" required /></label>
+          </fieldset>
+        </form>
+        <div class="calc-out" aria-live="polite">
+          <div class="out-row"><span>Minutes</span><b id="o-min">80</b></div>
+          <div class="out-row"><span>Volume</span><b id="o-vol">1,200 L</b></div>
+          <div class="out-row"><span>Result</span><b id="o-fcc">&lt;0.01 f/cc</b></div>
+          <p class="out-how" id="o-how">18:05 → 19:25 = 80 min × 15.0 LPM = 1,200 L</p>
+          <div id="o-flags"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Field and office details -->
+    <section class="section">
       <div class="wrap detail">
-        <div class="detail-text">
+        <div class="detail-text reveal">
           <p class="eyebrow">In the field</p>
-          <h3>Big buttons for gloves, respirators and sun glare</h3>
+          <h3>Made for gloves, respirators and sun glare</h3>
           <ul class="checks">
             <li>Check in, morning briefing, today's scope picked from the job's material list</li>
             <li>Start pump and Stop pump taps record the real times; anything entered later is marked, with a reason</li>
@@ -136,79 +314,54 @@
             <li>A save that fails stays on screen with "Not saved, tap to retry". Nothing is lost.</li>
           </ul>
         </div>
-        <div class="detail-visual" aria-hidden="true">
+        <div class="detail-visual reveal" aria-hidden="true">
           <div class="mock">
-            <div class="mock-head"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="mock-title">Morning setup · Step 3 of 4</span></div>
+            <div class="mock-head"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span class="mock-title">Morning setup · Step 3 of 4</span></div>
             <div class="mock-body">
               <p class="m-label">Pre-work manometer reading</p>
               <div class="m-input">-0.024 <span>inches of water</span></div>
               <div class="m-ok">✓ Passes (-0.020 or more negative)</div>
-              <p class="m-label">Work authorized</p>
               <div class="m-big">Authorize work</div>
             </div>
           </div>
         </div>
       </div>
-
-      <div class="wrap detail reverse">
-        <div class="detail-text">
-          <p class="eyebrow">In the office</p>
-          <h3>See what needs attention, job by job</h3>
-          <ul class="checks">
-            <li>A dashboard of daily logs and final reports waiting for a signature</li>
-            <li>Every job broken down by visit and date on the desktop sidebar</li>
-            <li>Material lists read from the inspection report, confirmed by your reviewer before the job goes live</li>
-            <li>NESHAP, DEQ and DOLI notification dates and permits checked before the job starts</li>
-          </ul>
-        </div>
-        <div class="detail-visual" aria-hidden="true">
-          <div class="mock">
-            <div class="mock-head"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="mock-title">Dashboard · Needs attention</span></div>
-            <div class="mock-body">
-              <div class="m-item"><span class="m-dot"></span>Sign the daily log: 100 Example Way, Dec 14</div>
-              <div class="m-item"><span class="m-dot"></span>Sign the final report: 200 Sample Road</div>
-              <div class="m-item warn"><span class="m-tri">!</span>Only 1 clearance sample at 12 Demo Court (2 needed)</div>
-              <div class="m-item warn"><span class="m-tri">!</span>DOLI notice date missing at 5 Test Street</div>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
 
-    <!-- How it works -->
-    <section id="how" class="section">
-      <div class="wrap narrow center">
+    <!-- How it works: click a step -->
+    <section id="how" class="section alt">
+      <div class="wrap narrow center reveal">
         <p class="eyebrow">How it works</p>
         <h2>From the job's first day to a signed report</h2>
       </div>
       <ol class="wrap steps">
-        <li><span class="num">1</span><h3>Set up the job</h3><p>Upload the inspection report. OneField reads the material list; your reviewer confirms each row. Or start with just an address and let the tech enter the scope on site.</p></li>
-        <li><span class="num">2</span><h3>The tech records the day</h3><p>Check in, briefing, pressure checks, samples, notes and photos, all with taps. The visit screen shows what's done and what's left.</p></li>
-        <li><span class="num">3</span><h3>The office reviews</h3><p>Flags are listed for the reviewer. Lab counts go in and f/cc is worked out. Clearance minimums are checked.</p></li>
-        <li><span class="num">4</span><h3>Your reviewer signs</h3><p>AI drafts the wording from what was recorded, never the numbers. Your reviewer reads it, signs it, and sends the PDF to the client.</p></li>
+        <li class="reveal"><span class="num">1</span><h3>Set up the job</h3><p>Upload the inspection report. OneField reads the material list; your reviewer confirms each row. Or start with just an address.</p></li>
+        <li class="reveal"><span class="num">2</span><h3>The tech records the day</h3><p>Check in, briefing, pressure checks, samples, notes and photos, all with taps. The visit screen shows what's done and what's left.</p></li>
+        <li class="reveal"><span class="num">3</span><h3>The office reviews</h3><p>Flags are listed for the reviewer. Fiber counts go in and f/cc is worked out. Clearance minimums are checked.</p></li>
+        <li class="reveal"><span class="num">4</span><h3>Your reviewer signs</h3><p>AI drafts the wording from what was recorded, never the numbers. Your reviewer reads it, signs it, and sends the PDF to the client.</p></li>
       </ol>
     </section>
 
     <!-- Trust -->
     <section id="trust" class="section dark">
-      <div class="wrap narrow center">
+      <div class="wrap narrow center reveal">
         <p class="eyebrow light">Built for a legal record</p>
         <h2>Your report is evidence. OneField treats it that way.</h2>
       </div>
       <div class="wrap trust">
-        <div><h3>Every number from the record</h3><p>Reports print only what was recorded and worked out. Field entries are stored exactly as entered.</p></div>
-        <div><h3>AI writes words, not findings</h3><p>It never adds an observation the tech didn't record and never "corrects" data. Anything unclear becomes a question for the reviewer.</p></div>
-        <div><h3>Nothing unsigned leaves</h3><p>A credentialed reviewer signs every report. Changes after a signature are tracked and need signing again.</p></div>
-        <div><h3>Worker data protected</h3><p>Worker names and the last 4 of a Social Security number are encrypted, seen only by your reviewer and admins, and never sent to AI.</p></div>
-        <div><h3>No location tracking</h3><p>The app never asks for a phone's location, and strips it from every photo.</p></div>
-        <div><h3>Your firm's data is yours</h3><p>Each firm's data is walled off from every other firm. Leave any time with a full export.</p></div>
+        <div class="reveal"><h3>Every number from the record</h3><p>Reports print only what was recorded and worked out. Field entries are stored exactly as entered.</p></div>
+        <div class="reveal"><h3>AI writes words, not findings</h3><p>It never adds an observation the tech didn't record and never "corrects" data. Anything unclear becomes a question for the reviewer.</p></div>
+        <div class="reveal"><h3>Nothing unsigned leaves</h3><p>A credentialed reviewer signs every report. Changes after a signature are tracked and need signing again.</p></div>
+        <div class="reveal"><h3>Worker data protected</h3><p>Worker names and the last 4 of a Social Security number are encrypted, seen only by your reviewer and admins, and never sent to AI.</p></div>
+        <div class="reveal"><h3>No location tracking</h3><p>The app never asks for a phone's location, and strips it from every photo.</p></div>
+        <div class="reveal"><h3>Your firm's data is yours</h3><p>Each firm's data is walled off from every other firm. Leave any time with a full export.</p></div>
       </div>
     </section>
 
     <!-- FAQ -->
     <section id="faq" class="section">
       <div class="wrap narrow">
-        <div class="center"><p class="eyebrow">Questions</p><h2>Common questions</h2></div>
+        <div class="center reveal"><p class="eyebrow">Questions</p><h2>Common questions</h2></div>
         <details><summary>Can we keep our own report format?</summary><p>Yes. Daily logs, data sheets and final reports follow your firm's existing layout: your letterhead, your headings, your wording.</p></details>
         <details><summary>Does AI write our reports?</summary><p>AI drafts the sentences only, from what your tech recorded. Every number comes from the stored data, and your reviewer reads and signs every report before it goes to a client.</p></details>
         <details><summary>Do techs need to install anything?</summary><p>No app store. OneField opens in the phone's browser and can be added to the home screen. Office staff use it on a computer.</p></details>
@@ -220,7 +373,8 @@
 
     <!-- Closing CTA -->
     <section id="demo" class="section cta">
-      <div class="wrap narrow center">
+      <div class="wrap narrow center reveal">
+        <img src="brand/onefield-sway.svg" alt="" width="72" height="72" class="cta-mark" aria-hidden="true" />
         <h2>See a day of monitoring become a signed report</h2>
         <p class="lead">A 30-minute walk-through with your own kind of job: check-in to signed PDF.</p>
         <div class="hero-ctas center-row">
@@ -233,10 +387,11 @@
 
   <footer class="footer">
     <div class="wrap footer-row">
-      <img src="brand/onefield-wordmark-white.svg" alt="OneField" width="130" height="26" />
+      <img src="brand/onefield-wordmark-white-sway.svg" alt="OneField" width="130" height="26" />
       <nav aria-label="Footer">
+        <a href="#who">Who we serve</a>
         <a href="#features">Features</a>
-        <a href="#how">How it works</a>
+        <a href="#watch">Watch it work</a>
         <a href="#faq">FAQ</a>
         <a href="https://app.onefields.app/login">Log in</a>
         <a href="mailto:hello@onefields.app">Contact</a>
@@ -244,5 +399,7 @@
       <p>© 2026 OneField</p>
     </div>
   </footer>
+
+  <script src="site.js" defer></script>
 </body>
 </html>
