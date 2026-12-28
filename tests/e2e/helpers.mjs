@@ -9,15 +9,15 @@ import { chromium, devices } from "@playwright/test";
 export const BASE = process.env.E2E_BASE ?? "http://localhost:3000";
 export const SHOTS = process.env.E2E_SHOTS ?? path.join(process.env.HOME, "Documents/OneField-reports/screenshots");
 
-const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
+export const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { persistSession: false } });
 
-/** A browser page at iPhone size, signed in as this test person. */
-export async function signedInPage(browser, email) {
+/** A browser page signed in as this test person: iPhone size, or `contextOptions` (e.g. a computer-size viewport). */
+export async function signedInPage(browser, email, contextOptions) {
   if (!email.endsWith("@example.test")) throw new Error("Browser tests sign in test people only");
   const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
   if (error) throw new Error(`sign-in link for ${email}: ${error.message}`);
   const iphone = devices["iPhone 14"];
-  const context = await browser.newContext({ ...iphone, defaultBrowserType: undefined });
+  const context = await browser.newContext(contextOptions ?? { ...iphone, defaultBrowserType: undefined });
   const page = await context.newPage();
   await page.goto(`${BASE}/auth/confirm?token_hash=${data.properties.hashed_token}&type=email`);
   // Test people have no password, so a link sign-in offers to create one: "Not now".
