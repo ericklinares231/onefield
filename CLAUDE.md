@@ -232,8 +232,12 @@ Owner's rule (Nov 28, 2026): main is the live app, so bad code is caught before 
 merges, not after. No skipping; if a check can't run, say so in the merge message.
 1. The plan defines "done": which screens change, which tests prove it, which
    screenshots to take. The owner says yes to the plan.
-2. Prove it: run all unit and SQL tests, the Playwright flow at iPhone size (once the
-   suite exists), and screenshot every new or changed screen.
+2. Prove it: run all unit and SQL tests, the whole browser suite (`npm run e2e` on a
+   local build: the dry run's day, every page and every button for each role on a
+   computer and a phone, sign-in, the desktop layout, the Team page; owner, 2026-12-27:
+   no button may break again), and screenshot every new or changed screen. A new page
+   or button is covered by `tests/e2e/every-button.spec.mjs` automatically; one it
+   skips (sign, send, delete...) gets its own test that undoes itself.
 3. Check new field screens against `docs/launch/edge-case-tests.md`.
 4. Run `/code-review` on the branch. Fix each finding, or write one line on why it isn't
    a problem.

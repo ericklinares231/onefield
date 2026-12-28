@@ -82,6 +82,13 @@ deleting it when a decision changes.
   for them. Why: no screen saved a name, so a new person couldn't make a daily log or
   sign (the messages pointed to a Team page that has no name box).
 
+- **2026-12-27: Every page and button is pressed before every merge** (owner, after the
+  Team page broke). `npm run e2e` includes a test that opens every page each role can
+  reach (admin, reviewer on a computer; admin, tech on a phone) and presses every button
+  on the firm's pages and a test job made for the run, failing on any error. Buttons
+  that sign, delete or remove are pressed by their own tests that undo themselves; ones
+  that send mail, spend AI credits or make a new settings version aren't pressed yet.
+  Part of the review routine (CLAUDE.md step 2, /ship-feature).
 - **2026-12-27: Removed team members stay, by name, for the firm's admins.** A removed
   person's records and every signed copy (signer name and titles frozen at signing)
   stay. The firm's admins see a removed member's name and email on the Team page, marked

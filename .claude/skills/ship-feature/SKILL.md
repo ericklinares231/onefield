@@ -14,9 +14,11 @@ step silently. If a step can't run, say so and why, and put that in the merge me
    - `npm run typecheck`, `npm run lint`, `npm test`: show the result lines.
    - Every new migration: its tests/db SQL file in a rolled-back trial on the database
      (never applied live without the owner's words "apply the … migration").
-   - Browser test at iPhone size on a local build (`npm run build`, `npx next start`)
-     against the database with test accounts (@example.test only); screenshot every new
-     or changed screen into ~/Documents/OneField-reports/screenshots/<feature>/.
+   - The whole browser suite on a local build (`npm run build`, `npx next start`, then
+     `npm run e2e`) against the database with test accounts (@example.test only): every
+     test passes, including every-button.spec.mjs (every page and button, each role, computer
+     and phone). Show the result line. Screenshot every new or changed screen into
+     ~/Documents/OneField-reports/screenshots/<feature>/.
 3. **Edge cases.** New field screens against docs/launch/edge-case-tests.md; add the
    unit-testable ones to tests/checks/what-users-try.test.ts.
 4. **/code-review** on main...<branch>. Fix each finding, or write one line on why not.

@@ -32,15 +32,25 @@ export async function prepareRun(browser, techEmail) {
   return firmId;
 }
 
-/** Cancels a run's job and checks it worked (the "Cancelled job" panel); fails loudly otherwise. */
-export async function cancelTestJob(browser, url) {
+/**
+ * Cancels a run's job and checks it worked (the "Cancelled job" panel); fails loudly otherwise.
+ * alsoRestore: first cancel, Restore job (back to Active), then cancel again, to prove Restore works.
+ */
+export async function cancelTestJob(browser, url, alsoRestore = false) {
   const p = await signedInPage(browser, ADMIN, COMPUTER);
   await p.goto(url);
   await expect(p.locator("h1")).toContainText(TEST_JOB_STREET);
-  if (!(await p.getByRole("heading", { name: "Cancelled job" }).count())) {
+  const cancel = async () => {
     await p.locator("#cancelReason").fill("Automated test run");
     await p.getByRole("button", { name: "Cancel job", exact: true }).click();
     await expect(p.getByRole("heading", { name: "Cancelled job" })).toBeVisible({ timeout: 30000 });
+  };
+  if (!(await p.getByRole("heading", { name: "Cancelled job" }).count())) await cancel();
+  if (alsoRestore) {
+    // Restore (back to Active), then cancel again: proves Restore even when an earlier step cancelled it.
+    await p.getByRole("button", { name: /^Restore job/ }).click();
+    await expect(p.getByText("Job restored to Active.")).toBeVisible({ timeout: 30000 });
+    await cancel();
   }
   await p.context().close();
 }
