@@ -44,7 +44,7 @@ export function MaterialsSection({
   deleteAction,
 }: Props) {
   return (
-    <section className={styles.card}>
+    <section id="materials" className={styles.card}>
       <h2 className={styles.h2}>Material list</h2>
 
       {materials.length === 0 ? (

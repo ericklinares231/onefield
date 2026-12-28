@@ -261,12 +261,18 @@ test("office: count the samples, sign the daily log from the Dashboard", async (
   const item = p.getByRole("link", { name: new RegExp(`Sign the daily log: ${ADDRESS.split(",")[0]}`) });
   await expect(item).toBeVisible();
   await shotOf(p, "08 office dashboard sign item");
+  // On a computer the sidebar marks the visit's daily log as waiting for a signature.
+  const sidebar = p.getByRole("navigation", { name: "OneField" });
   await item.click();
   await expect(p).toHaveURL(/from=dashboard#sign$/);
-  await expect(p.getByRole("link", { name: "← Dashboard" })).toBeVisible();
+  await expect(sidebar.getByRole("img", { name: "Daily log to sign" })).toBeVisible();
+  // On a computer the way back is the top bar, starting at the Dashboard.
+  await expect(p.getByRole("navigation", { name: "Where you are" }).getByRole("link", { name: "Dashboard" })).toBeVisible();
   await p.getByRole("button", { name: "Sign the daily log" }).click();
   await p.getByRole("button", { name: /^Sign as/ }).click();
   await expect(p.getByText(/Signed by/).first()).toBeVisible({ timeout: 30000 });
+  await p.reload();
+  await expect(sidebar.getByRole("img", { name: "Daily log to sign" })).toHaveCount(0);
   // The signed copy downloads (Word and PDF).
   for (const format of ["Word", "PDF"]) {
     const link = p.locator("#sign").getByRole("link", { name: format, exact: true }).first();
