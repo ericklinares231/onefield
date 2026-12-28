@@ -34,3 +34,14 @@ test("a wrong password gets one plain message (no hint whether the email exists)
   // After several runs Supabase's sign-in limit may answer instead: also one plain message.
   await expect(page.getByText(/Email or password is wrong\.|Too many tries\./)).toBeVisible();
 });
+
+test("Sign out ends the session: the app asks to sign in again", async ({ browser }) => {
+  const { signedInPage } = await import("./helpers.mjs");
+  const p = await signedInPage(browser, TECH);
+  await p.goto("/");
+  await p.getByRole("button", { name: "Sign out" }).first().click();
+  await expect(p).toHaveURL(/\/login/);
+  await p.goto("/");
+  await expect(p).toHaveURL(/\/login/);
+  await p.context().close();
+});

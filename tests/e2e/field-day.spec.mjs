@@ -328,5 +328,5 @@ test("office: final report letter, OneField (AI) draft, one edit, sign from the 
 test.afterAll(async ({ browser }) => {
   // A run that stopped mid-day leaves the tech checked in: check out first (prepareRun), then cancel.
   await prepareRun(browser, TECH);
-  if (jobUrl) await cancelTestJob(browser, jobUrl);
+  if (jobUrl) await cancelTestJob(browser, jobUrl, true); // also proves Restore job
 });
