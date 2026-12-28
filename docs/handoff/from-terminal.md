@@ -15,6 +15,23 @@ Entry format:
 
 ---
 
+## 2026-12-27: Team page after removing someone; past members by name
+- Built: the Team page (and office job pages) failed after removing a member (live, first
+  hit by the owner): the database hid the removed person's profile. Now a firm's admins
+  see past members by name and email, marked Removed, with Add back; others see "A former
+  team member". Members join only by invitation or the owner console (the direct "admins
+  add members" rule is gone). Signed copies keep the signer's name and titles as signed.
+- Commits / migrations: be5d2c9, 2e28cc2, merge cf624f8; migration 20261228000039 applied live.
+- Review routine: 562 unit tests; browser test (remove Test Tech Two -> shown by name,
+  Removed, job page loads -> Add back) passes live; /code-review (low) no findings;
+  security check 1 finding (admin could add a stranger as a removed member to read their
+  profile), fixed in the same migration; rolled-back trial 8 of 8; Supabase advisors: no
+  new findings.
+- Live?: yes.
+- Left / next: license numbers on reports (owner to decide); TEM results entry after the IH.
+
+---
+
 ## 2026-12-27: Browser tests (dry run rehearsal) and the desktop office layout
 - Built: `npm run e2e` (Playwright, local build on the live database, test people only):
   the dry run's whole day (office setup; the tech's day at iPhone size with two tabs, a
