@@ -15,6 +15,26 @@ Entry format:
 
 ---
 
+## 2026-12-27: Dashboard lists final reports to sign; nothing of cancelled jobs
+- Built: Needs attention shows "Sign the final report: (address)" (never signed) or "Sign
+  the final report again" (changed since signed), opening the report's Sign panel with
+  "← Dashboard"; when something stops signing it says what ("can't be signed (again)
+  yet: ...") and opens the report's top. A complete job's report, signed and untouched
+  since, isn't rebuilt on every load. Cancelled jobs get no Needs attention items, except
+  "still checked in" (wrong hours whatever the status). Their hours still count.
+- Commits / migrations: 937100d + review fixes; no migration.
+- Review routine: 547 unit tests (new lib/checks/final-sign.ts tests); browser test as
+  the test reviewer on the 1 Training Way test job (edit text -> "sign again" -> lands
+  on #sign; text put back -> item gone); /code-review 7 found (3 important: speed,
+  swallowed not-found/redirect, hidden open visit; 4 nits), all fixed. /security-review
+  not required (no migration, RLS, route, sign-in, upload or AI change; reads use the
+  signed-in person's own client).
+- Live?: branch dashboard-final-report, waiting on the owner's "merge".
+- Left / next: TEM results entry waits on the IH's answers (units, pass level, per
+  sample or average, lab PDF, who enters it).
+
+---
+
 ## 2026-12-27: Cancelled job status
 - Built: an admin cancels a job that has visits (it can't be deleted), with a reason; who
   and when set by the database; records stay; no new visits; off the techs' home screens

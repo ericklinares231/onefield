@@ -73,7 +73,7 @@ export function FinalSignPanel(p: Props) {
 
   const ready = !p.current && p.blockers.length === 0;
   return (
-    <section className={`${styles.card} ${styles.stack}`}>
+    <section id="sign" className={`${styles.card} ${styles.stack}`}>
       <h2 className={styles.h2}>Review and sign</h2>
       {p.latest && p.current && (
         <Flag kind="ok">

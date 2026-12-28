@@ -8,7 +8,8 @@ import { listFinalShares } from "@/lib/db/report-shares";
 import { readSignatureImage } from "@/lib/db/signoff-secret";
 import { hashOf, myFullName, mySignature } from "@/lib/db/signoffs";
 import { type SignedFinalReport, signedFinalContent } from "@/lib/reports/final-report-signed";
-import type { ReportContext } from "./context";
+import { finalSignState, type FinalSignState } from "@/lib/checks/final-sign";
+import { loadReportContext, type ReportContext } from "./context";
 
 export function finalContent(ctx: ReportContext): SignedFinalReport {
   const leftOut = ctx.visitNotes
@@ -52,4 +53,14 @@ export async function loadFinalSigning(ctx: ReportContext) {
     }
   }
   return { hash, blockers, isOffice, latest, current, signoffs, name, titles, hasSignature: sig !== null, preview, sent };
+}
+
+/**
+ * For the Dashboard: whether a job's final report (one with a description written) is
+ * waiting for a signature, given its newest signed copy's hash (lib/checks/final-sign.ts).
+ */
+export async function finalReportToSign(firmId: string, jobId: string, latestHash: string | null): Promise<FinalSignState | null> {
+  const ctx = await loadReportContext(firmId, jobId);
+  if (!ctx.stored?.sections) return null;
+  return finalSignState(latestHash, hashOf(finalContent(ctx)), finalBlockers(ctx));
 }

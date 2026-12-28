@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import styles from "@/components/ui.module.css";
 import { hoursByTech, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
 import { needsAttention, SHORTFALL_DAYS } from "@/lib/checks/dashboard";
 import { checkJobSetup } from "@/lib/checks/job-setup";
-import { countFailedSaves, listCheckedOutSince, listFirmVisits, listJobsForSetupChecks, signedVisitIds } from "@/lib/db/dashboard";
+import { countFailedSaves, listCancelledJobIds, listCheckedOutSince, listDraftedReportJobs, listFirmVisits, listJobsForSetupChecks, signedVisitIds } from "@/lib/db/dashboard";
 import { visitShortfalls } from "@/lib/db/dashboard-shortfalls";
 import { requireFirmRole } from "@/lib/db/memberships";
 import { requireUser } from "@/lib/db/session";
@@ -11,6 +12,8 @@ import { latestDetailsFor } from "@/lib/db/visit-details";
 import { loadDailyLog } from "@/lib/db/daily-log";
 import { HoursByTech, NeedsAttention, OnSiteNow } from "./dashboard-sections";
 import { PickWeek } from "./pick-week";
+import { hasFinalReport } from "./jobs/[jobId]/report/context";
+import { finalReportToSign } from "./jobs/[jobId]/report/signing";
 
 /** ?week=<a Monday>&tzo=<browser offset, minutes>, set by PickWeek; null until then. */
 function readWeek(week: unknown, tzo: unknown): { week: string; tzo: number } | null {
@@ -53,13 +56,18 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
   const shortfallSince = new Date(now.getTime() - SHORTFALL_DAYS * 86_400_000).toISOString();
   // Daily logs to sign: visits checked out in the last 30 days, with visit details, no sign-off yet.
   const signSince = new Date(now.getTime() - 30 * 86_400_000).toISOString();
-  const [visits, jobs, failedSaves, checkedOut, recent] = await Promise.all([
+  const [visits, jobs, failedSaves, allCheckedOut, allRecent, cancelledJobIds, drafted] = await Promise.all([
     listFirmVisits(firmId, since),
     listJobsForSetupChecks(firmId),
     firm.role === "admin" ? countFailedSaves(firmId, sevenDaysAgo) : Promise.resolve(null),
     listCheckedOutSince(firmId, shortfallSince),
     listCheckedOutSince(firmId, signSince),
+    listCancelledJobIds(firmId),
+    listDraftedReportJobs(firmId),
   ]);
+  // A cancelled job's visits aren't checked for Needs attention (its hours still count).
+  const checkedOut = allCheckedOut.filter((v) => !cancelledJobIds.has(v.jobId));
+  const recent = allRecent.filter((v) => !cancelledJobIds.has(v.jobId));
   const [details, short, recentDetails, signed] = await Promise.all([
     latestDetailsFor(
       firmId,
@@ -86,6 +94,24 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       }),
   );
 
+  // Final reports with a description written that aren't signed as they are now.
+  const finalToSign = (
+    await Promise.all(
+      drafted
+        .filter((r) => hasFinalReport(r.jobType))
+        .map(async (r) => {
+          try {
+            const s = await finalReportToSign(firmId, r.jobId, r.latestHash);
+            return s && { jobId: r.jobId, jobAddress: r.jobAddress, ...s };
+          } catch (e) {
+            unstable_rethrow(e); // sign-in redirects and "not found" aren't check failures
+            console.error(`Final report sign check failed for job ${r.jobId}: ${String(e)}`);
+            return { jobId: r.jobId, jobAddress: r.jobAddress, changed: false, problem: "it couldn't be checked. Open the report" };
+          }
+        }),
+    )
+  ).filter((r) => r !== null);
+
   const attention = needsAttention(
     {
       visits: visits.map((v) => ({ ...v, hasDetails: details.has(v.id) })),
@@ -93,6 +119,8 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
       jobs: jobs.map((j) => ({ id: j.id, address: j.address, flags: checkJobSetup(j.input) })),
       failedSaves,
       toSign,
+      finalToSign,
+      cancelledJobIds,
     },
     firmId,
     now,

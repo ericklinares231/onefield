@@ -5,6 +5,7 @@ import "server-only";
 import { isJobType, type JobSetupInput } from "@/lib/checks/job-setup";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { isCategory } from "./materials";
+import { mayNeedSigning } from "@/lib/checks/final-sign";
 
 /** Stop loudly if the database returned fewer rows than exist (its row cap). */
 function complete<T>(what: string, data: T[] | null, count: number | null): T[] {
@@ -145,4 +146,52 @@ export async function signedVisitIds(firmId: string, visitIds: string[]): Promis
   const { data, error } = await supabase.from("report_signoffs").select("visit_id").eq("firm_id", firmId).in("visit_id", visitIds);
   if (error) throw new Error(`Could not load the daily log sign-offs: ${error.message}`);
   return new Set((data ?? []).map((r) => r.visit_id as string));
+}
+
+/** The ids of the firm's cancelled jobs (the Dashboard lists nothing of theirs). */
+export async function listCancelledJobIds(firmId: string): Promise<Set<string>> {
+  const supabase = await createSupabaseServerClient();
+  const { data, error, count } = await supabase.from("jobs").select("id", { count: "exact" }).eq("firm_id", firmId).eq("status", "cancelled");
+  if (error) throw new Error(`Could not load the cancelled jobs: ${error.message}`);
+  return new Set(complete("cancelled jobs", data, count).map((j) => j.id as string));
+}
+
+export type DraftedReportJob = { jobId: string; jobAddress: string; jobType: string; latestHash: string | null };
+
+/**
+ * Jobs (not cancelled) whose final report has a description written and may be waiting
+ * for a signature (lib/checks/final-sign.ts mayNeedSigning), with the newest signed
+ * copy's hash.
+ */
+export async function listDraftedReportJobs(firmId: string): Promise<DraftedReportJob[]> {
+  const supabase = await createSupabaseServerClient();
+  const reports = await supabase
+    .from("final_reports")
+    .select("id, job_id, updated_at, jobs!inner(address, job_type, status)", { count: "exact" })
+    .eq("firm_id", firmId)
+    .not("sections", "is", null)
+    .neq("jobs.status", "cancelled")
+    .order("updated_at");
+  if (reports.error) throw new Error(`Could not load the final reports: ${reports.error.message}`);
+  const rows = complete("final reports", reports.data, reports.count);
+  // The newest signed copy of each (hash and time only), in chunks, each checked complete.
+  const latest = new Map<string, { hash: string; at: string }>();
+  const ids = rows.map((r) => r.id as string);
+  for (let k = 0; k < ids.length; k += 100) {
+    const { data, error, count } = await supabase
+      .from("final_report_signoffs")
+      .select("report_id, signed_at, content_hash", { count: "exact" })
+      .eq("firm_id", firmId)
+      .in("report_id", ids.slice(k, k + 100))
+      .order("signed_at");
+    if (error) throw new Error(`Could not load the signed reports: ${error.message}`);
+    for (const s of complete("signed reports", data, count)) latest.set(s.report_id as string, { hash: s.content_hash as string, at: s.signed_at as string });
+  }
+  return rows.flatMap((r) => {
+    const job = r.jobs as unknown as { address: string; job_type: string; status: string } | null;
+    if (!job) throw new Error(`Final report of job ${r.job_id} is missing its job`);
+    const signed = latest.get(r.id as string) ?? null;
+    if (!mayNeedSigning({ jobComplete: job.status === "complete", updatedAt: r.updated_at as string, latestSignedAt: signed?.at ?? null })) return [];
+    return [{ jobId: r.job_id as string, jobAddress: job.address, jobType: job.job_type, latestHash: signed?.hash ?? null }];
+  });
 }

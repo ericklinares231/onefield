@@ -82,6 +82,13 @@ deleting it when a decision changes.
   for them. Why: no screen saved a name, so a new person couldn't make a daily log or
   sign (the messages pointed to a Team page that has no name box).
 
+- **2026-12-27: The Dashboard lists final reports to sign, and nothing of cancelled
+  jobs.** A job's final report with a description written shows "Sign the final report"
+  (never signed) or "Sign the final report again" (changed since it was signed), opening
+  the report's Sign panel; if something stops signing, the item says what and opens the
+  report's top. Cancelled jobs get no Needs attention items (their hours still count).
+  Why: owner's yes to the plan, 2026-12-27; a reviewer shouldn't have to hunt for a
+  report waiting on them, and a cancelled job takes no more work.
 - **2026-12-26: Needs attention items open the exact spot** (the Sign panel, the daily
   log part, visit details, sampling minimums, the job's setup checks), outlined; "Sign
   the daily log" appears only when the log can be signed, else the reason. Why: the owner
