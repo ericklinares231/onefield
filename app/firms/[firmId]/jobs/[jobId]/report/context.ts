@@ -20,7 +20,7 @@ const KIND: Partial<Record<JobType, ReportKind>> = {
 };
 
 /** Whether this kind of job has a final report in OneField yet (mold reports come later). */
-export const hasFinalReport = (jobType: string): boolean => jobType in KIND;
+export const hasFinalReport = (jobType: string): boolean => Object.hasOwn(KIND, jobType);
 
 export type ReportContext = {
   userId: string;

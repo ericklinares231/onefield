@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import styles from "@/components/ui.module.css";
 import { hoursByTech, weekBefore, weekOf } from "@/lib/calc/hours-by-tech";
 import { needsAttention, SHORTFALL_DAYS } from "@/lib/checks/dashboard";
@@ -100,11 +101,12 @@ export default async function DashboardPage({ params, searchParams }: PageProps<
         .filter((r) => hasFinalReport(r.jobType))
         .map(async (r) => {
           try {
-            const s = await finalReportToSign(firmId, r.jobId);
+            const s = await finalReportToSign(firmId, r.jobId, r.latestHash);
             return s && { jobId: r.jobId, jobAddress: r.jobAddress, ...s };
           } catch (e) {
+            unstable_rethrow(e); // sign-in redirects and "not found" aren't check failures
             console.error(`Final report sign check failed for job ${r.jobId}: ${String(e)}`);
-            return { jobId: r.jobId, jobAddress: r.jobAddress, changed: false, problem: "it couldn't be checked. Open the report." };
+            return { jobId: r.jobId, jobAddress: r.jobAddress, changed: false, problem: "it couldn't be checked. Open the report" };
           }
         }),
     )

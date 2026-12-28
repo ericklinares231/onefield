@@ -161,14 +161,19 @@ describe("needsAttention: final reports to sign (2026-12-27)", () => {
   });
 
   it("can't be signed yet: says why and opens the report's top, where the problems are listed", () => {
-    const [item] = run([], { finalToSign: [{ ...fr, problem: "The daily log of Dec 12, 2026 isn't signed yet." }] });
+    const [item] = run([], { finalToSign: [{ ...fr, problem: "The daily log of Dec 12, 2026 isn't signed yet" }] });
     expect(item.text).toBe("The final report for 7 Example Rd can't be signed yet: The daily log of Dec 12, 2026 isn't signed yet.");
     expect(item.href).toBe("/firms/f1/jobs/j7/report?from=dashboard");
+  });
+
+  it("signed, then changed and blocked: says the signed copy changed", () => {
+    const [item] = run([], { finalToSign: [{ ...fr, changed: true, problem: "A material row isn't confirmed" }] });
+    expect(item.text).toBe("The signed final report for 7 Example Rd changed and can't be signed again yet: A material row isn't confirmed.");
   });
 });
 
 describe("needsAttention: cancelled jobs aren't listed (2026-12-27)", () => {
-  it("no sign, final report, check-out, details, shortfall or setup item for a cancelled job", () => {
+  it("no sign, final report, details, shortfall or setup item for a cancelled job; a forgotten check-out still shows", () => {
     const items = run([visit({ checkedInAt: "2026-11-27T20:00:00Z" }), visit({ id: "v2", checkedOutAt: "2026-11-28T12:00:00Z" })], {
       toSign: [{ id: "v3", jobId: "j1", jobAddress: "100 Test Street", techName: "Tech A", problem: null }],
       finalToSign: [{ jobId: "j1", jobAddress: "100 Test Street", changed: false, problem: null }],
@@ -176,7 +181,7 @@ describe("needsAttention: cancelled jobs aren't listed (2026-12-27)", () => {
       jobs: [{ id: "j1", address: "100 Test Street", flags: [{ code: "no-tech", level: "warning", message: "No one is assigned." } as never] }],
       cancelledJobIds: new Set(["j1"]),
     });
-    expect(items).toEqual([]);
+    expect(items.map((i) => i.key)).toEqual(["open-v1"]);
   });
 
   it("other jobs still show", () => {

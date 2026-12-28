@@ -68,7 +68,6 @@ export function needsAttention(
   const job = (id: string) => `/firms/${firmId}/jobs/${id}`;
   const items: Attention[] = [];
   const live = <T extends { jobId: string }>(list: T[] | undefined): T[] => (list ?? []).filter((x) => !input.cancelledJobIds?.has(x.jobId));
-  const visits = live(input.visits);
 
   // 0. Daily logs waiting for a reviewer's signature (first: it's the office's own job).
   // Each item opens the exact place on the page (#sign, #daily-log, #details, #minimums, #setup).
@@ -93,7 +92,13 @@ export function needsAttention(
     const report = `${job(r.jobId)}/report`;
     items.push(
       r.problem
-        ? { key: `final-${r.jobId}`, text: `The final report for ${r.jobAddress} can't be signed yet: ${r.problem}`, href: report }
+        ? {
+            key: `final-${r.jobId}`,
+            text: r.changed
+              ? `The signed final report for ${r.jobAddress} changed and can't be signed again yet: ${r.problem}.`
+              : `The final report for ${r.jobAddress} can't be signed yet: ${r.problem}.`,
+            href: report,
+          }
         : r.changed
           ? { key: `final-${r.jobId}`, text: `Sign the final report again: ${r.jobAddress} (changed since it was signed).`, href: `${report}#sign` }
           : { key: `final-${r.jobId}`, text: `Sign the final report: ${r.jobAddress}.`, href: `${report}#sign` },
@@ -101,7 +106,8 @@ export function needsAttention(
   }
 
   // 1. Still checked in after a long time: probably forgot to check out.
-  for (const v of visits) {
+  // Every job, cancelled too: an open visit is wrong hours whatever the job's status.
+  for (const v of input.visits) {
     if (v.checkedOutAt) continue;
     const hours = (now.getTime() - new Date(v.checkedInAt).getTime()) / 3_600_000;
     if (hours >= OPEN_TOO_LONG_HOURS) {
@@ -114,7 +120,7 @@ export function needsAttention(
   }
 
   // 2. Checked out without visit details: the daily report header can't be filled in.
-  for (const v of visits) {
+  for (const v of live(input.visits)) {
     if (!v.checkedOutAt || v.hasDetails) continue;
     items.push({
       key: `details-${v.id}`,

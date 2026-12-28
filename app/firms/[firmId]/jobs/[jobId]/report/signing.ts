@@ -8,6 +8,7 @@ import { listFinalShares } from "@/lib/db/report-shares";
 import { readSignatureImage } from "@/lib/db/signoff-secret";
 import { hashOf, myFullName, mySignature } from "@/lib/db/signoffs";
 import { type SignedFinalReport, signedFinalContent } from "@/lib/reports/final-report-signed";
+import { finalSignState, type FinalSignState } from "@/lib/checks/final-sign";
 import { loadReportContext, type ReportContext } from "./context";
 
 export function finalContent(ctx: ReportContext): SignedFinalReport {
@@ -55,16 +56,11 @@ export async function loadFinalSigning(ctx: ReportContext) {
 }
 
 /**
- * For the Dashboard: a job's final report waiting for a signature (never signed, or
- * changed since it was) and the first thing stopping it, or null when it's signed as
- * it is now. Only for a report that has a description written.
+ * For the Dashboard: whether a job's final report (one with a description written) is
+ * waiting for a signature, given its newest signed copy's hash (lib/checks/final-sign.ts).
  */
-export async function finalReportToSign(firmId: string, jobId: string): Promise<{ changed: boolean; problem: string | null } | null> {
+export async function finalReportToSign(firmId: string, jobId: string, latestHash: string | null): Promise<FinalSignState | null> {
   const ctx = await loadReportContext(firmId, jobId);
   if (!ctx.stored?.sections) return null;
-  const latest = (await listFinalSignoffs(firmId, ctx.stored.id))[0] ?? null;
-  if (latest && latest.contentHash === hashOf(finalContent(ctx))) return null;
-  const blockers = finalBlockers(ctx);
-  const more = blockers.length > 1 ? ` (+${blockers.length - 1} more)` : "";
-  return { changed: latest !== null, problem: blockers.length ? blockers[0] + more : null };
+  return finalSignState(latestHash, hashOf(finalContent(ctx)), finalBlockers(ctx));
 }
