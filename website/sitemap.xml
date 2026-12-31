@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url>
+    <loc>https://onefields.app/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <video:video>
+      <video:thumbnail_loc>https://onefields.app/videos/on-site.jpg</video:thumbnail_loc>
+      <video:title>A day on site in OneField (phone)</video:title>
+      <video:description>A field tech's day in OneField, from starting the visit to check out. Recorded with a test firm.</video:description>
+      <video:content_loc>https://onefields.app/videos/on-site.mp4</video:content_loc>
+      <video:duration>304</video:duration>
+    </video:video>
+    <video:video>
+      <video:thumbnail_loc>https://onefields.app/videos/in-the-office.jpg</video:thumbnail_loc>
+      <video:title>OneField in the office</video:title>
+      <video:description>Reviewing a visit, counting samples and signing reports in OneField. Recorded with a test firm.</video:description>
+      <video:content_loc>https://onefields.app/videos/in-the-office.mp4</video:content_loc>
+      <video:duration>157</video:duration>
+    </video:video>
+  </url>
+</urlset>
