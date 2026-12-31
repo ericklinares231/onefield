@@ -18,13 +18,25 @@ describe("adding what the phone heard to a note", () => {
 });
 
 describe("when a note counts as spoken", () => {
-  it("spoken words, then edits by hand: still spoken", () => {
-    expect(stillSpoken(true, "Met the supervisor, fixed a word")).toBe(true);
+  const said = "met the abatement supervisor at the front door";
+  it("the spoken words are in the note: spoken", () => {
+    expect(stillSpoken([said], `Arrived. ${said}`)).toBe(true);
   });
-  it("box emptied after speaking: typed from scratch, not spoken", () => {
-    expect(stillSpoken(true, "   ")).toBe(false);
+  it("one word fixed by hand: still spoken", () => {
+    expect(stillSpoken([said], "met the abatement supervisor at the side door")).toBe(true);
+    expect(stillSpoken([said], "Met the abatement supervisor at the front door")).toBe(true);
+  });
+  it("the spoken words deleted, the typed ones kept: typed", () => {
+    expect(stillSpoken([said], "Arrived.")).toBe(false);
+  });
+  it("box emptied after speaking: typed", () => {
+    expect(stillSpoken([said], "   ")).toBe(false);
+  });
+  it("a short phrase counts only while it's all there", () => {
+    expect(stillSpoken(["work stopped"], "Note: work stopped")).toBe(true);
+    expect(stillSpoken(["work stopped"], "Note: work")).toBe(false);
   });
   it("typed only: not spoken", () => {
-    expect(stillSpoken(false, "Typed note")).toBe(false);
+    expect(stillSpoken([], "Typed note")).toBe(false);
   });
 });

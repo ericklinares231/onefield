@@ -38,7 +38,7 @@ export async function addNote(supabase: Supabase, firmId: string, userId: string
   const body = r.body.trim();
   if (!body) return fail("Type something to add to the log.", "empty note");
   if (body.length > MAX_NOTE) return fail(`Keep each log entry under ${MAX_NOTE} characters.`, "note too long");
-  if (typeof r.spoken !== "boolean") return fail("Something went wrong. Reload the page.", "spoken mark missing");
+  if (typeof r.spoken !== "boolean") return fail("OneField was updated. Reload the page: your note is kept.", "spoken mark missing (page from before the update)");
   const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
   if ("ok" in visit) return visit;
 

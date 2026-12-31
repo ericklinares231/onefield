@@ -76,7 +76,7 @@ describe("nothing missing is printed as a blank or a guess", () => {
         {
           id: "sc1", briefingId: "b1", visitId: "v1", at: t("15:10"), savedAt: t("15:10"), enteredLater: false, laterReason: null,
           noRemoval: false, carriedFrom: null, changes: [],
-          items: [{ id: "it1", scopeId: "sc1", materialId: "m-gone", typedMaterial: null, typedLocation: null, removalMethod: "wet_removal", removalOther: null, at: t("15:10"), savedAt: t("15:10"), enteredLater: false, laterReason: null, spoken: false }],
+          items: [{ id: "it1", scopeId: "sc1", materialId: "m-gone", typedMaterial: null, typedLocation: null, removalMethod: "wet_removal", removalOther: null, at: t("15:10"), savedAt: t("15:10"), enteredLater: false, laterReason: null }],
         } as unknown as DailyLogInput["scopes"][number],
       ],
     });

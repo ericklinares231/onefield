@@ -10,7 +10,20 @@ export function addHeard(body: string, heard: string): string {
   return /\s$/.test(body) ? body + words : `${body} ${words}`;
 }
 
-/** A note is marked spoken when Speak added words to it and the box wasn't emptied after. */
-export function stillSpoken(spoken: boolean, body: string): boolean {
-  return spoken && body.trim().length > 0;
+/**
+ * A note is marked spoken while any part of a phrase Speak added is still in it: the
+ * whole phrase if it's short, or any 3 words in a row of it (fixing a word counts as
+ * checking it, not retyping). Deleting every spoken phrase, or emptying the box,
+ * makes it a typed note again.
+ */
+export function stillSpoken(phrases: readonly string[], body: string): boolean {
+  const text = body.replace(/\s+/g, " ");
+  return phrases.some((p) => {
+    const words = p.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) return false;
+    if (words.length <= 3) return text.includes(words.join(" "));
+    for (let i = 0; i + 3 <= words.length; i++) if (text.includes(words.slice(i, i + 3).join(" "))) return true;
+    return false;
+  });
 }
+
