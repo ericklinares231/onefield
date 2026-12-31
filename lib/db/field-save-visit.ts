@@ -38,6 +38,7 @@ export async function addNote(supabase: Supabase, firmId: string, userId: string
   const body = r.body.trim();
   if (!body) return fail("Type something to add to the log.", "empty note");
   if (body.length > MAX_NOTE) return fail(`Keep each log entry under ${MAX_NOTE} characters.`, "note too long");
+  if (typeof r.spoken !== "boolean") return fail("Something went wrong. Reload the page.", "spoken mark missing");
   const visit = await loadMyOpenVisit(supabase, firmId, r.visitId, userId);
   if ("ok" in visit) return visit;
 
@@ -54,13 +55,14 @@ export async function addNote(supabase: Supabase, firmId: string, userId: string
     body,
     entered_later: r.enteredLater !== null,
     later_reason: time.laterReason,
+    spoken: r.spoken,
   });
   if (!error) return { ok: true };
   if (error.code === "23505") {
     // Already saved by an earlier try: only if it's the same note.
-    const { data: saved, error: readError } = await supabase.from("visit_log").select("body, entered_later, later_reason").eq("firm_id", firmId).eq("id", r.lineId).maybeSingle();
+    const { data: saved, error: readError } = await supabase.from("visit_log").select("body, entered_later, later_reason, spoken").eq("firm_id", firmId).eq("id", r.lineId).maybeSingle();
     if (readError || !saved) return fail(NOT_SAVED_RETRY, readError?.message ?? error.message);
-    return retryOutcome(saved, { body, entered_later: r.enteredLater !== null, later_reason: time.laterReason }, "note");
+    return retryOutcome(saved, { body, entered_later: r.enteredLater !== null, later_reason: time.laterReason, spoken: r.spoken }, "note");
   }
   return fail(NOT_SAVED_RETRY, error.message);
 }

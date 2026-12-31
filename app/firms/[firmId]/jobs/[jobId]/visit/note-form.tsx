@@ -9,8 +9,11 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SavedNote, SaveStatus } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { SpeakButton } from "@/components/speak-button";
+import { addHeard, stillSpoken } from "@/lib/checks/spoken-text";
 
-type NoteDraft = { lineId: string; body: string; later: LaterState };
+/** spoken: Speak added words to this note (shown to the reviewer as "Spoken"). */
+type NoteDraft = { lineId: string; body: string; later: LaterState; spoken?: boolean };
 
 /** Add a line to the visit log, now or "this happened earlier" with a reason. Kept on the phone until saved. */
 /** `quiet`: plain button, when another action (morning setup) is the main one on the screen. */
@@ -20,6 +23,8 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
   // The line's id is kept with the draft, so a retry after a reload can't save it twice.
   const draft = useDraft<NoteDraft>(`${visitId}:note`, () => ({ lineId: crypto.randomUUID(), body: "", later: NOT_LATER }));
   const { body, later } = draft.value;
+  // A draft kept from before Speak existed has no mark: it was typed.
+  const spoken = stillSpoken(draft.value.spoken === true, body);
   const set = (patch: Partial<NoteDraft>) => draft.setValue((d) => ({ ...d, ...patch }));
   const [problem, setProblem] = useProblem();
 
@@ -35,6 +40,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
       tappedAt: new Date().toISOString(),
       body,
       enteredLater,
+      spoken,
     });
     if (ok) cleared();
   }
@@ -65,6 +71,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
         className={styles.input}
         style={{ minHeight: 110, paddingTop: 10 }}
       />
+      <SpeakButton disabled={busy || failed} onHeard={(words) => draft.setValue((d) => ({ ...d, body: addHeard(d.body, words), spoken: true }))} />
       <EnteredLaterFields
         id="note"
         value={later}

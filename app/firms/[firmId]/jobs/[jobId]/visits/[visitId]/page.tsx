@@ -93,6 +93,7 @@ export default async function VisitLogPage({ params, searchParams }: PageProps<"
       content: (
         <>
           <span style={{ whiteSpace: "pre-wrap" }}>{l.body}</span>
+          {l.spoken && <div className={styles.muted}>Spoken (checked by the tech before saving)</div>}
           {l.enteredLater && (
             <div style={{ marginTop: 4 }}>
               <Flag kind="review">

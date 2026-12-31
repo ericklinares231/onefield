@@ -162,6 +162,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
                     </strong>
                     <div className={styles.who}>
                       <span style={{ whiteSpace: "pre-wrap" }}>{l.body}</span>
+                      {l.spoken && <span className={styles.muted}>Spoken</span>}
                       {l.enteredLater && <span className={styles.muted}>Entered later: {l.laterReason}</span>}
                     </div>
                   </li>

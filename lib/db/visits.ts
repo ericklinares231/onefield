@@ -33,6 +33,8 @@ export type LogLine = {
   body: string;
   enteredLater: boolean;
   laterReason: string | null;
+  /** Said with the Speak button (and checked by the tech) rather than typed. Shown to the reviewer; not printed. */
+  spoken: boolean;
 };
 
 export async function listVisitLog(firmId: string, visitId: string): Promise<LogLine[]> {
@@ -40,7 +42,7 @@ export async function listVisitLog(firmId: string, visitId: string): Promise<Log
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase
     .from("visit_log")
-    .select("id, at, saved_at, body, entered_later, later_reason")
+    .select("id, at, saved_at, body, entered_later, later_reason, spoken")
     .eq("firm_id", firmId)
     .eq("visit_id", visitId)
     .order("at");
@@ -52,6 +54,7 @@ export async function listVisitLog(firmId: string, visitId: string): Promise<Log
     body: r.body,
     enteredLater: r.entered_later,
     laterReason: r.later_reason,
+    spoken: r.spoken,
   }));
 }
 

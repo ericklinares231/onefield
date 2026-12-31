@@ -107,7 +107,7 @@ export const input: DailyLogInput = {
     sample({ id: "s6", code: "102926-06", sampleType: "FC", purpose: "clearance", location: "West of decon entrance", flowPreLpm: 15, flowPostLpm: 15, startedAt: t("18:05"), stoppedAt: t("19:25") }),
   ],
   lines: [
-    { id: "l1", at: t("17:00"), savedAt: t("17:00"), body: "Crew removing ceiling drywall.  Wet methods in use.", enteredLater: false, laterReason: null },
-    { id: "l2", at: t("18:00"), savedAt: t("18:40"), body: "Final visual: passed.", enteredLater: true, laterReason: "Forgot to log it" },
+    { id: "l1", at: t("17:00"), savedAt: t("17:00"), body: "Crew removing ceiling drywall.  Wet methods in use.", enteredLater: false, laterReason: null, spoken: false },
+    { id: "l2", at: t("18:00"), savedAt: t("18:40"), body: "Final visual: passed.", enteredLater: true, laterReason: "Forgot to log it", spoken: false },
   ],
 };
