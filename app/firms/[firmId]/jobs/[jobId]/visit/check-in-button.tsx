@@ -14,11 +14,12 @@ export function CheckInButton({ firmId, jobId }: { firmId: string; jobId: string
   const [visitId] = useState(() => crypto.randomUUID());
 
   async function checkIn() {
-    if (await save.run({ type: "check-in", visitId, jobId, tappedAt: new Date().toISOString() })) router.refresh();
+    // Kept in "Waiting to send" with no signal: the screen shows the waiting check-in.
+    if ((await save.run({ type: "check-in", visitId, jobId, tappedAt: new Date().toISOString() })) === "saved") router.refresh();
   }
 
   if (save.state.status === "failed") {
-    return <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && router.refresh())} />;
+    return <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok === "saved" && router.refresh())} />;
   }
   return (
     <button

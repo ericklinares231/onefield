@@ -21,7 +21,10 @@ import { shortfalls, visitMinimums } from "@/lib/checks/visit-minimums";
 import { WorkAreaMinimums } from "@/components/work-area-minimums";
 import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
-import { CheckInButton } from "./check-in-button";
+import { CheckInArea } from "./check-in-area";
+import { OutboxProvider } from "@/components/outbox-provider";
+import { WaitingPanel } from "@/components/waiting-panel";
+import { WaitingSamples } from "@/components/waiting-samples";
 import { CheckOutForm } from "./checkout-form";
 import { NoteForm } from "./note-form";
 import { VisitQuickActions } from "@/components/visit-quick-actions";
@@ -75,7 +78,9 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const unfinished = areas.find((a) => !a.done);
   const canCheckIn = !hereVisit && !open && isAssigned && takesFieldWork(job.status);
 
+  // Live taps can wait on the phone with no signal here (offline step A).
   return (
+    <OutboxProvider userId={user.id}>
     <FieldPage back={{ href: `/firms/${firmId}/jobs/${jobId}`, label: "Job" }} eyebrow={job.clientName} title={job.address}>
       {!hereVisit && open && (
         <Flag kind="review">
@@ -97,14 +102,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
           </BottomBar>
         </>
       )}
-      {canCheckIn && myName && (
-        <>
-          <p style={{ margin: 0 }}>Tap when you arrive.</p>
-          <BottomBar>
-            <CheckInButton firmId={firmId} jobId={jobId} />
-          </BottomBar>
-        </>
-      )}
+      {canCheckIn && myName && <CheckInArea firmId={firmId} jobId={jobId} />}
 
       {hereVisit && (
         <>
@@ -147,7 +145,9 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
             )}
           </section>
 
+          <WaitingPanel />
           <SamplesSection firmId={firmId} visitId={hereVisit.id} newHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} samples={samples} stop="live" counts={counts} needs={needs} workers={workers} canCount />
+          <WaitingSamples firmId={firmId} visitId={hereVisit.id} />
           <WorkAreaMinimums areas={minimums.areas} workerLines={minimums.workerLines} noMinimums={minimums.noMinimums} firmId={firmId} visitId={hereVisit.id} editable />
           <PhotosSection photos={photos} editable={{ firmId, visitId: hereVisit.id, userId: user.id, newHref: `/firms/${firmId}/jobs/${jobId}/visit/photos/new` }} />
 
@@ -193,5 +193,6 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
         </>
       )}
     </FieldPage>
+    </OutboxProvider>
   );
 }

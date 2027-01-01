@@ -4,9 +4,11 @@
 // a work area) → pump flow and calibration → Start pump. A field blank has no
 // pump. Answers are kept on the phone until the server confirms (a new
 // worker's name and SSN last 4 too, owner's choice, but dropped after 24
-// hours); the sample ID (MMDDYY-NN) is given when it's saved.
+// hours); the sample ID (MMDDYY-NN) is given when it's saved. With no signal, the
+// start waits on the phone (offline step A; not for a new worker) and can be stopped.
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { BottomBar, FieldPage } from "@/components/field-page";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
@@ -25,6 +27,8 @@ import type { SampleType } from "@/lib/db/samples";
 import { enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { WaitingPanel } from "@/components/waiting-panel";
+import { WaitingSamples } from "@/components/waiting-samples";
 
 type Screen = "type" | "worker" | "where" | "size" | "pump" | "start";
 /** A typed worker's name and last 4 are dropped from the phone after this long. */
@@ -82,6 +86,8 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   const d = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((x) => ({ ...x, ...p }));
   const [problem, setProblem] = useProblem();
+  // A start kept in "Waiting to send" (no signal): this screen then shows it, with Stop pump.
+  const [waited, setWaited] = useState(false);
 
   // A typed worker kept on the phone for more than a day is dropped.
   const { setValue } = draft;
@@ -170,7 +176,11 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
       utcOffsetMinutes: -new Date().getTimezoneOffset(),
       worker: needsWorker ? d.worker : null,
     });
-    if (ok) done();
+    if (ok === "saved") done();
+    if (ok === "waiting") {
+      draft.clear();
+      setWaited(true);
+    }
   }
 
   function done() {
@@ -190,6 +200,20 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   };
   const picked = d.worker?.kind === "existing" ? workers.find((w) => w.id === d.worker?.workerId) : undefined;
   const labels: Record<Screen, string> = { type: "Type", worker: "Worker", where: "Where", size: "Containment size", pump: "Pump", start: blank ? "Save" : "Start pump" };
+
+  if (waited) {
+    return (
+      <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample">
+        <WaitingPanel />
+        <WaitingSamples firmId={firmId} visitId={visitId} />
+        <BottomBar>
+          <Link href={visitHref} className={`${styles.secondary} ${f.buttonLink}`}>
+            Back to today&apos;s visit
+          </Link>
+        </BottomBar>
+      </FieldPage>
+    );
+  }
 
   return (
     <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample" step={{ n: at + 1, of: screens.length, label: labels[current] }}>

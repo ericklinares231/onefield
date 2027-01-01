@@ -6,6 +6,7 @@ import { listClearanceAreas, listSampleTypes } from "@/lib/db/samples";
 import { requireUser } from "@/lib/db/session";
 import { getMyOpenVisit } from "@/lib/db/visits";
 import { listJobWorkers } from "@/lib/db/workers";
+import { OutboxProvider } from "@/components/outbox-provider";
 import { StartSampleFlow } from "../start-sample-flow";
 
 /** Start a sample on today's visit (the tech checked in on this job). */
@@ -28,7 +29,9 @@ export default async function NewSamplePage({ params }: PageProps<"/firms/[firmI
   ]);
   const workAreas = [...new Set(setups.map((s) => s.briefing.workArea))];
 
+  // Start pump can wait on the phone with no signal here (offline step A).
   return (
+    <OutboxProvider userId={user.id}>
     <StartSampleFlow
       firmId={firmId}
       visitId={open.id}
@@ -38,5 +41,6 @@ export default async function NewSamplePage({ params }: PageProps<"/firms/[firmI
       sizes={Object.fromEntries(sizes)}
       workers={workers}
     />
+    </OutboxProvider>
   );
 }

@@ -196,17 +196,15 @@ test("phone: field blank, background with drifting flow, photo, notes (double ta
   await expect(p.getByText(/Log entry saved at/)).toBeVisible();
   expect(await lines(later)).toBe(1);
 
-  // No signal: "Not saved", the text is kept; signal back, Retry: saved once.
+  // No signal: the note waits on the phone (never "Saved"); signal back: sent by itself, once.
   const offline = "Bagged waste moved to the dumpster.";
   await p.getByLabel("What happened").fill(offline);
   await p.context().setOffline(true);
   await btn("Add to log").click();
-  await expect(p.getByRole("alert").filter({ hasText: /Not saved/ })).toBeVisible();
-  await expect(p.getByLabel("What happened")).toHaveValue(offline);
-  await shotOf(p, "05 phone not saved");
+  await expect(p.getByText(/Log entry kept on this phone, not saved yet/)).toBeVisible();
+  await shotOf(p, "05 phone note waiting for signal");
   await p.context().setOffline(false);
-  await btn("Retry").click();
-  await expect(p.getByText(/Log entry saved at/)).toBeVisible();
+  await expect(p.getByRole("region", { name: "Waiting to send" })).toHaveCount(0, { timeout: 30000 });
   expect(await lines(offline)).toBe(1);
 
   // Stop the background pump with a post flow 6% off the pre flow: flagged for the reviewer.

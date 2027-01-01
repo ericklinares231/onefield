@@ -253,5 +253,8 @@ export type FieldSaveContext = {
   earlierFailures: FailedAttempt[];
 };
 
-/** `earlierLogged`: the earlier failures sent with this save reached the save log (else the phone keeps them). */
-export type FieldSaveResult = ({ ok: true } | { ok: false; message: string }) & { earlierLogged?: boolean };
+/**
+ * `earlierLogged`: the earlier failures sent with this save reached the save log (else the phone keeps them).
+ * `tryAgain`: not saved because of a passing problem (the database, or signed out), not because the entry is wrong.
+ */
+export type FieldSaveResult = ({ ok: true } | { ok: false; message: string; tryAgain?: boolean }) & { earlierLogged?: boolean };

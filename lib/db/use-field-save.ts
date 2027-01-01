@@ -3,9 +3,14 @@
 // can't be reached, the screen keeps everything and shows "Not saved, tap to
 // retry", and the failure is remembered on this phone (times and ids only,
 // never what was typed) so it can be reported with the next save that works.
-import { useState } from "react";
+// On a screen that lets live taps wait (offline step A, lib/db/outbox.ts), a check
+// in, note, Start or Stop pump or check out with no signal goes into the phone's
+// "Waiting to send" list instead, and is sent by itself when signal comes back.
+import { useContext, useState } from "react";
 import { fieldSaveAction } from "./field-save-action";
 import type { FailedAttempt, FieldSaveRequest, FieldSaveResult } from "./field-save-types";
+import { canWait, type WaitingRequest } from "./outbox";
+import { hasWaiting, keepWaiting, sendWaiting, WaitingUser } from "./outbox-store";
 
 const STORE_KEY = "onefield.failedSaves";
 const MAX_KEPT = 20;
@@ -31,7 +36,8 @@ function writeFailures(list: FailedAttempt[]): void {
 
 export const NOT_SAVED = "Not saved. Check your connection and tap to retry.";
 
-export async function saveField(firmId: string, request: FieldSaveRequest): Promise<FieldSaveResult> {
+/** `reached: false`: the server couldn't be reached (no signal). */
+export async function saveField(firmId: string, request: FieldSaveRequest): Promise<FieldSaveResult & { reached?: boolean }> {
   const deviceOnline = typeof navigator === "undefined" ? null : navigator.onLine;
   // Only this firm's failures go with this firm's save; others wait for their own firm.
   const mine = (f: FailedAttempt) => (f.firmId ?? firmId) === firmId;
@@ -44,7 +50,7 @@ export async function saveField(firmId: string, request: FieldSaveRequest): Prom
     return result;
   } catch (e) {
     rememberFailedAttempt(firmId, request, e);
-    return { ok: false, message: NOT_SAVED };
+    return { ok: false, message: NOT_SAVED, reached: false };
   }
 }
 
@@ -68,26 +74,49 @@ export function rememberFailedAttempt(firmId: string, request: FieldSaveRequest,
 type SaveState =
   | { status: "idle" }
   | { status: "saving"; request: FieldSaveRequest }
-  | { status: "failed"; request: FieldSaveRequest; message: string };
+  | { status: "failed"; request: FieldSaveRequest; message: string }
+  | { status: "waiting"; request: WaitingRequest };
+
+/** The phone can't keep it (storage switched off): the usual retry message. */
+const CANT_KEEP = "Not saved, and this phone can't keep it for later (private browsing?). Check your connection and tap to retry.";
 
 /**
  * For a field screen: save, and on failure keep the exact same request
  * (same ids, same tapped time) so "tap to retry" sends it again unchanged.
+ * Returns "saved" once the server confirms, "waiting" when a live tap went into the
+ * phone's "Waiting to send" list (never shown as saved), or false.
  */
 export function useFieldSave(firmId: string) {
+  const userId = useContext(WaitingUser);
   const [state, setState] = useState<SaveState>({ status: "idle" });
   // When the server last confirmed a save, for "Saved ✓ 6:42" (never shown before it confirms).
   const [savedAt, setSavedAt] = useState<string | null>(null);
 
-  async function run(request: FieldSaveRequest): Promise<boolean> {
-    setState({ status: "saving", request });
+  function wait(request: WaitingRequest): "waiting" | false {
+    if (!userId || !keepWaiting(userId, firmId, request)) {
+      setState({ status: "failed", request, message: CANT_KEEP });
+      return false;
+    }
+    setState({ status: "waiting", request });
+    return "waiting";
+  }
+
+  async function run(request: FieldSaveRequest): Promise<"saved" | "waiting" | false> {
     setSavedAt(null);
+    // Earlier taps still waiting: this one goes after them, so they're saved in order.
+    if (userId && canWait(request) && hasWaiting(userId)) {
+      const w = wait(request);
+      void sendWaiting(userId);
+      return w;
+    }
+    setState({ status: "saving", request });
     const result = await saveField(firmId, request);
     if (result.ok) {
       setState({ status: "idle" });
       setSavedAt(new Date().toISOString());
-      return true;
+      return "saved";
     }
+    if (result.reached === false && userId && canWait(request)) return wait(request);
     setState({ status: "failed", request, message: result.message });
     return false;
   }
@@ -96,7 +125,7 @@ export function useFieldSave(firmId: string) {
     state,
     savedAt,
     run,
-    retry: () => (state.status === "failed" ? run(state.request) : Promise.resolve(false)),
+    retry: () => (state.status === "failed" ? run(state.request) : Promise.resolve(false as const)),
     reset: () => setState({ status: "idle" }),
   };
 }

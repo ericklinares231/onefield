@@ -1,0 +1,95 @@
+"use client";
+// "Waiting to send": the live taps kept on this phone with no signal (offline step
+// A), oldest first, each with its tap time. Never shown as saved. "Send now" tries
+// straight away; an entry the server turned down shows why, with what was typed,
+// and stays until the tech removes it (a second tap confirms).
+import { useRouter } from "next/navigation";
+import { useContext, useState } from "react";
+import { Flag, FlagWithActions } from "@/components/flag";
+import { LocalTime } from "@/components/local-time";
+import styles from "@/components/ui.module.css";
+import { describe, removeWaiting, timeOf } from "@/lib/db/outbox";
+import { phoneStore, sendWaiting, useWaitingList, WaitingUser } from "@/lib/db/outbox-store";
+
+export function WaitingPanel() {
+  const router = useRouter();
+  const userId = useContext(WaitingUser);
+  const all = useWaitingList();
+  const [sending, setSending] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const mine = all.filter((w) => w.userId === userId);
+  if (!userId || mine.length === 0) return null;
+  const waiting = mine.filter((w) => w.refused === null);
+  const refused = mine.filter((w) => w.refused !== null);
+
+  async function sendNow() {
+    if (!userId) return;
+    setSending(true);
+    const r = await sendWaiting(userId);
+    setSending(false);
+    if (r.sent > 0) router.refresh();
+  }
+
+  return (
+    <section className={`${styles.card} ${styles.stack}`} aria-label="Waiting to send">
+      <h2 className={styles.h2}>Waiting to send</h2>
+      {waiting.length > 0 && (
+        <>
+          <Flag kind="waiting" role="status">
+            {waiting.length === 1 ? "1 entry is" : `${waiting.length} entries are`} kept on this phone, not saved yet. They&apos;re sent by
+            themselves, in order, when signal comes back, with the times you tapped.
+          </Flag>
+          <ul className={styles.list}>
+            {waiting.map((w) => (
+              <li key={w.key} className={styles.row} style={{ alignItems: "flex-start" }}>
+                <strong style={{ minWidth: 80 }}>
+                  <LocalTime iso={timeOf(w.request)} />
+                </strong>
+                <span>{describe(w.request)}</span>
+              </li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => void sendNow()} disabled={sending} className={styles.secondary}>
+            {sending ? "Sending…" : "Send now"}
+          </button>
+        </>
+      )}
+      {refused.map((w) => (
+        <FlagWithActions
+          key={w.key}
+          kind="not-saved"
+          role="alert"
+          actions={
+            removing === w.key ? (
+              <div className={styles.stack}>
+                <button
+                  type="button"
+                  className={styles.primary}
+                  onClick={() => {
+                    removeWaiting(phoneStore, w.key);
+                    setRemoving(null);
+                  }}
+                >
+                  Yes, remove it from this phone
+                </button>
+                <button type="button" className={styles.secondary} onClick={() => setRemoving(null)}>
+                  Keep it
+                </button>
+              </div>
+            ) : (
+              <button type="button" className={styles.secondary} onClick={() => setRemoving(w.key)}>
+                Remove it…
+              </button>
+            )
+          }
+        >
+          <strong>
+            <LocalTime iso={timeOf(w.request)} /> · {describe(w.request)}
+          </strong>
+          <div>Not saved: {w.refused}</div>
+          {w.request.type === "add-note" && <div style={{ whiteSpace: "pre-wrap" }}>What you wrote: {w.request.body}</div>}
+        </FlagWithActions>
+      ))}
+    </section>
+  );
+}

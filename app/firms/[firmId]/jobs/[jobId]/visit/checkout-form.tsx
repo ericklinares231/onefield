@@ -3,6 +3,9 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Flag } from "@/components/flag";
+import { LocalTime } from "@/components/local-time";
+import { timeOf } from "@/lib/db/outbox";
+import { useWaitingList } from "@/lib/db/outbox-store";
 import styles from "@/components/ui.module.css";
 import { clearAllDrafts } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
@@ -35,6 +38,20 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
     if (open) section.current?.scrollIntoView({ block: "center", behavior: "smooth" });
   }, [open]);
   const [problem, setProblem] = useProblem();
+  // A check-out kept on this phone with no signal (offline step A): once it's sent,
+  // on to visit details as usual.
+  const waitingOut = useWaitingList().find((w) => w.key === `check-out:${visitId}`);
+  const wasWaiting = useRef(false);
+  useEffect(() => {
+    if (waitingOut && waitingOut.refused === null) wasWaiting.current = true;
+    else if (wasWaiting.current) {
+      wasWaiting.current = false;
+      if (!waitingOut) {
+        void clearAllDrafts();
+        router.push(`/firms/${firmId}/jobs/${jobId}/visits/${visitId}/details?after=checkout`);
+      }
+    }
+  }, [waitingOut, firmId, jobId, visitId, router]);
 
   const done = () => {
     // The visit is closed: nothing typed on this phone needs keeping now.
@@ -47,7 +64,19 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
     setProblem(null);
     const enteredLater = enteredLaterFrom(later, "Enter the time you left.", "Say why the time is entered later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
-    if (await save.run({ type: "check-out", visitId, tappedAt: new Date().toISOString(), enteredLater })) done();
+    if ((await save.run({ type: "check-out", visitId, tappedAt: new Date().toISOString(), enteredLater })) === "saved") done();
+  }
+
+  if (waitingOut && waitingOut.refused === null) {
+    return (
+      <section className={`${styles.card} ${styles.stack}`}>
+        <h2 className={styles.h2}>End of day · step 1 of 2: check out</h2>
+        <Flag kind="waiting" role="status">
+          Checked out at <LocalTime iso={timeOf(waitingOut.request)} />: kept on this phone, not saved yet. It&apos;s sent by itself when signal
+          comes back; then visit details.
+        </Flag>
+      </section>
+    );
   }
 
   if (!open) {
@@ -92,7 +121,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
       />
       <FixProblem problem={problem} />
       {save.state.status === "failed" ? (
-        <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && done())} onEdit={save.reset} />
+        <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok === "saved" && done())} onEdit={save.reset} />
       ) : (
         <>
           <button type="button" onClick={checkOut} disabled={busy} className={styles.primary}>

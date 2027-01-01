@@ -4,6 +4,9 @@
 import { useRouter } from "next/navigation";
 
 import { Flag } from "@/components/flag";
+import { LocalTime } from "@/components/local-time";
+import { timeOf } from "@/lib/db/outbox";
+import { useWaitingList } from "@/lib/db/outbox-store";
 import styles from "@/components/ui.module.css";
 import { readFlow } from "@/lib/checks/samples";
 import { useDraft } from "@/lib/db/use-draft";
@@ -24,6 +27,8 @@ export function StopSampleForm(props: { firmId: string; visitId: string; sampleI
   const { open, flow, later } = draft.value;
   const set = (p: Partial<Draft>) => draft.setValue((d) => ({ ...d, ...p }));
   const [problem, setProblem] = useProblem();
+  // A Stop pump kept on this phone with no signal (offline step A): shown, not the button.
+  const waitingStop = useWaitingList().find((w) => w.key === `stop-sample:${sampleId}` && w.refused === null);
 
   async function stop() {
     setProblem(null);
@@ -35,10 +40,17 @@ export function StopSampleForm(props: { firmId: string; visitId: string; sampleI
     const tappedAt = draft.value.tappedAt ?? new Date().toISOString();
     if (!draft.value.tappedAt) set({ tappedAt });
     const ok = await save.run({ type: "stop-sample", sampleId, visitId, flowPost: flow, tappedAt, enteredLater });
-    if (ok) {
-      draft.clear();
-      router.refresh();
-    }
+    if (ok) draft.clear();
+    if (ok === "saved") router.refresh();
+  }
+
+  if (waitingStop) {
+    return (
+      <Flag kind="waiting" role="status">
+        Pump {code} stopped at <LocalTime iso={timeOf(waitingStop.request)} />: kept on this phone, not saved yet. It&apos;s sent by itself when
+        signal comes back.
+      </Flag>
+    );
   }
 
   if (!open) {

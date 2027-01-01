@@ -8,7 +8,7 @@ import styles from "@/components/ui.module.css";
 import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
-import { SavedNote, SaveStatus } from "@/components/save-status";
+import { SavedNote, SaveStatus, WaitingNote } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 import { SpeakButton } from "@/components/speak-button";
 import { addHeard, stillSpoken } from "@/lib/checks/spoken-text";
@@ -45,13 +45,13 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
       enteredLater,
       spoken,
     });
-    if (ok) cleared();
+    if (ok) cleared(ok);
   }
 
-  // Only cleared once the server has confirmed the save.
-  function cleared() {
+  // Cleared once the server has confirmed the save, or once it's kept in "Waiting to send".
+  function cleared(how: "saved" | "waiting") {
     draft.clear();
-    router.refresh();
+    if (how === "saved") router.refresh();
   }
 
   const busy = save.state.status === "saving";
@@ -92,7 +92,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
       {save.state.status === "failed" ? (
         <SaveStatus
           message={save.state.message}
-          onRetry={() => void save.retry().then((ok) => ok && cleared())}
+          onRetry={() => void save.retry().then((ok) => ok && cleared(ok))}
           onEdit={save.reset}
         />
       ) : (
@@ -101,6 +101,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
         </button>
       )}
       {!body && <SavedNote at={save.savedAt} what="Log entry" />}
+      {!body && <WaitingNote request={save.state.status === "waiting" ? save.state.request : null} what="Log entry" />}
     </section>
   );
 }
