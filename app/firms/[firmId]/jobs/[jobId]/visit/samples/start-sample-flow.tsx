@@ -29,6 +29,7 @@ import { SaveStatus } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 import { useWaitingList } from "@/lib/db/outbox-store";
 import { StartWaiting } from "./start-waiting";
+import { NoSignalBanner } from "@/components/no-signal-banner";
 
 type Screen = "type" | "worker" | "where" | "size" | "pump" | "start";
 /** A typed worker's name and last 4 are dropped from the phone after this long. */
@@ -207,6 +208,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
 
   return (
     <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample" step={{ n: at + 1, of: screens.length, label: labels[current] }}>
+      <NoSignalBanner />
       {draft.restored && <Flag kind="info">Back where you left off.</Flag>}
 
       {current === "type" && (

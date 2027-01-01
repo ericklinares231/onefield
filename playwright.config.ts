@@ -11,6 +11,9 @@ try {
 } catch (e) {
   if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e;
 }
+// The service worker's own requests (offline step B) go through the tests' network
+// switches too, so "no signal" cuts them off as it would on a phone.
+process.env.PW_EXPERIMENTAL_SERVICE_WORKER_NETWORK_EVENTS = "1";
 for (const key of ["NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_SECRET_KEY"]) {
   if (!process.env[key]) throw new Error(`Browser tests need ${key} (in .env.local on this Mac)`);
 }

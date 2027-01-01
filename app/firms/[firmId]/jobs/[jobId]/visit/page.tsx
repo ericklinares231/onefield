@@ -23,6 +23,8 @@ import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInArea } from "./check-in-area";
 import { OutboxProvider } from "@/components/outbox-provider";
+import { KeepOnPhone } from "@/components/keep-on-phone";
+import { NoSignalBanner } from "@/components/no-signal-banner";
 import { WaitingPanel } from "@/components/waiting-panel";
 import { WaitingSamples } from "@/components/waiting-samples";
 import { CheckOutForm } from "./checkout-form";
@@ -104,8 +106,10 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
       )}
       {canCheckIn && myName && <CheckInArea firmId={firmId} jobId={jobId} />}
 
+      <NoSignalBanner />
       {hereVisit && (
         <>
+          <KeepOnPhone visitId={hereVisit.id} />
           <section className={`${styles.card} ${styles.stack}`}>
             <h2 className={styles.h2}>Today</h2>
             <p style={{ margin: 0 }}>

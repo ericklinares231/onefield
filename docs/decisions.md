@@ -28,6 +28,18 @@ deleting it when a decision changes.
   dashboard and the field screens, installable to the phone home screen. Why: no App
   Store review or Apple payment rules, works on Android and laptops, updates ship
   instantly.
+- **2026-12-31: Offline step B: today's visit opens with no signal.** A service worker
+  (public/sw.js, no new package) keeps the app's own files and a copy of the visit
+  you're checked in to and its Start a sample screen, so they open with no signal,
+  with a banner "No signal: showing what was loaded at …"; the step A taps work there;
+  the screen reloads fresh when signal comes back. Owner's choice, changing the "never
+  cache firm data" rule for this one case: only pages that mark themselves as today's
+  open visit; another job's copy is dropped; ignored after a day; deleted at check-out
+  and sign-out; worker initials only (as on screen), never names or SSN digits; office
+  pages and reports are never kept; with signal every screen comes fresh from the
+  server. A screen never opened with signal shows a plain "No signal" page. Also an app
+  manifest (opens from the home screen like an app). Morning setup with no signal is
+  step B2; photos step C.
 - **2026-12-31: Offline step A: live taps wait on the phone.** With no signal, check
   in, log notes (typed or spoken), Start pump, Stop pump, check out and a clearance
   containment size go into a "Waiting to send" list on the phone, shown in amber
