@@ -22,8 +22,14 @@ Entry format:
   passing reading or no containment (owner's yes), checked again by the server. If the
   server turns an entry down, what builds on it is held, the phone says "Work isn't
   authorized" in red, and the check-out waits until it's sorted out.
-- Commits / migrations: branch offline-b2; no migration.
-- Review routine: see the merge message.
+- Commits / migrations: 0b63ab4, 9718e49, 3a9dfd4; no migration.
+- Review routine: unit 604 pass; typecheck + lint + build clean; npm run e2e 32/32 incl. 3
+  new setup-no-signal tests; screenshots in OneField-reports/screenshots/offline-b2;
+  edge-case list updated. /code-review 10 findings, all fixed (the worst: a day's list of
+  waiting entries could have frozen the phone). /security-review no findings. Slow 4G: a
+  tap shows its working state in 1 ms, a setup step opens in 153 ms. Not run: a real iPhone
+  in airplane mode (needs the owner's phone).
+- Live?: merged to main (the owner asked to push it through, 2027-01-01).
 - Left / next: owner's airplane-mode test on an iPhone; step C (photos later). Not covered:
   setup when the check-in itself had no signal.
 - Questions: none new.
