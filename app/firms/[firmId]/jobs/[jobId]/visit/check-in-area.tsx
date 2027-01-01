@@ -3,7 +3,7 @@
 // (offline step A), the check-in waits on the phone and this shows it, with the
 // log box and check-out (they wait too). Morning setup, samples and photos open
 // once the check-in is sent: they need what's saved on the server.
-import { useContext } from "react";
+import { useContext, useState } from "react";
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -17,11 +17,19 @@ import { NoteForm } from "./note-form";
 
 export function CheckInArea({ firmId, jobId }: { firmId: string; jobId: string }) {
   const userId = useContext(WaitingUser);
-  const waitingIn = useWaitingList().find(
+  const list = useWaitingList();
+  const waitingIn = list.find(
     (w) => w.userId === userId && w.refused === null && w.request.type === "check-in" && w.request.jobId === jobId && w.firmId === firmId,
   );
+  // Once sent, the check-in leaves the list before the page has reloaded its data: keep
+  // showing this visit meanwhile (no second Check in button; a waiting check-out still
+  // goes on to visit details). Not if the server turned the check-in down.
+  const [held, setHeld] = useState<string | null>(null);
+  if (waitingIn && waitingIn.request.visitId !== held) setHeld(waitingIn.request.visitId);
+  const refusedHeld = held !== null && list.some((w) => w.key === `check-in:${held}` && w.refused !== null);
+  const visitId = waitingIn?.request.visitId ?? (refusedHeld ? null : held);
 
-  if (!waitingIn) {
+  if (!visitId) {
     return (
       <>
         <WaitingPanel />
@@ -33,18 +41,25 @@ export function CheckInArea({ firmId, jobId }: { firmId: string; jobId: string }
     );
   }
 
-  const visitId = waitingIn.request.visitId;
   return (
     <>
       <section className={`${styles.card} ${styles.stack}`}>
         <h2 className={styles.h2}>Today</h2>
-        <p style={{ margin: 0 }}>
-          Checked in at <strong><LocalTime iso={timeOf(waitingIn.request)} /></strong>
-        </p>
-        <Flag kind="waiting" role="status">
-          Your check-in is kept on this phone, not saved yet. It&apos;s sent by itself when signal comes back. Until then you can add to the log and
-          check out; morning setup, samples and photos open once it&apos;s sent.
-        </Flag>
+        {waitingIn ? (
+          <>
+            <p style={{ margin: 0 }}>
+              Checked in at <strong><LocalTime iso={timeOf(waitingIn)} /></strong>
+            </p>
+            <Flag kind="waiting" role="status">
+              Your check-in is kept on this phone, not saved yet. It&apos;s sent by itself when signal comes back. Until then you can add to the log
+              and check out; morning setup, samples and photos open once it&apos;s sent.
+            </Flag>
+          </>
+        ) : (
+          <Flag kind="ok" role="status">
+            Check-in saved. Loading today&apos;s visit…
+          </Flag>
+        )}
       </section>
       <WaitingPanel />
       <NoteForm firmId={firmId} visitId={visitId} />

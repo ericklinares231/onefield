@@ -36,6 +36,13 @@ function writeFailures(list: FailedAttempt[]): void {
 
 export const NOT_SAVED = "Not saved. Check your connection and tap to retry.";
 
+/**
+ * No signal: the request never got an answer (the browser's fetch fails with a TypeError,
+ * or the phone says it's offline). Any other error (the server failed, or the page is
+ * from before an update) reached the server: it's shown, and never left waiting.
+ */
+const noSignal = (e: unknown) => e instanceof TypeError || (typeof navigator !== "undefined" && navigator.onLine === false);
+
 /** `reached: false`: the server couldn't be reached (no signal). */
 export async function saveField(firmId: string, request: FieldSaveRequest): Promise<FieldSaveResult & { reached?: boolean }> {
   const deviceOnline = typeof navigator === "undefined" ? null : navigator.onLine;
@@ -50,7 +57,7 @@ export async function saveField(firmId: string, request: FieldSaveRequest): Prom
     return result;
   } catch (e) {
     rememberFailedAttempt(firmId, request, e);
-    return { ok: false, message: NOT_SAVED, reached: false };
+    return noSignal(e) ? { ok: false, message: NOT_SAVED, reached: false } : { ok: false, message: NOT_SAVED, tryAgain: true };
   }
 }
 
@@ -76,6 +83,8 @@ type SaveState =
   | { status: "saving"; request: FieldSaveRequest }
   | { status: "failed"; request: FieldSaveRequest; message: string }
   | { status: "waiting"; request: WaitingRequest };
+
+const EARLIER_FIRST = "Earlier entries are still waiting to be sent (Waiting to send, on the visit screen). Get signal, then tap Retry.";
 
 /** The phone can't keep it (storage switched off): the usual retry message. */
 const CANT_KEEP = "Not saved, and this phone can't keep it for later (private browsing?). Check your connection and tap to retry.";
@@ -108,6 +117,15 @@ export function useFieldSave(firmId: string) {
       const w = wait(request);
       void sendWaiting(userId);
       return w;
+    }
+    // A save that can't wait (a new worker's sample) never goes ahead of waiting taps.
+    if (userId && hasWaiting(userId)) {
+      setState({ status: "saving", request });
+      await sendWaiting(userId);
+      if (hasWaiting(userId)) {
+        setState({ status: "failed", request, message: EARLIER_FIRST });
+        return false;
+      }
     }
     setState({ status: "saving", request });
     const result = await saveField(firmId, request);

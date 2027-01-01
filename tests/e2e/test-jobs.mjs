@@ -24,7 +24,12 @@ export async function prepareRun(browser, techEmail) {
     const p = await signedInPage(browser, techEmail);
     await p.goto(`${url}/visit`);
     await p.getByRole("button", { name: "Check out" }).last().click();
-    await p.getByRole("button", { name: "Check out now" }).click();
+    // The pinned bottom bar can cover the button while it counts as "on screen": bring it
+    // to the middle first (as a person scrolls), once the step's own smooth scroll is done.
+    await p.waitForTimeout(1000);
+    const now = p.getByRole("button", { name: "Check out now" });
+    await now.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await now.click();
     await p.waitForURL(/\/details/);
     await p.context().close();
     await cancelTestJob(browser, url);

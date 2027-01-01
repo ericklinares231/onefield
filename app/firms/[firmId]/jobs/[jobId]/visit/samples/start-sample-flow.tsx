@@ -6,7 +6,6 @@
 // worker's name and SSN last 4 too, owner's choice, but dropped after 24
 // hours); the sample ID (MMDDYY-NN) is given when it's saved. With no signal, the
 // start waits on the phone (offline step A; not for a new worker) and can be stopped.
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BottomBar, FieldPage } from "@/components/field-page";
@@ -19,6 +18,7 @@ import { readLast4, readWorkerName, workerLabel } from "@/lib/checks/worker";
 import type { WorkerPick } from "@/lib/db/field-save-types";
 import type { JobWorker } from "@/lib/db/workers";
 import { PumpStep } from "./pump-step";
+import { WhereStep } from "./where-step";
 import { StartSummary } from "./start-summary";
 import { WorkerStep } from "./worker-step";
 import { useDraft } from "@/lib/db/use-draft";
@@ -27,8 +27,8 @@ import type { SampleType } from "@/lib/db/samples";
 import { enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
-import { WaitingPanel } from "@/components/waiting-panel";
-import { WaitingSamples } from "@/components/waiting-samples";
+import { useWaitingList } from "@/lib/db/outbox-store";
+import { StartWaiting } from "./start-waiting";
 
 type Screen = "type" | "worker" | "where" | "size" | "pump" | "start";
 /** A typed worker's name and last 4 are dropped from the phone after this long. */
@@ -101,7 +101,9 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   const type = types.find((t) => t.code === d.type) ?? null;
   const blank = type?.purpose === "blank";
   const needsWorker = type?.purpose === "personal" || type?.purpose === "excursion";
-  const needsSize = type?.purpose === "clearance" && d.workArea.trim() !== "" && sizes[d.workArea.trim()] === undefined;
+  // A size kept on the phone with no signal counts as recorded (asked once per work area).
+  const waitingSizes = useWaitingList().flatMap((w) => (w.refused === null && w.request.type === "set-clearance-area" && w.request.visitId === visitId ? [w.request.workArea.trim()] : []));
+  const needsSize = type?.purpose === "clearance" && d.workArea.trim() !== "" && sizes[d.workArea.trim()] === undefined && !waitingSizes.includes(d.workArea.trim());
   const screens: Screen[] = ["type", ...(needsWorker ? (["worker"] as const) : []), "where", ...(needsSize ? (["size"] as const) : []), ...(blank ? [] : (["pump"] as const)), "start"];
   // A restored draft can point at a step that no longer applies (the size was
   // recorded meanwhile, or the type is now a blank): use the next step that does.
@@ -201,19 +203,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
   const picked = d.worker?.kind === "existing" ? workers.find((w) => w.id === d.worker?.workerId) : undefined;
   const labels: Record<Screen, string> = { type: "Type", worker: "Worker", where: "Where", size: "Containment size", pump: "Pump", start: blank ? "Save" : "Start pump" };
 
-  if (waited) {
-    return (
-      <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample">
-        <WaitingPanel />
-        <WaitingSamples firmId={firmId} visitId={visitId} />
-        <BottomBar>
-          <Link href={visitHref} className={`${styles.secondary} ${f.buttonLink}`}>
-            Back to today&apos;s visit
-          </Link>
-        </BottomBar>
-      </FieldPage>
-    );
-  }
+  if (waited) return <StartWaiting firmId={firmId} visitId={visitId} visitHref={visitHref} />;
 
   return (
     <FieldPage back={{ href: visitHref, label: "Today's visit" }} title="Start a sample" step={{ n: at + 1, of: screens.length, label: labels[current] }}>
@@ -245,25 +235,7 @@ export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, 
       )}
 
       {current === "where" && (
-        <section className={`${styles.card} ${styles.stack}`}>
-          <span className={styles.label}>Work area</span>
-          {workAreas.length > 0 && (
-            <div className={styles.stack} role="group" aria-label="Work area">
-              {workAreas.map((w) => (
-                <button key={w} type="button" aria-pressed={d.workArea === w} onClick={() => set({ workArea: w })} className={styles.choice} style={{ textAlign: "left" }}>
-                  {w}
-                </button>
-              ))}
-            </div>
-          )}
-          {workAreas.length === 0 && (
-            <input aria-label="Work area" value={d.workArea} onChange={(e) => set({ workArea: e.target.value })} maxLength={200} placeholder="e.g. Basement bedroom" className={styles.input} />
-          )}
-          <label htmlFor="loc" className={styles.label}>
-            Where is the sample?
-          </label>
-          <input id="loc" value={d.location} onChange={(e) => set({ location: e.target.value })} maxLength={200} placeholder="e.g. Decon entrance" className={styles.input} />
-        </section>
+        <WhereStep workAreas={workAreas} workArea={d.workArea} location={d.location} onWorkArea={(w) => set({ workArea: w })} onLocation={(v) => set({ location: v })} />
       )}
 
       {current === "size" && (

@@ -18,6 +18,7 @@ const COMPUTER = { ...devices["Desktop Chrome"], viewport: { width: 1280, height
 const NOTE = "No signal in the basement: crew wetting the floor tile (test).";
 
 let jobUrl;
+let job2Url;
 const shotOf = async (page, name) => {
   mkdirSync(OUT, { recursive: true });
   await page.screenshot({ path: path.join(OUT, `${name}.png`), fullPage: true });
@@ -111,7 +112,7 @@ test("phone, saves cut off: Start and Stop pump wait, survive a reload, block si
   // Sign-out is blocked while they wait (it would delete them).
   await p.goto("/");
   await btn("Sign out").click();
-  await expect(p.getByRole("alert").filter({ hasText: /2 entries haven't been sent yet/ })).toBeVisible();
+  await expect(p.getByRole("alert").filter({ hasText: /2 entries aren't saved yet/ })).toBeVisible();
   await expect(btn("Sign out")).toBeVisible();
   await shotOf(p, "05 sign-out blocked");
 
@@ -126,10 +127,45 @@ test("phone, saves cut off: Start and Stop pump wait, survive a reload, block si
   expect(Date.parse(s.stopped_at)).toBe(Date.parse(stopTap));
   await expect(p.getByText(s.sample_code).first()).toBeVisible();
   await shotOf(p, "06 sent: sample saved with its ID");
+  // End of this visit (with signal), so the next test can check in elsewhere.
+  await p.getByRole("button", { name: "Check out" }).last().click();
+  await p.waitForTimeout(1000);
+  const now = p.getByRole("button", { name: "Check out now" });
+  await now.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await now.click();
+  await p.waitForURL(/\/details/);
+  await p.context().close();
+});
+
+test("phone, no signal all visit: check in, note and check out wait, then send in order and go on to visit details", async ({ browser }) => {
+  const a = await signedInPage(browser, ADMIN, COMPUTER);
+  job2Url = await createTestJob(a, jobUrl.split("/jobs/")[0].split("/firms/")[1], `${RUN} ${TEST_JOB_STREET} (no signal 2), Testville, MD 20000`);
+  const p = await signedInPage(browser, TECH);
+  await p.goto(`${job2Url}/visit`);
+  await p.context().setOffline(true);
+  await p.getByRole("button", { name: "Check in", exact: true }).click();
+  await p.getByLabel("What happened").fill("Arrived, no signal on site (test).");
+  await p.getByRole("button", { name: "Add to log", exact: true }).click();
+  await p.getByRole("button", { name: "End of day: check out…" }).click();
+  await p.waitForTimeout(1000);
+  await p.getByRole("button", { name: "Check out now" }).evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await p.getByRole("button", { name: "Check out now" }).click();
+  await expect(p.getByText(/Checked out at .*kept on this phone, not saved yet/)).toBeVisible();
+  await expect(p.getByRole("region", { name: "Waiting to send" }).getByText(/3 entries are kept on this phone/)).toBeVisible();
+  await shotOf(p, "07 whole visit waiting");
+  await p.context().setOffline(false);
+  await p.waitForURL(/\/details\?after=checkout/, { timeout: 30000 });
+  expect(await waiting(p)).toEqual([]);
+  const jobId = job2Url.split("/jobs/")[1];
+  const v = (await admin.from("visits").select("id, checked_out_at").eq("job_id", jobId)).data;
+  expect(v).toHaveLength(1); // one visit: no second check-in
+  expect(v[0].checked_out_at).not.toBeNull();
+  expect((await admin.from("visit_log").select("id").eq("visit_id", v[0].id).eq("kind", "note")).data).toHaveLength(1);
   await p.context().close();
 });
 
 test.afterAll(async ({ browser }) => {
   await prepareRun(browser, TECH); // checks the tech out and cancels this run's job
   if (jobUrl) await cancelTestJob(browser, jobUrl);
+  if (job2Url) await cancelTestJob(browser, job2Url);
 });

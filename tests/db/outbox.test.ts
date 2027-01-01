@@ -2,7 +2,7 @@
 // stops with no signal, a turned-down entry doesn't hold up the next, nothing twice,
 // only the person who tapped it sends it, a new worker's details never wait.
 import { describe, expect, it } from "vitest";
-import { addWaiting, canWait, describe as describeEntry, keyOf, sendInOrder, stillToSend, timeOf, type SendResult, type Store, type Waiting, type WaitingRequest } from "@/lib/db/outbox";
+import { addWaiting, canWait, describe as describeEntry, keyOf, MAX_TRIES, NOT_SENT_AFTER_TRIES, retryWaiting, sendInOrder, stillToSend, timeOf, type SendResult, type Store, type Waiting, type WaitingRequest } from "@/lib/db/outbox";
 
 const VISIT = "00000000-0000-4000-8000-000000000001";
 const ME = "user-me";
@@ -62,10 +62,27 @@ describe("the list", () => {
     expect(s.list).toHaveLength(1);
     expect(s.list[0].key).toBe(keyOf(note("n1")));
   });
+  it("a new try replaces one the server turned down (e.g. Stop pump done again), at the end", async () => {
+    const s = memory();
+    add(s, stopPump);
+    add(s, note("n1"));
+    await sendInOrder(s, ME, async (w) => (w.key === keyOf(stopPump) ? { ok: false, message: "Stop before start." } : noSignal));
+    expect(s.list[0].refused).toBe("Stop before start.");
+    const again = { ...stopPump, flowPost: "9.8", tappedAt: "2026-12-31T15:50:00.000Z" };
+    add(s, again);
+    expect(s.list.map((w) => [w.key, w.refused])).toEqual([
+      [keyOf(note("n1")), null],
+      [keyOf(stopPump), null],
+    ]);
+    expect(s.list[1].request).toEqual(again);
+  });
   it("shows the tap time, or the time typed with a reason", () => {
-    expect(timeOf(stopPump)).toBe("2026-12-31T15:41:00.000Z");
+    const Q = "2026-12-31T15:00:00.000Z";
+    expect(timeOf({ request: stopPump, queuedAt: Q })).toBe("2026-12-31T15:41:00.000Z");
+    const size: WaitingRequest = { type: "set-clearance-area", areaId: "a", visitId: VISIT, workArea: "Kitchen", squareFeet: "125" };
+    expect(timeOf({ request: size, queuedAt: Q })).toBe(Q); // no tap time: when it was kept
     const later: WaitingRequest = { ...stopPump, enteredLater: { at: "2026-12-31T14:00:00.000Z", reason: "Forgot to tap Stop" } };
-    expect(timeOf(later)).toBe("2026-12-31T14:00:00.000Z");
+    expect(timeOf({ request: later, queuedAt: Q })).toBe("2026-12-31T14:00:00.000Z");
     expect(describeEntry(startPump)).toBe("Start pump · BG · Kitchen · Center of kitchen");
   });
 });
@@ -94,6 +111,23 @@ describe("sending", () => {
     add(s, note("n1"));
     await sendInOrder(s, ME, async () => ({ ok: false, message: "Not saved. Tap to retry.", tryAgain: true }));
     expect(s.list[0].refused).toBeNull();
+  });
+  it("a passing server problem 3 times: shown as not saved, and the rest go; Try again puts it back", async () => {
+    const s = memory();
+    add(s, note("stuck"));
+    add(s, note("next"));
+    const passing: SendResult = { ok: false, message: "Not saved. Tap to retry.", tryAgain: true };
+    for (let i = 1; i < MAX_TRIES; i++) {
+      expect(await sendInOrder(s, ME, async () => passing)).toEqual({ sent: 0, stopped: true });
+      expect(s.list[0].refused).toBeNull();
+    }
+    const r = await sendInOrder(s, ME, async (w) => (w.key === keyOf(note("stuck")) ? passing : ok));
+    expect(r.sent).toBe(1);
+    expect(s.list).toHaveLength(1);
+    expect(s.list[0].refused).toBe(NOT_SENT_AFTER_TRIES);
+    retryWaiting(s, keyOf(note("stuck")));
+    expect(stillToSend(s.list, ME)).toHaveLength(1);
+    expect(s.list[0].tries).toBe(0);
   });
   it("a turned-down entry keeps the server's words and what was typed; the next still goes", async () => {
     const s = memory();

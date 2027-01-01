@@ -72,7 +72,7 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
       <section className={`${styles.card} ${styles.stack}`}>
         <h2 className={styles.h2}>End of day · step 1 of 2: check out</h2>
         <Flag kind="waiting" role="status">
-          Checked out at <LocalTime iso={timeOf(waitingOut.request)} />: kept on this phone, not saved yet. It&apos;s sent by itself when signal
+          Checked out at <LocalTime iso={timeOf(waitingOut)} />: kept on this phone, not saved yet. It&apos;s sent by itself when signal
           comes back; then visit details.
         </Flag>
       </section>

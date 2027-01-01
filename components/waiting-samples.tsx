@@ -13,16 +13,16 @@ import { useWaitingList, WaitingUser } from "@/lib/db/outbox-store";
 export function WaitingSamples({ firmId, visitId }: { firmId: string; visitId: string }) {
   const userId = useContext(WaitingUser);
   const started = useWaitingList().flatMap((w) =>
-    w.userId === userId && w.refused === null && w.request.type === "start-sample" && w.request.visitId === visitId ? [w.request] : [],
+    w.userId === userId && w.refused === null && w.request.type === "start-sample" && w.request.visitId === visitId ? [{ w, r: w.request }] : [],
   );
   if (started.length === 0) return null;
   return (
     <section className={`${styles.card} ${styles.stack}`} aria-label="Samples waiting to send">
       <h2 className={styles.h2}>Samples waiting to send</h2>
-      {started.map((r) => (
+      {started.map(({ w, r }) => (
         <div key={r.sampleId} className={styles.stack}>
           <Flag kind="waiting" role="status">
-            <strong>{describe(r)}</strong> · started <LocalTime iso={timeOf(r)} />. Kept on this phone, not saved yet. The sample ID comes when
+            <strong>{describe(r)}</strong> · started <LocalTime iso={timeOf(w)} />. Kept on this phone, not saved yet. The sample ID comes when
             it&apos;s sent: label the cassette then.
           </Flag>
           {r.flowPre !== null && <StopSampleForm firmId={firmId} visitId={visitId} sampleId={r.sampleId} code="(ID when sent)" />}

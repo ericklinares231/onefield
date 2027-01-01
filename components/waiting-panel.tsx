@@ -2,17 +2,15 @@
 // "Waiting to send": the live taps kept on this phone with no signal (offline step
 // A), oldest first, each with its tap time. Never shown as saved. "Send now" tries
 // straight away; an entry the server turned down shows why, with what was typed,
-// and stays until the tech removes it (a second tap confirms).
-import { useRouter } from "next/navigation";
+// and stays until the tech taps Try again or removes it (a second tap confirms).
 import { useContext, useState } from "react";
 import { Flag, FlagWithActions } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
-import { describe, removeWaiting, timeOf } from "@/lib/db/outbox";
+import { describe, removeWaiting, retryWaiting, timeOf } from "@/lib/db/outbox";
 import { phoneStore, sendWaiting, useWaitingList, WaitingUser } from "@/lib/db/outbox-store";
 
 export function WaitingPanel() {
-  const router = useRouter();
   const userId = useContext(WaitingUser);
   const all = useWaitingList();
   const [sending, setSending] = useState(false);
@@ -25,9 +23,8 @@ export function WaitingPanel() {
   async function sendNow() {
     if (!userId) return;
     setSending(true);
-    const r = await sendWaiting(userId);
+    await sendWaiting(userId);
     setSending(false);
-    if (r.sent > 0) router.refresh();
   }
 
   return (
@@ -43,7 +40,7 @@ export function WaitingPanel() {
             {waiting.map((w) => (
               <li key={w.key} className={styles.row} style={{ alignItems: "flex-start" }}>
                 <strong style={{ minWidth: 80 }}>
-                  <LocalTime iso={timeOf(w.request)} />
+                  <LocalTime iso={timeOf(w)} />
                 </strong>
                 <span>{describe(w.request)}</span>
               </li>
@@ -77,14 +74,26 @@ export function WaitingPanel() {
                 </button>
               </div>
             ) : (
-              <button type="button" className={styles.secondary} onClick={() => setRemoving(w.key)}>
-                Remove it…
-              </button>
+              <div className={styles.stack}>
+                <button
+                  type="button"
+                  className={styles.primary}
+                  onClick={() => {
+                    retryWaiting(phoneStore, w.key);
+                    void sendNow();
+                  }}
+                >
+                  Try again
+                </button>
+                <button type="button" className={styles.secondary} onClick={() => setRemoving(w.key)}>
+                  Remove it…
+                </button>
+              </div>
             )
           }
         >
           <strong>
-            <LocalTime iso={timeOf(w.request)} /> · {describe(w.request)}
+            <LocalTime iso={timeOf(w)} /> · {describe(w.request)}
           </strong>
           <div>Not saved: {w.refused}</div>
           {w.request.type === "add-note" && <div style={{ whiteSpace: "pre-wrap" }}>What you wrote: {w.request.body}</div>}

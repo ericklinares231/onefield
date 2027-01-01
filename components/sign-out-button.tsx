@@ -2,18 +2,21 @@
 // Sign out. Deletes any unsaved drafts kept on this phone first (techs use
 // their own phones, sometimes for more than one firm). Not while live taps are
 // still waiting to be sent (offline step A): signing out would delete them.
-import { type FormEvent, useState } from "react";
-import { phoneStore } from "@/lib/db/outbox-store";
+import { type FormEvent, useContext, useState } from "react";
+import { phoneStore, WaitingUser } from "@/lib/db/outbox-store";
 import { clearAllDrafts } from "@/lib/db/use-draft";
 
 export function SignOutButton({ className }: { className?: string }) {
+  // On the home screen: the signed-in person (their waiting entries are listed there).
+  const userId = useContext(WaitingUser);
   const [blocked, setBlocked] = useState<number | null>(null);
 
   /** Waits until the drafts (and kept photos) are deleted, then signs out. */
   async function signOut(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const form = e.currentTarget;
-    const waiting = phoneStore.read().length;
+    // Their own entries, sent or turned down (another person's stay on the phone for them).
+    const waiting = phoneStore.read().filter((w) => userId === null || w.userId === userId).length;
     if (waiting > 0) return setBlocked(waiting);
     await clearAllDrafts();
     form.submit();
@@ -26,8 +29,8 @@ export function SignOutButton({ className }: { className?: string }) {
       </button>
       {blocked !== null && (
         <p role="alert" style={{ margin: "4px 0 0" }}>
-          {blocked === 1 ? "1 entry hasn't" : `${blocked} entries haven't`} been sent yet (Waiting to send, on the visit screen). Get signal
-          first: signing out would delete {blocked === 1 ? "it" : "them"} from this phone.
+          {blocked === 1 ? "1 entry isn't" : `${blocked} entries aren't`} saved yet (see Waiting to send). Send {blocked === 1 ? "it" : "them"}, or
+          remove one that wasn&apos;t saved, before signing out: signing out would delete {blocked === 1 ? "it" : "them"} from this phone.
         </p>
       )}
     </form>

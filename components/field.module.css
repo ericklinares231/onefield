@@ -10,14 +10,19 @@
   --muted: #3f4a53;
   font-size: 17px;
   line-height: 1.4;
-  /* Room for the bottom bar. */
-  padding-bottom: 200px;
 }
 
 .stepLine {
   margin: 0;
   font-weight: 700;
   color: var(--accent-dark);
+}
+
+/* Room for the bottom bar, so the last buttons can scroll clear of it. The class is
+   doubled so this wins over the shared page padding (ui.module.css) whichever order
+   the two files load in: with 16 px, Check out now sat under the bar (2026-12-31). */
+.fieldPage.fieldPage {
+  padding-bottom: 200px;
 }
 
 /* The main action, full width, pinned to the bottom within thumb reach. */

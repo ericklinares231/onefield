@@ -8,6 +8,8 @@ import { addWaiting, keyOf, sendInOrder, stillToSend, type Store, type Waiting, 
 
 const KEY = "onefield.outbox";
 const CHANGED = "onefield-outbox-changed";
+/** Fired after a send saved anything, whoever started it: the screen reloads its data. */
+export const SENT = "onefield-outbox-sent";
 const EMPTY: Waiting[] = [];
 
 /** The signed-in person on a screen that lets live taps wait (components/outbox-provider). */
@@ -52,7 +54,7 @@ export const phoneStore: Store = {
 /** Puts an entry in the list; false if this phone can't keep it (storage off or full). */
 export function keepWaiting(userId: string, firmId: string, request: WaitingRequest): boolean {
   addWaiting(phoneStore, { userId, firmId, request }, new Date().toISOString());
-  return phoneStore.read().some((w) => w.key === keyOf(request));
+  return phoneStore.read().some((w) => w.key === keyOf(request) && w.refused === null);
 }
 
 export const hasWaiting = (userId: string) => stillToSend(phoneStore.read(), userId).length > 0;
@@ -75,8 +77,13 @@ let running: Promise<{ sent: number; stopped: boolean }> | null = null;
 
 /** Sends this person's entries in order (one run at a time in this tab). */
 export function sendWaiting(userId: string): Promise<{ sent: number; stopped: boolean }> {
-  running ??= sendInOrder(phoneStore, userId, (w) => saveField(w.firmId, w.request)).finally(() => {
-    running = null;
-  });
+  running ??= sendInOrder(phoneStore, userId, (w) => saveField(w.firmId, w.request))
+    .then((r) => {
+      if (r.sent > 0) window.dispatchEvent(new Event(SENT));
+      return r;
+    })
+    .finally(() => {
+      running = null;
+    });
   return running;
 }

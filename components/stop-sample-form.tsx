@@ -47,7 +47,7 @@ export function StopSampleForm(props: { firmId: string; visitId: string; sampleI
   if (waitingStop) {
     return (
       <Flag kind="waiting" role="status">
-        Pump {code} stopped at <LocalTime iso={timeOf(waitingStop.request)} />: kept on this phone, not saved yet. It&apos;s sent by itself when
+        Pump {code} stopped at <LocalTime iso={timeOf(waitingStop)} />: kept on this phone, not saved yet. It&apos;s sent by itself when
         signal comes back.
       </Flag>
     );
