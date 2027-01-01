@@ -14,7 +14,7 @@ export type EnteredLater = { at: string; reason: string };
 
 export type FieldSaveRequest =
   | { type: "check-in"; visitId: string; jobId: string; tappedAt: string }
-  | { type: "add-note"; lineId: string; visitId: string; tappedAt: string; body: string; enteredLater: EnteredLater | null }
+  | { type: "add-note"; lineId: string; visitId: string; tappedAt: string; body: string; enteredLater: EnteredLater | null; spoken: boolean }
   | { type: "check-out"; visitId: string; tappedAt: string; enteredLater: EnteredLater | null }
   | {
       type: "save-briefing";

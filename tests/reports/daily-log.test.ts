@@ -106,14 +106,20 @@ describe("printed as recorded", () => {
     expect(log.rows.at(-1)).toMatchObject({ time: "1930", lines: ["IH One left the site."] });
   });
 
+  it("a spoken note prints word for word like a typed one: the Spoken mark is for the reviewer, not the daily log", () => {
+    const typed = buildDailyLog(input);
+    const spoken = buildDailyLog({ ...input, lines: input.lines.map((l) => ({ ...l, spoken: true })) });
+    expect(JSON.stringify(spoken)).toBe(JSON.stringify(typed));
+  });
+
   it("rows at the same time come out in the same order whatever order the records arrive in", () => {
-    const a = { id: "la", at: t("17:00"), savedAt: t("17:00"), body: "Alpha note", enteredLater: false, laterReason: null };
-    const b = { id: "lb", at: t("17:00"), savedAt: t("17:00"), body: "Bravo note", enteredLater: false, laterReason: null };
+    const a = { id: "la", at: t("17:00"), savedAt: t("17:00"), body: "Alpha note", enteredLater: false, laterReason: null, spoken: false };
+    const b = { id: "lb", at: t("17:00"), savedAt: t("17:00"), body: "Bravo note", enteredLater: false, laterReason: null, spoken: false };
     expect(JSON.stringify(buildDailyLog({ ...input, lines: [a, b] }))).toBe(JSON.stringify(buildDailyLog({ ...input, lines: [b, a] })));
   });
 
   it("arrival stays first and departure last, even with an entry timed outside the taps", () => {
-    const early = { id: "l0", at: t("14:45"), savedAt: t("16:00"), body: "Walked the site before checking in.", enteredLater: true, laterReason: "Late check-in" };
+    const early = { id: "l0", at: t("14:45"), savedAt: t("16:00"), body: "Walked the site before checking in.", enteredLater: true, laterReason: "Late check-in", spoken: false };
     const log = buildDailyLog({ ...input, lines: [early, ...input.lines] });
     expect(log.rows[0].lines[0]).toBe("IH One arrived on site.");
     expect(log.rows[1].lines[0]).toBe("Walked the site before checking in.");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
@@ -9,8 +10,11 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SavedNote, SaveStatus } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { SpeakButton } from "@/components/speak-button";
+import { addHeard, stillSpoken } from "@/lib/checks/spoken-text";
 
-type NoteDraft = { lineId: string; body: string; later: LaterState };
+/** spokenPhrases: what Speak added, exactly as heard (the note is "Spoken" while any is still in it). */
+type NoteDraft = { lineId: string; body: string; later: LaterState; spokenPhrases?: string[] };
 
 /** Add a line to the visit log, now or "this happened earlier" with a reason. Kept on the phone until saved. */
 /** `quiet`: plain button, when another action (morning setup) is the main one on the screen. */
@@ -20,11 +24,15 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
   // The line's id is kept with the draft, so a retry after a reload can't save it twice.
   const draft = useDraft<NoteDraft>(`${visitId}:note`, () => ({ lineId: crypto.randomUUID(), body: "", later: NOT_LATER }));
   const { body, later } = draft.value;
+  // A draft kept from before Speak existed has no phrases: it was typed.
+  const spoken = stillSpoken(draft.value.spokenPhrases ?? [], body);
+  const [listening, setListening] = useState(false);
   const set = (patch: Partial<NoteDraft>) => draft.setValue((d) => ({ ...d, ...patch }));
   const [problem, setProblem] = useProblem();
 
   async function add() {
     setProblem(null);
+    if (listening) return setProblem("Tap \"Listening… tap to stop\" first, then read the words before adding them.");
     if (!body.trim()) return setProblem("Type something to add to the log.");
     const enteredLater = enteredLaterFrom(later, "Enter the time it happened.", "Say why it's being added later.");
     if (enteredLater && "problem" in enteredLater) return setProblem(enteredLater.problem);
@@ -35,6 +43,7 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
       tappedAt: new Date().toISOString(),
       body,
       enteredLater,
+      spoken,
     });
     if (ok) cleared();
   }
@@ -64,6 +73,11 @@ export function NoteForm({ firmId, visitId, quiet = false }: { firmId: string; v
         placeholder="e.g. Met the abatement supervisor to go over today's scope."
         className={styles.input}
         style={{ minHeight: 110, paddingTop: 10 }}
+      />
+      <SpeakButton
+        disabled={busy || failed}
+        onListening={setListening}
+        onHeard={(words) => draft.setValue((d) => ({ ...d, body: addHeard(d.body, words), spokenPhrases: [...(d.spokenPhrases ?? []), words.trim()] }))}
       />
       <EnteredLaterFields
         id="note"

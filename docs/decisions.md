@@ -8,6 +8,22 @@ deleting it when a decision changes.
 
 ## Product and platform
 
+- **2026-12-31: Build order: voice notes, then working with no signal, then App Store
+  and Google Play apps** (owner, after looking at a home-inspection competitor). Offline
+  replaces the 2026-11-18 "offline postponed" line once it's built. The store apps go
+  last because Apple turns down apps that are only a website in a wrapper.
+- **2026-12-31: Spoken notes.** A Speak button on the visit's "Add to the log" box: the
+  phone's own speech-to-text (Apple's on an iPhone, Google's on Android, the same
+  service as the keyboard's microphone key) puts what it heard in the box, the tech
+  reads and fixes it, then saves. Saved exactly as the tech approved; AI never
+  rewrites it. The reviewer sees "Spoken" next to the entry (owner's choice); the
+  daily log prints it like a typed note. A note stays "Spoken" while any of what Speak
+  added is still in it (any 3 words in a row; fixing a word is checking, not
+  retyping); deleting all of it makes it a typed note again. One phrase per tap; the
+  note can't be added while the microphone is on; leaving the screen turns it off.
+  Where the browser has no speech-to-text, the screen points to the keyboard's
+  microphone key (those notes count as typed: the app can't tell). A page opened
+  before this update can't save a note until it's reloaded (the note is kept).
 - **2026-11-18: Web app, not a native iPhone app.** One Next.js app for the office
   dashboard and the field screens, installable to the phone home screen. Why: no App
   Store review or Apple payment rules, works on Android and laptops, updates ship
