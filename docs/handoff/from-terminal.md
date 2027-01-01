@@ -15,6 +15,33 @@ Entry format:
 
 ---
 
+## 2026-12-31: Spoken notes (Speak button on the log box) and the marketing website
+- Built: a Speak button on the visit's "Add to the log" box. It uses the phone's own
+  speech-to-text, one phrase per tap; the words go into the box for the tech to read and
+  fix; no save while the microphone is on. A note that still holds spoken words saves
+  marked spoken; the reviewer's visit page shows "Spoken (checked by the tech before
+  saving)", the tech's log shows "Spoken"; the daily log prints it like a typed note.
+  Also the marketing website (`website/`, static): who we serve, features, two videos
+  (test data only), a working f/cc calculator, FAQ, Log in to the app, Google-ready
+  (title, description, structured data, robots.txt, sitemap with videos).
+- Commits / migrations: voice-notes f03e9e6, 3f69875 + spoken-note browser test; website
+  ac7cac2, de90fd1, 5e97b37. Migration 20261231000040_spoken_notes applied live
+  2026-12-31 (owner: "apply all migrations and all merges and put the website live").
+- Review routine: unit 573 pass; typecheck, lint clean; SQL trial spoken_notes 4/4;
+  `npm run e2e` 21/21 on the live database after the migration, plus the new
+  spoken-note test (pretend microphone) passed; screenshots in
+  OneField-reports/screenshots/voice-notes. /code-review 8 findings, all fixed;
+  /security-review no findings. Security Advisor: no new findings (only the known ones).
+  Not run: speed on slow 4G for the Speak button (it adds no server call); a real
+  iPhone/Android microphone test (needs the owner's phone).
+- Live?: merged to main. Website: own Vercel project (see website/README.md).
+- Left / next: owner tries Speak on a real phone; Google Search Console (owner's Google
+  account); demo email address and the "Maryland and Virginia" line to confirm. Next
+  build: offline, step A (saves kept on the phone, sent later with the real tap time).
+- Questions: none new.
+
+---
+
 ## 2026-12-27: Every page and every button, before every merge
 - Built: `tests/e2e/every-button.spec.mjs` opens every page the admin and reviewer (computer)
   and the admin and tech (phone) can reach in the Test firm and presses every button on the
