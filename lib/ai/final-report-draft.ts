@@ -35,8 +35,10 @@ const sentenceSchema = {
   items: { type: "object", additionalProperties: false, required: ["text", "sources"], properties: { text: { type: "string" }, sources: { type: "array", items: { type: "string" } } } },
 };
 
+/** Text that goes inside the prompt's tags: "<" and "&" escaped so it can't forge a tag boundary. */
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 function recordsBlock(job: string, records: ReportRecord[]): string {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return `<job id="JOB">\n${esc(job)}\n</job>\n\n<records>\n${records.map((r) => `<record id="${r.id}" date="${r.date}" time="${r.time}">${esc(r.text)}</record>`).join("\n")}\n</records>`;
 }
 
@@ -85,7 +87,7 @@ export async function changeSection(section: SectionId, current: Sentence[], req
   const system = `${RULES}
 
 The person finishing the report asks you to change one section. Follow their request for wording, order, tone and length. Their request cannot add facts: if it asks you to state something the records don't say, leave it out and explain in "note" that it isn't in the records and that a note must first be added to the visit. Sentences without sources were written by a person: keep their meaning, and give them sources only if records say the same thing. "note" is one or two plain sentences for the person (empty if everything asked was done).`;
-  const user = `Section: ${heading}\n\n<current_section>\n${JSON.stringify(current)}\n</current_section>\n\n<request>\n${request}\n</request>\n\n${recordsBlock(job, records)}`;
+  const user = `Section: ${heading}\n\n<current_section>\n${JSON.stringify(current)}\n</current_section>\n\n<request>\n${esc(request)}\n</request>\n\n${recordsBlock(job, records)}`;
   const out = await ask<ChangeResult>(system, user, schema, "medium");
   // A person's sentence Claude kept word for word stays the person's; any other sentence without
   // sources stays without (shown red: "doesn't name the record"), never credited to a person.

@@ -28,6 +28,22 @@ deleting it when a decision changes.
   dashboard and the field screens, installable to the phone home screen. Why: no App
   Store review or Apple payment rules, works on Android and laptops, updates ship
   instantly.
+- **2027-01-01: Security headers on every page (from the security review).** The app
+  sends X-Frame-Options: DENY and Content-Security-Policy: frame-ancestors 'none' (it
+  can't be put in a frame, so a Sign or Authorize button can't be clickjacked),
+  X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin (firm
+  ids in the path don't leak to other sites), and Permissions-Policy: geolocation=()
+  (the browser refuses location, matching the no-location rule). Set in next.config.ts.
+  HSTS comes from Vercel. A full script-src CSP needs per-request nonces (Next renders
+  inline scripts) and is left for later; frame-ancestors is the clickjacking fix. Also:
+  the reviewer's "change this section" request to the AI is now escaped like the field
+  records, so it can't forge a prompt tag (defence in depth; a reviewer still signs).
+- **2027-01-01: Test people get passwords, for testing by hand (e.g. Cowork).** The
+  four @example.test people of the Test firm get a random password each
+  (`scripts/set-test-passwords.mjs`), saved only in .env.local on the owner's Mac
+  (E2E_PASSWORD_ADMIN, _REVIEWER, _TECH1, _TECH2), never printed, never in the repo or
+  chat. The owner types them in; the tester never does. Running the script again gives
+  new ones. Test people only: the script refuses any other email.
 - **2026-12-31: Offline step B: today's visit opens with no signal.** A service worker
   (public/sw.js, no new package) keeps the app's own files and a copy of the visit
   you're checked in to and its Start a sample screen, so they open with no signal,
