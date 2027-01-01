@@ -9,7 +9,7 @@ professional penetration test covers every row.
 | Password sign-in (enabled in Supabase, not offered in the app) | Someone sets or guesses a password through Supabase's API | Medium | No. Include in the security review |
 | Lost or shared phone (no automatic sign-out) | Someone else opens the app on a tech's phone | Medium | To test: removing the person cuts access at once |
 | Invitations | Someone claims an invitation meant for another email | High | Yes (`tests/db/invitations.sql`) |
-| Database API (the publishable key is public by design) | Reading another firm's data directly | High | Yes (`tests/db/firm_isolation.sql`; `tests/db/every_table_isolation.sql`: every table, function and file folder) |
+| Database API (the publishable key is public by design) | Reading another firm's data directly | High | Yes (`tests/db/firm_isolation.sql`; `tests/db/every_table_isolation.sql` and `every_function_isolation.sql`: every table, function and file folder) |
 | Typed addresses and copied button requests | Opening another firm's page or download by its address; sending another firm's button request with your own sign-in | High | Yes (`tests/e2e/other-firm.spec.mjs`) |
 | Document upload (PDF) | Huge file, fake PDF, harmful content, filling storage | High | Partly (60 s per page). To test: 100 MB file, renamed .exe, 300-page scan |
 | Photo upload (not built) | HEIC won't open, very large photos, location data leaking | Medium | Not built. Must convert HEIC, cap size, strip location |
