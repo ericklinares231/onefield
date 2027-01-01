@@ -63,13 +63,14 @@ export function needsScopeChange(status: ScopeStatus): boolean {
   return status.kind === "not-on-list" || status.kind === "other-area";
 }
 
-export type ScopeFlag = { level: "review" | "info"; text: string };
+export type ScopeFlag = { level: "review" | "info" | "waiting"; text: string };
 
 const CHANGE_NEEDED = "Needs a scope change record: who approved it, and whether it was tested or assumed.";
 
 /** The flag to show for one item, or null when it's plainly on the list and confirmed. */
-export function scopeFlag(status: ScopeStatus, workArea: string, change: ScopeChangeInfo | null): ScopeFlag | null {
+export function scopeFlag(status: ScopeStatus, workArea: string, change: ScopeChangeInfo | null, notSent = false): ScopeFlag | null {
   if (change && needsScopeChange(status)) {
+    if (notSent) return { level: "waiting", text: `Scope change on this phone, not sent yet: approved by ${change.approvedBy}, ${change.basis}.` };
     return { level: "info", text: `Scope change recorded: approved by ${change.approvedBy}, ${change.basis}.` };
   }
   switch (status.kind) {

@@ -63,19 +63,25 @@ export function SetupScreens(props: {
   const { firmId, visit, visitHref, address, jobBriefings } = props;
   const query = useQuery(props.query);
   const { setups, scopes, rows, waiting } = useSetupData(props.data, visit, jobBriefings);
+  const isWaiting = (ids: (string | undefined)[]) => ids.some((id) => id !== undefined && waiting.has(id));
+  const nameOf = (id: string) => rows.find((r) => r.id === id)?.material;
   const back = { href: visitHref, label: "Today's visit" };
   const area = query.area.trim().slice(0, 120);
 
   if (!area) {
-    const done = setups.map((s) => ({
-      workArea: s.briefing.workArea,
-      progress: { briefing: true, scope: scopes.some((x) => x.briefingId === s.briefing.id), inspection: !!s.inspection },
-      work: s.work,
-    }));
+    const done = setups.map((s) => {
+      const scope = scopes.find((x) => x.briefingId === s.briefing.id);
+      return {
+        workArea: s.briefing.workArea,
+        progress: { briefing: true, scope: !!scope, inspection: !!s.inspection },
+        work: s.work,
+        notSent: isWaiting([s.briefing.id, scope?.id, ...(scope?.changes.map((c) => c.id) ?? []), s.inspection?.id, ...(s.inspection?.rechecks.map((r) => r.id) ?? [])]),
+      };
+    });
     return (
       <FieldPage back={back} eyebrow={address} title="Morning setup">
         <NoSignalBanner />
-        <WaitingPanel />
+        <WaitingPanel nameOf={nameOf} />
         <WorkAreaPicker choices={props.areaChoices} areas={done} visitId={visit.id} />
       </FieldPage>
     );
@@ -92,10 +98,9 @@ export function SetupScreens(props: {
   const status = (
     <>
       <NoSignalBanner />
-      <WaitingPanel onlyNotSaved />
+      <WaitingPanel onlyNotSaved nameOf={nameOf} />
     </>
   );
-  const isWaiting = (ids: (string | undefined)[]) => ids.some((id) => id !== undefined && waiting.has(id));
   const { inspection } = setup ?? { inspection: null };
   const notSent = {
     briefing: isWaiting([setup?.briefing.id]),
@@ -118,6 +123,7 @@ export function SetupScreens(props: {
           workArea={setup.briefing.workArea}
           item={changeItem}
           change={scope.changes.find((c) => c.scopeItemId === changeItem.id) ?? null}
+          notSent={isWaiting([scope.changes.find((c) => c.scopeItemId === changeItem.id)?.id])}
           rows={rows}
           approvers={props.approvers}
           next={progress.inspection ? areaHref : `${areaHref}&step=inspection`}
@@ -154,6 +160,7 @@ export function SetupScreens(props: {
       workArea: setup.briefing.workArea,
       rows,
       existing: scope,
+      notSent: waiting,
       carried: carried
         ? {
             id: carried.id,
@@ -165,7 +172,7 @@ export function SetupScreens(props: {
       areaHref,
     };
     return (
-      <FieldPage key={`scope-${setup.briefing.id}`} back={back} eyebrow={address} title={title} step={frame("scope")}>
+      <FieldPage key={`scope-${scope?.id ?? setup.briefing.id}`} back={back} eyebrow={address} title={title} step={frame("scope")}>
         {status}
         {parts("scope")}
         {jobHasList(rows) ? <ScopeForm {...common} /> : <ScopeEntryForm {...common} />}
@@ -207,7 +214,7 @@ export function SetupScreens(props: {
   return (
     <FieldPage back={back} eyebrow={address} title={title}>
       <NoSignalBanner />
-      <WaitingPanel />
+      <WaitingPanel nameOf={nameOf} />
       {parts("done")}
       <AreaDone
         setup={setup}
@@ -215,6 +222,7 @@ export function SetupScreens(props: {
         rows={rows}
         areaHref={areaHref}
         visitHref={visitHref}
+        notSent={waiting}
         waiting={{ any: notSent.briefing || notSent.scope || notSent.inspection, authorized: isWaiting([authorizedBy]) }}
       />
     </FieldPage>

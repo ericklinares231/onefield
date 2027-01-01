@@ -2,7 +2,7 @@
 // stops with no signal, a turned-down entry doesn't hold up the next, nothing twice,
 // only the person who tapped it sends it, a new worker's details never wait.
 import { describe, expect, it } from "vitest";
-import { addWaiting, canWait, describe as describeEntry, heldBehind, isHeld, keyOf, MAX_TRIES, NOT_SENT_AFTER_TRIES, retryWaiting, sendInOrder, stillToSend, timeOf, type SendResult, type Store, type Waiting, type WaitingRequest } from "@/lib/db/outbox";
+import { addWaiting, canWait, describe as describeEntry, heldBehind, heldKeys, keyOf, MAX_TRIES, NOT_SENT_AFTER_TRIES, retryWaiting, sendInOrder, stillToSend, timeOf, type SendResult, type Store, type Waiting, type WaitingRequest } from "@/lib/db/outbox";
 
 const VISIT = "00000000-0000-4000-8000-000000000001";
 const ME = "user-me";
@@ -181,7 +181,7 @@ describe("morning setup waits too (offline step B2)", () => {
     const s = memory();
     for (const r of [briefing, inspection, recheck, note("n1"), out]) add(s, r);
     await sendInOrder(s, ME, turnDown("save-briefing"));
-    expect(s.list.map((w) => [w.request.type, w.refused !== null, isHeld(s.list, w)])).toEqual([
+    expect(s.list.map((w) => [w.request.type, w.refused !== null, heldKeys(s.list, ME).has(w.key)])).toEqual([
       ["save-briefing", true, false],
       ["save-inspection", false, true],
       ["save-recheck", false, true],
@@ -198,6 +198,25 @@ describe("morning setup waits too (offline step B2)", () => {
     retryWaiting(s, "save-briefing:b1");
     expect((await sendInOrder(s, ME, async () => ok)).sent).toBe(4);
     expect(s.list).toEqual([]);
+  });
+  it("setup redone while the check-out waits goes before it", async () => {
+    const s = memory();
+    for (const r of [briefing, inspection, out]) add(s, r);
+    await sendInOrder(s, ME, turnDown("save-briefing"));
+    add(s, { ...briefing, briefingId: "b2" } as WaitingRequest);
+    add(s, { ...inspection, inspectionId: "i2", briefingId: "b2" } as WaitingRequest);
+    expect(s.list.at(-1)?.request.type).toBe("check-out");
+    s.write(s.list.filter((w) => w.refused === null && !w.key.endsWith(":i1")));
+    const sent: string[] = [];
+    await sendInOrder(s, ME, async (w) => (sent.push(w.key), ok));
+    expect(sent).toEqual(["save-briefing:b2", "save-inspection:i2", `check-out:${VISIT}`]);
+  });
+  it("a long day's list stays quick (200 entries)", () => {
+    const s = memory();
+    for (let i = 0; i < 200; i++) add(s, i % 2 ? note(`n${i}`) : ({ ...inspection, inspectionId: `i${i}`, briefingId: `b${i}` } as WaitingRequest));
+    const from = performance.now();
+    expect(stillToSend(s.list, ME)).toHaveLength(200);
+    expect(performance.now() - from).toBeLessThan(50);
   });
   it("adding to today's scope twice is two entries", () => {
     const scope = (item: string) => ({ type: "save-scope", scopeId: "s1", items: [{ id: item }] }) as unknown as WaitingRequest;

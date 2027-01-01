@@ -43,6 +43,8 @@ export function ScopeChangeForm(props: {
   workArea: string;
   item: ScopeItemRecord;
   change: ScopeChangeRecord | null;
+  /** That change is still on this phone. */
+  notSent: boolean;
   rows: ListRow[];
   approvers: string[];
   /** Where to go once it's recorded (or "record later"). */
@@ -80,8 +82,8 @@ export function ScopeChangeForm(props: {
   if (change) {
     return (
       <>
-        <Flag kind="ok">
-          Scope change recorded for {change.material} ({change.location}): approved by {change.approvedBy}, {change.basis}.
+        <Flag kind={props.notSent ? "waiting" : "ok"}>
+          Scope change {props.notSent ? "on this phone, not sent yet" : "recorded"} for {change.material} ({change.location}): approved by {change.approvedBy}, {change.basis}.
         </Flag>
         <BottomBar>
           <SetupLink href={props.next} className={styles.linkButton}>

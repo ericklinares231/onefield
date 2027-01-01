@@ -105,19 +105,33 @@ function needs(r: WaitingRequest): string[] {
   }
 }
 
-/** Would this entry, added to the end of the list, wait behind one the server turned down? */
-export function heldBehind(list: Waiting[], userId: string, r: WaitingRequest): boolean {
-  const stuck = list.filter((w) => w.userId === userId && (w.refused !== null || isHeld(list, w)));
-  // After check-out the visit takes no more entries: its setup is sorted out first.
-  if (r.type === "check-out") return stuck.some((w) => isSetupRequest(w.request) && w.request.visitId === r.visitId);
-  const wanted = needs(r);
-  return wanted.length > 0 && stuck.some((w) => provides(w.request).some((id) => wanted.includes(id)));
+/**
+ * The entries held behind one the server turned down: what builds on it (one thing to
+ * fix, not three), and the check-out while any of the visit's setup is stuck (after it
+ * the visit takes no more entries). One pass over the list: a day's entries can be many.
+ */
+export function heldKeys(list: Waiting[], userId: string): Set<string> {
+  const held = new Set<string>();
+  const stuckIds = new Set<string>();
+  const stuckVisits = new Set<string>();
+  const mine = list.filter((w) => w.userId === userId);
+  for (const w of mine) {
+    if (w.request.type === "check-out") continue;
+    if (w.refused === null) {
+      if (!needs(w.request).some((id) => stuckIds.has(id))) continue;
+      held.add(w.key);
+    }
+    for (const id of provides(w.request)) stuckIds.add(id);
+    if (isSetupRequest(w.request)) stuckVisits.add(w.request.visitId);
+  }
+  for (const w of mine) if (w.request.type === "check-out" && w.refused === null && stuckVisits.has(w.request.visitId)) held.add(w.key);
+  return held;
 }
 
-/** Is this entry held behind an earlier one the server turned down? */
-export function isHeld(list: Waiting[], w: Waiting): boolean {
-  const at = list.findIndex((x) => x.key === w.key);
-  return heldBehind(list.slice(0, Math.max(at, 0)), w.userId, w.request);
+/** Would this entry wait behind one the server turned down, if it were added now? */
+export function heldBehind(list: Waiting[], userId: string, request: WaitingRequest): boolean {
+  const key = keyOf(request);
+  return heldKeys([...list.filter((w) => w.key !== key), { key, userId, firmId: "", request, queuedAt: "", refused: null }], userId).has(key);
 }
 
 /** The time the entry happened: the tap, or the time typed with a reason (a containment size has none: when it was kept). */
@@ -165,7 +179,11 @@ export function addWaiting(store: Store, entry: Omit<Waiting, "key" | "queuedAt"
   const key = keyOf(entry.request);
   const list = store.read();
   if (list.some((w) => w.key === key && w.refused === null)) return;
-  store.write([...list.filter((w) => w.key !== key), { ...entry, key, queuedAt: nowIso, refused: null }]);
+  const rest = list.filter((w) => w.key !== key);
+  const added = { ...entry, key, queuedAt: nowIso, refused: null };
+  // Setup redone while the check-out waits goes before it: once the visit is closed it would be refused.
+  const out = isSetupRequest(entry.request) ? rest.findIndex((w) => w.key === `check-out:${entry.request.visitId}` && w.refused === null) : -1;
+  store.write(out === -1 ? [...rest, added] : [...rest.slice(0, out), added, ...rest.slice(out)]);
 }
 
 /** "Try again" on a turned-down entry: back in the list to send, where it was. */
@@ -174,7 +192,10 @@ export function retryWaiting(store: Store, key: string): void {
 }
 
 /** This person's entries still to send (not turned down, or held behind one that was), in order. */
-export const stillToSend = (list: Waiting[], userId: string) => list.filter((w) => w.userId === userId && w.refused === null && !isHeld(list, w));
+export function stillToSend(list: Waiting[], userId: string): Waiting[] {
+  const held = heldKeys(list, userId);
+  return list.filter((w) => w.userId === userId && w.refused === null && !held.has(w.key));
+}
 
 export function removeWaiting(store: Store, key: string): void {
   store.write(store.read().filter((w) => w.key !== key));

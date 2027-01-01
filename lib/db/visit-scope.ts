@@ -177,10 +177,26 @@ export async function latestScopeFor(
 
 /** The latest scope of each work area from the job's other visits (what a new day's scope starts from). */
 export async function lastScopesByArea(firmId: string, jobId: string, visitId: string, jobBriefings: BriefingRecord[]): Promise<{ workArea: string; scope: ScopeRecord }[]> {
-  const areas: string[] = [];
-  for (const b of jobBriefings) if (b.visitId !== visitId && !areas.some((a) => sameWorkArea(a, b.workArea))) areas.push(b.workArea);
-  const found = await Promise.all(areas.map(async (workArea) => ({ workArea, scope: await latestScopeFor(firmId, jobId, workArea, visitId, jobBriefings) })));
-  return found.flatMap(({ workArea, scope }) => (scope ? [{ workArea, scope }] : []));
+  if (!isUuid(jobId)) return [];
+  const areaOf = new Map(jobBriefings.filter((b) => b.visitId !== visitId).map((b) => [b.id, b.workArea]));
+  if (areaOf.size === 0) return [];
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase
+    .from("visit_scopes")
+    .select(SCOPE_COLUMNS)
+    .eq("firm_id", firmId)
+    .eq("job_id", jobId)
+    .neq("visit_id", visitId)
+    .order("at", { ascending: false });
+  if (error) throw new Error(`Could not load the earlier scopes: ${error.message}`);
+  // Newest first: the first one seen for a work area is its latest.
+  const latest: { workArea: string; row: ScopeRow }[] = [];
+  for (const row of data as ScopeRow[]) {
+    const workArea = areaOf.get(row.briefing_id);
+    if (workArea !== undefined && !latest.some((l) => sameWorkArea(l.workArea, workArea))) latest.push({ workArea, row });
+  }
+  const scopes = await withItems(firmId, latest.map((l) => l.row));
+  return latest.map(({ workArea }, n) => ({ workArea, scope: scopes[n] }));
 }
 
 /** Who has approved scope changes on this job before (tap choices for the next one). */

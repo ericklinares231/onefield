@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/db/session";
 import { getMyOpenVisit } from "@/lib/db/visits";
 import { listJobWorkers } from "@/lib/db/workers";
 import { OutboxProvider } from "@/components/outbox-provider";
+import { AfterCheckOut } from "@/components/after-check-out";
 import { KeepOnPhone } from "@/components/keep-on-phone";
 import { StartSampleFlow } from "../start-sample-flow";
 
@@ -34,6 +35,7 @@ export default async function NewSamplePage({ params }: PageProps<"/firms/[firmI
   return (
     <OutboxProvider userId={user.id}>
     <KeepOnPhone visitId={open.id} />
+    <AfterCheckOut firmId={firmId} jobId={jobId} visitId={open.id} />
     <StartSampleFlow
       firmId={firmId}
       visitId={open.id}

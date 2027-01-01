@@ -12,8 +12,11 @@ import { readQuantity } from "./quantity";
 import { type ListRow, sameArea } from "./scope";
 import { pressureStop, pressureStopReason, type RecheckRecord, workStatus } from "./work-status";
 
-/** The saved time of a record the server hasn't confirmed on this page: shown as "not sent yet". */
+/** The saved time of an answer still waiting to send: shown as "not sent yet". */
 export const NOT_SENT = "";
+
+/** An answer given on this phone, with when the server confirmed it (NOT_SENT while it waits). */
+export type PhoneAnswer = { request: SetupRequest; savedAt: string };
 
 export type SetupData = { setups: MorningSetup[]; scopes: ScopeRecord[]; rows: ListRow[] };
 
@@ -23,9 +26,9 @@ export function latestBriefingFor(briefings: BriefingRecord[], workArea: string,
   return matches.length === 0 ? null : matches.reduce((a, b) => (Date.parse(b.at) > Date.parse(a.at) ? b : a));
 }
 
-const when = (r: { tappedAt: string; enteredLater: EnteredLater | null }) => ({
+const when = (r: { tappedAt: string; enteredLater: EnteredLater | null }, savedAt: string) => ({
   at: r.enteredLater?.at ?? r.tappedAt,
-  savedAt: NOT_SENT,
+  savedAt,
   enteredLater: r.enteredLater !== null,
   laterReason: r.enteredLater?.reason ?? null,
 });
@@ -49,7 +52,7 @@ function techRow(workArea: string, m: { id: string; material: string; location: 
  * Adds this phone's answers, oldest first. One already on the page (same id), or whose
  * briefing, scope or inspection isn't there, is left out. `briefings`: the job's earlier ones.
  */
-export function withPhoneAnswers(data: SetupData, requests: SetupRequest[], visit: { id: string; jobId: string }, briefings: BriefingRecord[]): SetupData {
+export function withPhoneAnswers(data: SetupData, answers: PhoneAnswer[], visit: { id: string; jobId: string }, briefings: BriefingRecord[]): SetupData {
   const setups = [...data.setups];
   const scopes = [...data.scopes];
   const rows = [...data.rows];
@@ -57,13 +60,13 @@ export function withPhoneAnswers(data: SetupData, requests: SetupRequest[], visi
     if (!rows.some((x) => x.id === row.id)) rows.push(row);
   };
 
-  for (const r of requests) {
+  for (const { request: r, savedAt } of answers) {
     if (r.visitId !== visit.id) continue;
     switch (r.type) {
       case "save-briefing": {
         if (setups.some((s) => s.briefing.id === r.briefingId || sameArea(s.briefing.workArea, r.workArea))) break;
         setups.push({
-          briefing: { id: r.briefingId, jobId: visit.jobId, visitId: visit.id, workArea: r.workArea.trim(), answers: r.answers, carriedFrom: r.carriedFrom, ...when(r) },
+          briefing: { id: r.briefingId, jobId: visit.jobId, visitId: visit.id, workArea: r.workArea.trim(), answers: r.answers, carriedFrom: r.carriedFrom, ...when(r, savedAt) },
           previous: briefings.find((b) => b.id === r.carriedFrom) ?? null,
           inspection: null,
           work: null,
@@ -77,9 +80,9 @@ export function withPhoneAnswers(data: SetupData, requests: SetupRequest[], visi
         const old = scopes[at];
         if (old && old.id !== r.scopeId) break;
         for (const m of r.newMaterials) addRow(techRow(setup.briefing.workArea, { ...m, detail: m.source }));
-        const items = r.items.filter((i) => !old?.items.some((x) => x.id === i.id)).map((i) => ({ ...i, scopeId: r.scopeId, ...when(r) }));
+        const items = r.items.filter((i) => !old?.items.some((x) => x.id === i.id)).map((i) => ({ ...i, scopeId: r.scopeId, ...when(r, savedAt) }));
         if (old) scopes[at] = { ...old, items: [...old.items, ...items] };
-        else scopes.push({ id: r.scopeId, briefingId: r.briefingId, visitId: visit.id, noRemoval: r.noRemoval, carriedFrom: r.carriedFrom, items, changes: [], ...when(r) });
+        else scopes.push({ id: r.scopeId, briefingId: r.briefingId, visitId: visit.id, noRemoval: r.noRemoval, carriedFrom: r.carriedFrom, items, changes: [], ...when(r, savedAt) });
         break;
       }
       case "save-scope-change": {
@@ -88,7 +91,7 @@ export function withPhoneAnswers(data: SetupData, requests: SetupRequest[], visi
         const setup = scope && setups.find((s) => s.briefing.id === scope.briefingId);
         if (!scope || !setup || scope.changes.some((c) => c.scopeItemId === r.scopeItemId)) break;
         const { material, location, approvedBy, basis, basisNote } = r;
-        scopes[at] = { ...scope, changes: [...scope.changes, { id: r.changeId, scopeItemId: r.scopeItemId, material, location, approvedBy, basis, basisNote, addedMaterialId: r.materialRowId, ...when(r) }] };
+        scopes[at] = { ...scope, changes: [...scope.changes, { id: r.changeId, scopeItemId: r.scopeItemId, material, location, approvedBy, basis, basisNote, addedMaterialId: r.materialRowId, ...when(r, savedAt) }] };
         addRow(techRow(setup.briefing.workArea, { id: r.materialRowId, material, location, quantity: r.quantity, unit: r.unit, detail: `Scope change, approved by ${approvedBy.trim()}` }));
         break;
       }
@@ -114,7 +117,7 @@ export function withPhoneAnswers(data: SetupData, requests: SetupRequest[], visi
           crew: { licensed: r.crew.licensed, workers: workers.workers },
           items: r.items,
           rechecks: [],
-          ...when(r),
+          ...when(r, savedAt),
         };
         setups[at] = { ...setup, inspection, work: workStatus(inspection, [], containment) };
         break;
@@ -128,7 +131,7 @@ export function withPhoneAnswers(data: SetupData, requests: SetupRequest[], visi
         if (containment === "none" ? typed !== null : !typed?.ok) break;
         const reading = typed?.ok ? typed.reading : null;
         if (r.workAuthorized && reading !== null && pressureStop({ reading }, containment)) break;
-        const recheck: RecheckRecord = { id: r.recheckId, cause: r.cause.trim(), fix: r.fix.trim(), reading, workAuthorized: r.workAuthorized, ...when(r) };
+        const recheck: RecheckRecord = { id: r.recheckId, cause: r.cause.trim(), fix: r.fix.trim(), reading, workAuthorized: r.workAuthorized, ...when(r, savedAt) };
         const inspection = { ...setup.inspection, rechecks: [...setup.inspection.rechecks, recheck] };
         setups[at] = { ...setup, inspection, work: workStatus(inspection, inspection.rechecks, containment) };
         break;

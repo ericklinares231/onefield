@@ -12,7 +12,8 @@ import { openSetup, SetupLink } from "@/components/setup-link";
 import styles from "@/components/ui.module.css";
 import { type AreaProgress, progressText } from "@/lib/checks/setup-steps";
 
-type Area = { workArea: string; progress: AreaProgress; work: WorkStatus | null };
+/** `notSent`: part of it is still on this phone. */
+type Area = { workArea: string; progress: AreaProgress; work: WorkStatus | null; notSent: boolean };
 
 /** Briefings started on this phone and not saved yet (Finish later), by their draft key. */
 function unfinishedBriefings(visitId: string): string[] {
@@ -66,7 +67,10 @@ export function WorkAreaPicker({ choices, areas, visitId }: { choices: string[];
             <SetupLink key={a.workArea} href={`?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>
               <span className={f.toggleText}>
                 <strong>{a.workArea}</strong>
-                <span className={f.toggleHint}>{progressText(a.progress, a.work)}</span>
+                <span className={f.toggleHint}>
+                  {progressText(a.progress, a.work)}
+                  {a.notSent ? " · on this phone, not sent yet" : ""}
+                </span>
               </span>
               <span aria-hidden="true">›</span>
             </SetupLink>

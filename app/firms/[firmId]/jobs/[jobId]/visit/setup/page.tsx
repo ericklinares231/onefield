@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { AfterCheckOut } from "@/components/after-check-out";
 import { FieldPage } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { KeepOnPhone } from "@/components/keep-on-phone";
@@ -57,6 +58,7 @@ export default async function MorningSetupPage({ params, searchParams }: PagePro
   return (
     <OutboxProvider userId={user.id}>
       <KeepOnPhone visitId={open.id} />
+      <AfterCheckOut firmId={firmId} jobId={jobId} visitId={open.id} />
       <SetupScreens
         firmId={firmId}
         visit={{ id: open.id, jobId }}

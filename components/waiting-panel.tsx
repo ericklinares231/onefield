@@ -7,22 +7,39 @@ import { useContext, useState } from "react";
 import { Flag, FlagWithActions } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
-import { describe, isHeld, removeWaiting, retryWaiting, timeOf, type Waiting } from "@/lib/db/outbox";
+import { setupDetails } from "@/lib/checks/setup-details";
+import { describe, heldKeys, isSetupRequest, removeWaiting, retryWaiting, timeOf, type Waiting } from "@/lib/db/outbox";
 import { phoneStore, sendWaiting, useWaitingList, WaitingUser } from "@/lib/db/outbox-store";
 
 /** An authorization the server turned down, or that can't go because what it builds on was. */
 const authorizes = (w: Waiting) => (w.request.type === "save-inspection" || w.request.type === "save-recheck") && w.request.workAuthorized;
 
-/** `onlyNotSaved`: on a step's own screen, shown only when something was turned down. */
-export function WaitingPanel({ onlyNotSaved = false }: { onlyNotSaved?: boolean }) {
+/** Everything the tech entered in a setup step that wasn't saved, so it can be entered again. */
+function Details({ w, nameOf }: { w: Waiting; nameOf?: (materialId: string) => string | undefined }) {
+  if (!isSetupRequest(w.request)) return null;
+  return (
+    <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>
+      {setupDetails(w.request, nameOf).map((line) => (
+        <li key={line}>{line}</li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * `onlyNotSaved`: on a step's own screen, shown only when something was turned down.
+ * `nameOf`: names a material picked from the job's list, where the screen has it.
+ */
+export function WaitingPanel({ onlyNotSaved = false, nameOf }: { onlyNotSaved?: boolean; nameOf?: (materialId: string) => string | undefined }) {
   const userId = useContext(WaitingUser);
   const all = useWaitingList();
   const [sending, setSending] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   const mine = all.filter((w) => w.userId === userId);
   if (!userId || mine.length === 0) return null;
-  const waiting = mine.filter((w) => w.refused === null && !isHeld(all, w));
-  const held = mine.filter((w) => w.refused === null && isHeld(all, w));
+  const heldNow = heldKeys(all, userId);
+  const waiting = mine.filter((w) => w.refused === null && !heldNow.has(w.key));
+  const held = mine.filter((w) => heldNow.has(w.key));
   const refused = mine.filter((w) => w.refused !== null);
   if (onlyNotSaved && refused.length === 0) return null;
 
@@ -109,6 +126,7 @@ export function WaitingPanel({ onlyNotSaved = false }: { onlyNotSaved?: boolean 
           </strong>
           <div>Not saved: {w.refused}</div>
           {w.request.type === "add-note" && <div style={{ whiteSpace: "pre-wrap" }}>What you wrote: {w.request.body}</div>}
+          <Details w={w} nameOf={nameOf} />
         </FlagWithActions>
       ))}
       {held.length > 0 && (
@@ -118,6 +136,7 @@ export function WaitingPanel({ onlyNotSaved = false }: { onlyNotSaved?: boolean 
             {held.map((w) => (
               <li key={w.key}>
                 <LocalTime iso={timeOf(w)} /> · {describe(w.request)}
+                <Details w={w} nameOf={nameOf} />
               </li>
             ))}
           </ul>

@@ -44,7 +44,7 @@ function countFlags(setup: MorningSetup, scope: ScopeRecord | null, rows: ListRo
   return n;
 }
 
-export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null; rows: ListRow[]; areaHref: string; visitHref: string; /** Part of it is still on this phone; `authorized`: the work authorization too. */ waiting: { any: boolean; authorized: boolean } }) {
+export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null; rows: ListRow[]; areaHref: string; visitHref: string; /** Ids of what's still on this phone. */ notSent: Set<string>; /** Part of it is still on this phone; `authorized`: the work authorization too. */ waiting: { any: boolean; authorized: boolean } }) {
   const { setup, scope, rows, areaHref } = props;
   const { briefing, inspection, previous, work } = setup;
   const flags = countFlags(setup, scope, rows);
@@ -92,7 +92,7 @@ export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null
       <section className={`${styles.card} ${styles.stack}`}>
         <strong>Today&apos;s scope · {briefing.workArea}</strong>
         {scope ? (
-          <ScopeSummary scope={scope} rows={rows} workArea={briefing.workArea} changeHref={(id) => `${areaHref}&change=${id}`} />
+          <ScopeSummary notSent={props.notSent} scope={scope} rows={rows} workArea={briefing.workArea} changeHref={(id) => `${areaHref}&change=${id}`} />
         ) : (
           <Flag kind="info">Not entered. You can add it now or later today.</Flag>
         )}

@@ -114,6 +114,11 @@ test("no signal: briefing, scope, work stopped, re-check and Authorize work wait
   await expect(p.getByText(/Work authorized on this phone at .* after a re-check, not sent yet/)).toBeVisible();
   await shotOf("02 authorized on this phone, not sent yet");
 
+  // The list of work areas says so too.
+  await p.getByRole("link", { name: "Set up another work area" }).click();
+  await expect(p.getByText(/Done · work authorized · on this phone, not sent yet/)).toBeVisible();
+  await p.getByRole("link", { name: /Kitchen/ }).click();
+
   // The visit screen says so too, and nothing has reached the server.
   await p.getByRole("link", { name: "Back to today's visit" }).click();
   await expect(p.getByText(/work authorized · on this phone, not sent yet/)).toBeVisible({ timeout: 30000 });
@@ -159,6 +164,9 @@ test("a briefing the server turns down holds the rest: work not authorized, chec
   await expect(p.getByText("Work isn't authorized.")).toBeVisible({ timeout: 30000 });
   await expect(p.getByText(/There's already a briefing for "Garage"/)).toBeVisible();
   await expect(p.getByText(/work authorized on this phone/)).toHaveCount(0);
+  // Everything entered can still be read, to enter it again.
+  await expect(p.getByText("Crew licensed, 3 workers")).toBeVisible();
+  await expect(p.getByText(/Containment: Full containment/)).toBeVisible();
   await shotOf("04 briefing turned down, work not authorized");
 
   // Check-out waits behind it (after check-out the visit takes no more entries).
@@ -183,6 +191,27 @@ test("a briefing the server turns down holds the rest: work not authorized, chec
   expect((await visits())[0].checked_out_at).not.toBeNull();
   expect(await rows("pre_work_inspections", "id, at")).toHaveLength(1); // the Kitchen's
   expect(await kept()).toEqual([]);
+});
+
+test("a check-out sent while morning setup is open: on to visit details, nothing of the visit left on the phone", async () => {
+  // A second visit to the same job.
+  await p.goto(`${jobUrl}/visit`);
+  await btn("Check in").click();
+  await expect(p.getByRole("heading", { name: /Air samples/ })).toBeVisible();
+  await expect.poll(kept, { timeout: 30000 }).toContain(`${new URL(jobUrl, "http://x").pathname}/visit/setup`);
+  await signal(false);
+  await p.getByRole("button", { name: "Check out" }).last().click();
+  await p.waitForTimeout(1000);
+  await btn("Check out now").evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await btn("Check out now").click();
+  await expect(p.getByText(/Checked out at/)).toBeVisible();
+  await p.getByRole("link", { name: "Start morning setup" }).click();
+  await expect(p.getByRole("heading", { name: "Morning setup" })).toBeVisible();
+  await expect(p.getByText("Waiting to send")).toBeVisible();
+  await signal(true);
+  await p.waitForURL(/\/details/);
+  await expect.poll(kept).toEqual([]);
+  expect(await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("onefield.draft.") || k === "onefield.outbox"))).toEqual([]);
 });
 
 test.afterAll(async ({ browser }) => {

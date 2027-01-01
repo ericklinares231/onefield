@@ -2,6 +2,8 @@
 // server's rules: never a pass the server would refuse, nothing twice.
 import { describe, expect, it } from "vitest";
 import { latestBriefingFor, NOT_SENT, type SetupData, withPhoneAnswers } from "@/lib/checks/setup-records";
+import { setupDetails } from "@/lib/checks/setup-details";
+import { itemsFor } from "@/lib/checklists/pre-work";
 import type { BriefingAnswers } from "@/lib/checks/briefing";
 import type { BriefingRecord } from "@/lib/db/morning-setup";
 import type { SetupRequest } from "@/lib/db/outbox";
@@ -24,7 +26,8 @@ const inspection = (typed: string | null, workAuthorized: boolean, workers = "3"
   crew: { licensed: true, workers }, items: [], workAuthorized, notAuthorizedReason: null,
 });
 const recheck = (typed: string | null, workAuthorized: boolean, recheckId = "r1"): SetupRequest => ({ type: "save-recheck", recheckId, inspectionId: "i1", ...live, cause: "Hose off", fix: "Hose taped", typed, workAuthorized });
-const run = (...r: SetupRequest[]) => withPhoneAnswers(EMPTY, r, VISIT, []);
+const unsent = (r: SetupRequest[]) => r.map((request) => ({ request, savedAt: NOT_SENT }));
+const run = (...r: SetupRequest[]) => withPhoneAnswers(EMPTY, unsent(r), VISIT, []);
 
 describe("this phone's answers on top of the page", () => {
   it("briefing, scope and inspection build on each other; none has a saved time", () => {
@@ -59,7 +62,7 @@ describe("this phone's answers on top of the page", () => {
   });
   it("an answer already on the page isn't added again, and one for the same work area isn't either", () => {
     const d = run(briefing(), scope(["x1"]), inspection("-0.022", true));
-    const again = withPhoneAnswers(d, [briefing(), scope(["x1"]), inspection("-0.022", true), briefing({ briefingId: "b2", workArea: " kitchen " })], VISIT, []);
+    const again = withPhoneAnswers(d, unsent([briefing(), scope(["x1"]), inspection("-0.022", true), briefing({ briefingId: "b2", workArea: " kitchen " })]), VISIT, []);
     expect(again).toEqual(d);
   });
   it("adding to today's scope later adds only the new items; a site row joins the list unconfirmed", () => {
@@ -75,6 +78,19 @@ describe("this phone's answers on top of the page", () => {
   it("an entered-later answer keeps its time and reason", () => {
     const b = run(briefing({ enteredLater: { at: "2027-01-01T11:00:00.000Z", reason: "No signal" } })).setups[0].briefing;
     expect(b).toMatchObject({ at: "2027-01-01T11:00:00.000Z", enteredLater: true, laterReason: "No signal" });
+  });
+  it("one the server confirmed since the page was loaded has its saved time", () => {
+    const savedAt = "2027-01-01T12:00:05.000Z";
+    expect(withPhoneAnswers(EMPTY, [{ request: briefing(), savedAt }], VISIT, []).setups[0].briefing.savedAt).toBe(savedAt);
+  });
+  it("a turned-down answer can be read back in full", () => {
+    const items = [{ item: itemsFor(answers)[0], result: "problem" as const, note: "Torn at the seam" }];
+    const lines = setupDetails({ ...inspection("-0.030", true), items } as SetupRequest).join("\n");
+    expect(lines).toContain("3 workers");
+    expect(lines).toContain("-0.030");
+    expect(lines).toContain("Torn at the seam");
+    expect(setupDetails(scope(["x1"]), () => "Floor tile")).toEqual(["Floor tile: By hand"]);
+    expect(setupDetails(briefing()).join("\n")).toContain("Test Supervisor");
   });
   it("a new day starts from the latest briefing of another visit", () => {
     const old = (id: string, visitId: string, at: string) => ({ ...run(briefing()).setups[0].briefing, id, visitId, at }) as BriefingRecord;

@@ -46,6 +46,8 @@ export function ScopeEntryForm(props: {
   rows: ListRow[];
   existing: ScopeRecord | null;
   carried: CarriedScope | null;
+  /** Ids of what's still on this phone. */
+  notSent: Set<string>;
   skipHref: string;
   areaHref: string;
 }) {
@@ -94,7 +96,7 @@ export function ScopeEntryForm(props: {
     const sentNew = Object.entries(newRows).filter(([id]) => sent.some((p) => p.materialId === id));
     const ok = await save.run({
       type: "save-scope",
-      scopeId: stored.value.scopeId,
+      scopeId: existing?.id ?? stored.value.scopeId,
       briefingId,
       visitId,
       tappedAt: new Date().toISOString(),
@@ -227,7 +229,7 @@ export function ScopeEntryForm(props: {
       {existing && (
         <section className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Already in today&apos;s scope</h2>
-          <ScopeSummary scope={existing} rows={rows} workArea={workArea} />
+          <ScopeSummary notSent={props.notSent} scope={existing} rows={rows} workArea={workArea} />
         </section>
       )}
       {earlierRows.length > 0 && (

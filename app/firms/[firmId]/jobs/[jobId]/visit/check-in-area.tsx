@@ -4,6 +4,7 @@
 // log box and check-out (they wait too). Morning setup, samples and photos open
 // once the check-in is sent: they need what's saved on the server.
 import { useContext, useState } from "react";
+import { AfterCheckOut } from "@/components/after-check-out";
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -62,6 +63,7 @@ export function CheckInArea({ firmId, jobId }: { firmId: string; jobId: string }
         )}
       </section>
       <WaitingPanel />
+      <AfterCheckOut firmId={firmId} jobId={jobId} visitId={visitId} />
       <NoteForm firmId={firmId} visitId={visitId} />
       <CheckOutForm firmId={firmId} jobId={jobId} visitId={visitId} />
     </>

@@ -6,10 +6,10 @@
 // deleted at check-out and sign-out, ignored after a day.
 import { useContext, useMemo, useSyncExternalStore } from "react";
 import { sameArea } from "@/lib/checks/scope";
-import { type SetupData, withPhoneAnswers } from "@/lib/checks/setup-records";
+import { NOT_SENT, type PhoneAnswer, type SetupData, withPhoneAnswers } from "@/lib/checks/setup-records";
 import type { FieldSaveRequest } from "./field-save-types";
 import type { BriefingRecord } from "./morning-setup";
-import { isHeld, isSetupRequest, type SetupRequest } from "./outbox";
+import { heldKeys, isSetupRequest, type SetupRequest } from "./outbox";
 import { useWaitingList, WaitingUser } from "./outbox-store";
 
 /** Under the drafts' prefix, so clearAllDrafts (use-draft.ts) deletes it too. */
@@ -17,18 +17,18 @@ const KEY = "onefield.draft.confirmed-setup";
 const CHANGED = "onefield-confirmed-setup";
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 type Confirmed = { at: number; request: SetupRequest };
-const NONE: SetupRequest[] = [];
+const NONE: Confirmed[] = [];
 
 let cachedRaw: string | null = null;
-let cached: SetupRequest[] = NONE;
+let cached: Confirmed[] = NONE;
 
-function readConfirmed(): SetupRequest[] {
+function readConfirmed(): Confirmed[] {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw === cachedRaw) return cached;
     const list = raw ? (JSON.parse(raw) as { value: Confirmed[] }).value : [];
     cachedRaw = raw;
-    cached = list.filter((c) => Date.now() - c.at < MAX_AGE_MS).map((c) => c.request);
+    cached = list.filter((c) => Date.now() - c.at < MAX_AGE_MS);
     return cached;
   } catch {
     return NONE;
@@ -40,7 +40,7 @@ export function rememberConfirmed(request: FieldSaveRequest): void {
   if (!isSetupRequest(request)) return;
   try {
     const at = Date.now();
-    const value = [...readConfirmed().filter((r) => r.visitId === request.visitId), request].map((r): Confirmed => ({ at, request: r }));
+    const value: Confirmed[] = [...readConfirmed().filter((c) => c.request.visitId === request.visitId), { at, request }];
     window.localStorage.setItem(KEY, JSON.stringify({ at, value }));
   } catch {
     // Storage off or full: the page shows it once its data is loaded again.
@@ -64,8 +64,9 @@ export function useSetupData(data: SetupData, visit: { id: string; jobId: string
   const confirmed = useSyncExternalStore(subscribe, readConfirmed, () => NONE);
   const { id, jobId } = visit;
   return useMemo(() => {
+    const held = userId ? heldKeys(list, userId) : new Set<string>();
     const unsent = list
-      .filter((w) => w.userId === userId && w.refused === null && !isHeld(list, w))
+      .filter((w) => w.userId === userId && w.refused === null && !held.has(w.key))
       .map((w) => w.request)
       .filter(isSetupRequest);
     const waiting = new Set(
@@ -84,7 +85,11 @@ export function useSetupData(data: SetupData, visit: { id: string; jobId: string
         }
       }),
     );
-    return { ...withPhoneAnswers(data, [...confirmed, ...unsent], { id, jobId }, briefings), waiting };
+    const answers: PhoneAnswer[] = [
+      ...confirmed.map((c) => ({ request: c.request, savedAt: new Date(c.at).toISOString() })),
+      ...unsent.map((request) => ({ request, savedAt: NOT_SENT })),
+    ];
+    return { ...withPhoneAnswers(data, answers, { id, jobId }, briefings), waiting };
   }, [data, list, userId, confirmed, id, jobId, briefings]);
 }
 
@@ -94,7 +99,7 @@ export function useSetupAreas(loaded: string[], visitId: string): string[] {
   const userId = useContext(WaitingUser);
   const list = useWaitingList();
   const confirmed = useSyncExternalStore(subscribe, readConfirmed, () => NONE);
-  const mine = [...confirmed, ...list.flatMap((w) => (w.userId === userId && w.refused === null && isSetupRequest(w.request) ? [w.request] : []))];
+  const mine = [...confirmed.map((c) => c.request), ...list.flatMap((w) => (w.userId === userId && w.refused === null && isSetupRequest(w.request) ? [w.request] : []))];
   const areas = [...loaded];
   for (const r of mine) if (r.type === "save-briefing" && r.visitId === visitId && !areas.some((a) => sameArea(a, r.workArea))) areas.push(r.workArea);
   return areas;

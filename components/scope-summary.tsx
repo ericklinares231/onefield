@@ -13,6 +13,8 @@ export function ScopeSummary(props: {
   scope: ScopeRecord;
   rows: ListRow[];
   workArea: string;
+  /** Ids of scope changes still on this phone (offline step B2). */
+  notSent?: Set<string>;
   /** On the tech's own screens: a link to record a missing scope change. */
   changeHref?: (itemId: string) => string;
 }) {
@@ -30,7 +32,7 @@ export function ScopeSummary(props: {
           workArea,
         );
         const change = scope.changes.find((c) => c.scopeItemId === item.id) ?? null;
-        const flag = scopeFlag(status, workArea, change);
+        const flag = scopeFlag(status, workArea, change, change !== null && props.notSent?.has(change.id));
         const name =
           status.kind === "on-list" || status.kind === "other-area" || status.kind === "no-area"
             ? describeRow(status.row)
