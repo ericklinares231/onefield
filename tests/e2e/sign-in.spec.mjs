@@ -4,6 +4,17 @@ import { admin } from "./helpers.mjs";
 
 const TECH = "e2e.tech1@example.test";
 
+test("every page carries the security headers (no framing, no sniffing, no location, referrers kept in)", async ({ request }) => {
+  // The login page stands in for every app page: the headers are set app-wide (next.config.ts).
+  const res = await request.get("/login");
+  const h = res.headers();
+  expect(h["x-frame-options"]).toBe("DENY");
+  expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(h["x-content-type-options"]).toBe("nosniff");
+  expect(h["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+  expect(h["permissions-policy"]).toContain("geolocation=()");
+});
+
 test("a sign-in link works once; opened again it says so and offers a new one", async ({ page, browser }) => {
   const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email: TECH });
   if (error) throw error;

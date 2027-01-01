@@ -38,6 +38,26 @@ const nextConfig: NextConfig = {
     "/firms/*/jobs/*/visits/*/daily-log": ["./node_modules/pdfmake/fonts/Roboto/*.ttf", "./node_modules/pdfkit/js/data/**/*"],
     "/firms/*/jobs/*/report/file": ["./node_modules/pdfmake/fonts/Roboto/*.ttf", "./node_modules/pdfkit/js/data/**/*"],
   },
+  // Security headers on every response (security review, 2027-01-01). The app can't be
+  // put in a frame (so a Sign or Authorize button can't be clickjacked), the browser
+  // doesn't guess a file's type, referrers don't leak firm ids to other sites, and the
+  // browser is told never to ask for location (OneField never uses it). HSTS comes from
+  // Vercel. A full script CSP needs per-request nonces (Next renders inline scripts) and
+  // is left for later; frame-ancestors is the clickjacking fix and needs no nonce.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "geolocation=()" },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;
