@@ -28,6 +28,12 @@ deleting it when a decision changes.
   dashboard and the field screens, installable to the phone home screen. Why: no App
   Store review or Apple payment rules, works on Android and laptops, updates ship
   instantly.
+- **2027-01-01: Test people get passwords, for testing by hand (e.g. Cowork).** The
+  four @example.test people of the Test firm get a random password each
+  (`scripts/set-test-passwords.mjs`), saved only in .env.local on the owner's Mac
+  (E2E_PASSWORD_ADMIN, _REVIEWER, _TECH1, _TECH2), never printed, never in the repo or
+  chat. The owner types them in; the tester never does. Running the script again gives
+  new ones. Test people only: the script refuses any other email.
 - **2026-12-31: Offline step B: today's visit opens with no signal.** A service worker
   (public/sw.js, no new package) keeps the app's own files and a copy of the visit
   you're checked in to and its Start a sample screen, so they open with no signal,
