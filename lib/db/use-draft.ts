@@ -38,7 +38,9 @@ function write<T>(key: string, value: T): void {
 /** Deletes every draft on this phone (after check-out and before sign-out), photos and the kept copy of the visit included; resolves when done. */
 export async function clearAllDrafts(): Promise<void> {
   try {
-    // The copy of today's visit kept for no signal (public/sw.js, offline step B).
+    // The copy of today's visit kept for no signal (public/sw.js, offline step B); the
+    // worker is told too, so a reload it's in the middle of can't put it back.
+    navigator.serviceWorker?.controller?.postMessage({ type: "forget" });
     if ("caches" in window) await caches.delete("onefield-visit");
   } catch {
     // Nothing kept.

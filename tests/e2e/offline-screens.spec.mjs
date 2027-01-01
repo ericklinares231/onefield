@@ -53,10 +53,17 @@ test("phone: today's visit and Start a sample open with no signal; taps wait; th
   await p.evaluate(() => navigator.serviceWorker.ready);
   await p.getByRole("button", { name: "Check in", exact: true }).click();
   await expect(p.getByRole("heading", { name: /Air samples/ })).toBeVisible({ timeout: 30000 });
-  // Opened once with signal: the visit and its Start a sample screen are kept.
-  await p.reload();
+  // Checked in (no reload): the visit and its Start a sample screen are kept.
   await expect.poll(() => kept(p), { timeout: 30000 }).toEqual(expect.arrayContaining([visitPath, `${visitPath}/samples/new`]));
   expect((await kept(p)).every((k) => k.startsWith(visitPath))).toBe(true); // only this visit
+
+  // The server answers with an error: the copy is shown (and kept), not an error page.
+  const visitUrl = new RegExp(`${visitPath}$`);
+  await p.context().route(visitUrl, (r) => r.fulfill({ status: 503, body: "Service unavailable" }));
+  await p.reload();
+  await expect(p.getByText(/No signal: showing what was loaded at/)).toBeVisible();
+  await p.context().unroute(visitUrl);
+  expect(await kept(p)).toContain(visitPath);
 
   // No signal: reopen the visit.
   await signal(p, false);
