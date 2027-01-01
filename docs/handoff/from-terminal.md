@@ -15,6 +15,24 @@ Entry format:
 
 ---
 
+## 2027-01-01: Isolation suite (another firm's people try everything)
+- Built: two repeatable tests, no app change. In the database: an admin, a reviewer and a
+  tech of another firm, and someone with no firm, try every table, function and file
+  folder; a new table or function fails the test until it's covered. In the app: a second
+  made-up firm ("Test firm two", kept on the live project, @example.test people) opens
+  every Test firm page and download by its address, and sends the office's and tech's
+  own recorded button requests again.
+- Commits / migrations: branch isolation-suite; no migration.
+- Review routine: see the merge message. Nothing got through: 43 tables, 738 database
+  attempts all refused; pages and downloads all "not found"; 38 requests changed nothing.
+- Live?: on branch isolation-suite, waiting for the owner's merge yes. Branch
+  security-headers also waits.
+- Left / next: leaked-password protection (owner's toggle in Supabase), phone test of
+  offline A and B, then offline B2.
+- Questions: none new.
+
+---
+
 ## 2027-01-01: Offline step B (today's visit opens with no signal)
 - Built: a service worker (public/sw.js, no new package) keeps the app's own files and a
   copy of the visit you're checked in to and its Start a sample screen. With no signal
