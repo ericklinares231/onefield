@@ -37,7 +37,9 @@ Entry format:
 - Live?: merged to main and deployed (app). Website: its own Vercel project
   "onefield-website" (root `website`), live at onefields.app and www.onefields.app
   (domains moved 2026-12-31; checked: page, robots.txt, sitemap, videos, Log in link;
-  app.onefields.app unchanged).
+  app.onefields.app unchanged). Google Search Console: Domain property onefields.app
+  verified (owner's Gmail; TXT record in Cloudflare, no Google access to Cloudflare),
+  sitemap submitted (1 page, 2 videos found), home page re-indexing requested.
 - Left / next: owner tries Speak on a real phone; Google Search Console (owner's Google
   account); demo email address and the "Maryland and Virginia" line to confirm. Next
   build: offline, step A (saves kept on the phone, sent later with the real tap time).
