@@ -15,6 +15,30 @@ Entry format:
 
 ---
 
+## 2027-01-01: Offline step A (live taps wait on the phone with no signal)
+- Built: with no signal, check in, log notes, Start pump, Stop pump, check out (and a
+  clearance containment size) go into "Waiting to send" on the phone, in amber, never
+  "Saved"; sent by themselves in the order tapped, with the tap times, when signal comes
+  back (the phone's online signal, opening the app, or Send now; no timer). A pump
+  started with no signal gets its sample ID when sent and can be stopped meanwhile. A
+  turned-down entry shows why and what was typed (Try again / Remove). Sign-out blocked
+  while your entries wait; they're listed on the home screen too. A new worker's sample
+  still needs signal. Also fixed: field screens' room for the bottom bar (Check out now
+  could sit under the bar when morning setup wasn't started).
+- Commits / migrations: d77fade, 99323cc (+ this handoff); no migration.
+- Review routine: unit 585 pass; typecheck + lint clean; npm run e2e 25/25 incl. 3 new
+  no-signal tests (no signal; saves cut off with reload, sign-out blocked; whole visit
+  offline to visit details); screenshots in OneField-reports/screenshots/offline-a;
+  edge-case list updated. /code-review 9 findings, all fixed. /security-review no
+  findings (note below the bar: another person's unsent entries stay on a shared phone
+  until they sign in again). Not run: slow-4G speed check (no new server call).
+- Live?: on branch offline-a, waiting for the owner's merge yes.
+- Left / next: step B (screens open with no signal), step C (photos later), then the
+  App Store / Google Play apps. Try it on a real phone in airplane mode.
+- Questions: ask the IH whether labeling the cassette once the sample ID arrives works.
+
+---
+
 ## 2026-12-31: Spoken notes (Speak button on the log box) and the marketing website
 - Built: a Speak button on the visit's "Add to the log" box. It uses the phone's own
   speech-to-text, one phrase per tap; the words go into the box for the tech to read and
