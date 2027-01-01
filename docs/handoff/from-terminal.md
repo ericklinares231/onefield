@@ -35,10 +35,9 @@ Entry format:
   Not run: speed on slow 4G for the Speak button (it adds no server call); a real
   iPhone/Android microphone test (needs the owner's phone).
 - Live?: merged to main and deployed (app). Website: its own Vercel project
-  "onefield-website" (root `website`), live at onefield-website.vercel.app; www.onefields.app
-  added to it. Two owner steps left: remove onefields.app from the app project in Vercel
-  (it still redirects to the app; the Vercel tools here can't remove a domain), then add
-  it to onefield-website; and in Cloudflare DNS add CNAME www -> cname.vercel-dns.com.
+  "onefield-website" (root `website`), live at onefields.app and www.onefields.app
+  (domains moved 2026-12-31; checked: page, robots.txt, sitemap, videos, Log in link;
+  app.onefields.app unchanged).
 - Left / next: owner tries Speak on a real phone; Google Search Console (owner's Google
   account); demo email address and the "Maryland and Virginia" line to confirm. Next
   build: offline, step A (saves kept on the phone, sent later with the real tap time).
