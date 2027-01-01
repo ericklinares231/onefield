@@ -15,6 +15,30 @@ Entry format:
 
 ---
 
+## 2027-01-01: Offline step B (today's visit opens with no signal)
+- Built: a service worker (public/sw.js, no new package) keeps the app's own files and a
+  copy of the visit you're checked in to and its Start a sample screen. With no signal
+  (or a server that doesn't answer in 4 s, or answers with an error) they open from the
+  copy with "No signal: showing what was loaded at …"; the step A taps work there; when
+  the server answers again the waiting taps are sent and the screen refreshes in place.
+  A screen never opened with signal shows a plain "No signal" page. App manifest added
+  (opens from the home screen like an app). CLAUDE.md's "never cache firm data" rule
+  has this one exception (owner's yes, 2026-12-31).
+- Commits / migrations: 5107810, f8d5681 (+ this handoff); no migration.
+- Review routine: unit 585 pass; typecheck + lint clean; npm run e2e 26/26 incl. the new
+  offline-screens test (kept at check-in, server error shows the copy, no signal: visit
+  and Start a sample open, note and pump wait, never-opened screen, signal back sends
+  and refreshes, copy gone at check-out); screenshots in OneField-reports/screenshots/
+  offline-b; edge-case list updated. /code-review 10 findings, all fixed.
+  /security-review no findings. Not run: slow-4G speed check; a real iPhone in airplane
+  mode (needs the owner's phone).
+- Live?: on branch offline-b, waiting for the owner's merge yes.
+- Left / next: B2 (morning setup with no signal), C (photos later), then the App Store /
+  Google Play apps.
+- Questions: none new.
+
+---
+
 ## 2027-01-01: Offline step A (live taps wait on the phone with no signal)
 - Built: with no signal, check in, log notes, Start pump, Stop pump, check out (and a
   clearance containment size) go into "Waiting to send" on the phone, in amber, never
