@@ -4,18 +4,20 @@
 //   fix       something to fix before saving (a missing answer)
 //   error     something went wrong (couldn't send, couldn't create); says what to do.
 //             White with a thick red border, so it never looks like "Not saved".
+//   waiting   kept on this phone, sent by itself when signal comes back (not saved yet)
 //   info      worth knowing, nothing wrong
 //   ok        done or passing
 import type { ReactNode } from "react";
 import f from "./field.module.css";
 
-export type FlagKind = "review" | "not-saved" | "fix" | "error" | "info" | "ok";
+export type FlagKind = "review" | "not-saved" | "fix" | "error" | "waiting" | "info" | "ok";
 
 const CLASS: Record<FlagKind, string> = {
   review: f.flagReview,
   "not-saved": f.flagNotSaved,
   fix: f.flagFix,
   error: f.flagError,
+  waiting: f.flagReview,
   info: f.flagInfo,
   ok: f.flagOk,
 };
@@ -26,6 +28,7 @@ const SPOKEN: Record<FlagKind, string> = {
   "not-saved": "Not saved: ",
   fix: "Before saving: ",
   error: "Problem: ",
+  waiting: "Waiting for signal: ",
   info: "",
   ok: "",
 };
@@ -63,6 +66,13 @@ function Icon({ kind }: { kind: FlagKind }) {
         <svg {...common}>
           <circle cx="12" cy="12" r="9.5" />
           <path d="M12 7v6M12 16.5h.01" />
+        </svg>
+      );
+    case "waiting":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="9.5" />
+          <path d="M12 7v5l3 2" />
         </svg>
       );
     case "info":

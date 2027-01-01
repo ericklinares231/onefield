@@ -122,14 +122,22 @@ changes in plain language, keep steps small, and say what to test after each cha
 - Code, tests and docs in this repository never contain real people's names, client
   or firm names, or job addresses. Real data lives only in the database.
 - Multi-tenant: every row carries firm_id. A technician can belong to several firms.
-- Offline mode is postponed. The app needs a connection for now; we are measuring how
-  often field saves fail before deciding whether to build offline sync.
+- Offline step A (owner, 2026-12-31): the live taps (check in, log notes, Start pump,
+  Stop pump, check out, a clearance containment size) wait on the phone with no signal,
+  in a "Waiting to send" list (`lib/db/outbox.ts`), and are sent by themselves, in
+  order, with their tap times, when signal comes back (on the phone's "online" signal,
+  when the app is opened again, or "Send now"; never on a timer). A waiting entry is
+  never shown as "Saved". A new worker's name and SSN digits never wait (that start
+  needs signal). Sign-out is blocked while anything waits. Everything else still needs
+  signal ("Not saved, tap to retry"). Next: step B (screens open with no signal),
+  step C (photos later).
 - Every save goes through one function in `lib/db/`. Screens never save any other way,
   so offline sync can be added there later without rewriting screens.
 - Log every save attempt: success or failure, whether the device reported a
   connection, job, visit and time. Failed saves appear in an admin report.
 - If a save fails, keep the entry on screen with a clear "Not saved, tap to retry"
-  message. Never clear a form until the server confirms the save.
+  message. Never clear a form until the server confirms the save, or (a live tap with
+  no signal) until it's kept in "Waiting to send" on the phone.
 - Never poll on a timer. Use Supabase Realtime only for live dashboard views.
 
 ## Security

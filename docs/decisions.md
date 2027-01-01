@@ -28,7 +28,23 @@ deleting it when a decision changes.
   dashboard and the field screens, installable to the phone home screen. Why: no App
   Store review or Apple payment rules, works on Android and laptops, updates ship
   instantly.
-- **2026-11-18: Offline mode postponed.** The app needs a connection for now. Every
+- **2026-12-31: Offline step A: live taps wait on the phone.** With no signal, check
+  in, log notes (typed or spoken), Start pump, Stop pump, check out and a clearance
+  containment size go into a "Waiting to send" list on the phone, shown in amber
+  ("kept on this phone, not saved yet"), never as "Saved". They're sent by themselves,
+  in the order tapped, when the phone says signal is back, when the app is opened
+  again, or on "Send now" (never on a timer), each with its tap time and the id made on
+  the phone (nothing saves twice; the database already keeps both the tap time and
+  the time it was saved). One the server turns down shows why, with what was typed,
+  until the tech removes it. Only the person who tapped an entry can send it. A pump
+  started with no signal gets its sample ID (MMDDYY-NN) from the database when it's
+  sent (owner's choice: no clash between two phones; the cassette is labeled then) and
+  can be stopped while waiting. A personal sample for a new worker still needs signal
+  (no worker data on the phone). Sign-out is blocked while anything waits. With a
+  check-in waiting, the screen offers the log and check-out; morning setup, samples
+  and photos open once it's sent (step B: screens open with no signal; step C: photos
+  later). Replaces the 2026-11-18 "offline postponed" line.
+- **2026-11-18: Offline mode postponed.** (Replaced 2026-12-31 by offline step A.) The app needs a connection for now. Every
   save attempt is logged; failed saves stay on screen with "Not saved, tap to retry".
   Decide on offline sync after 15–20 real site visits. Why: offline sync is the
   hardest part to build; measure first whether field saves actually fail.

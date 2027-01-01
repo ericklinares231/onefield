@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { JOB_TYPE_LABEL, ROLE_LABEL } from "@/components/labels";
 import { SignOutButton } from "@/components/sign-out-button";
+import { OutboxProvider } from "@/components/outbox-provider";
+import { WaitingPanel } from "@/components/waiting-panel";
 import { claimMyInvitations } from "@/lib/db/invitations";
 import { listMyAssignedJobs, takesFieldWork } from "@/lib/db/jobs";
 import { listMyFirms } from "@/lib/db/memberships";
@@ -24,13 +26,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   // An office person of exactly one firm: on a computer, their Dashboard first.
   const officeFirms = firms.filter((f) => f.role === "admin" || f.role === "reviewer");
 
+  // Taps waiting on this phone (offline step A) are sent and listed here too, so
+  // sign-out (blocked while any wait) always has a place to send or remove them.
   return (
+    <OutboxProvider userId={user.id}>
     <main className={styles.page}>
       <header className={styles.header}>
         <BrandWordmark />
         <SignOutButton className={ui.secondary} />
       </header>
 
+      <WaitingPanel />
       <p className={ui.muted}>
         Signed in as {user.email} · <Link href="/your-name">Your name</Link> · <Link href="/set-password">Password</Link>
       </p>
@@ -123,5 +129,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         )}
       </section>
     </main>
+    </OutboxProvider>
   );
 }

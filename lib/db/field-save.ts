@@ -93,7 +93,7 @@ export async function saveFieldEntry(
   const supabase = await createSupabaseServerClient();
   const { data: claims } = await supabase.auth.getClaims();
   const userId = claims?.claims.sub;
-  if (typeof userId !== "string") return { ok: false, message: "You've been signed out. Sign in again." };
+  if (typeof userId !== "string") return { ok: false, message: "You've been signed out. Sign in again.", tryAgain: true };
 
   // Only this firm's failures are logged under this firm (a tech can work for several).
   const earlier = context.earlierFailures
@@ -130,5 +130,5 @@ export async function saveFieldEntry(
       tried_at: new Date().toISOString(),
   });
 
-  return outcome.ok ? { ok: true, earlierLogged } : { ok: false, message: outcome.message, earlierLogged };
+  return outcome.ok ? { ok: true, earlierLogged } : { ok: false, message: outcome.message, tryAgain: outcome.message === NOT_SAVED_RETRY, earlierLogged };
 }
