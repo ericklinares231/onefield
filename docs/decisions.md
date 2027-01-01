@@ -28,6 +28,16 @@ deleting it when a decision changes.
   dashboard and the field screens, installable to the phone home screen. Why: no App
   Store review or Apple payment rules, works on Android and laptops, updates ship
   instantly.
+- **2027-01-01: Security headers on every page (from the security review).** The app
+  sends X-Frame-Options: DENY and Content-Security-Policy: frame-ancestors 'none' (it
+  can't be put in a frame, so a Sign or Authorize button can't be clickjacked),
+  X-Content-Type-Options: nosniff, Referrer-Policy: strict-origin-when-cross-origin (firm
+  ids in the path don't leak to other sites), and Permissions-Policy: geolocation=()
+  (the browser refuses location, matching the no-location rule). Set in next.config.ts.
+  HSTS comes from Vercel. A full script-src CSP needs per-request nonces (Next renders
+  inline scripts) and is left for later; frame-ancestors is the clickjacking fix. Also:
+  the reviewer's "change this section" request to the AI is now escaped like the field
+  records, so it can't forge a prompt tag (defence in depth; a reviewer still signs).
 - **2027-01-01: Test people get passwords, for testing by hand (e.g. Cowork).** The
   four @example.test people of the Test firm get a random password each
   (`scripts/set-test-passwords.mjs`), saved only in .env.local on the owner's Mac
