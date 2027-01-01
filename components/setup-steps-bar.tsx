@@ -8,15 +8,15 @@ import { type AreaProgress, setupLinks } from "@/lib/checks/setup-steps";
 import type { WorkStatus } from "@/lib/checks/work-status";
 
 /** `folded`: on a step's own screen, one "All parts of setup" row that opens the list (fewer choices per screen). */
-export function SetupStepsBar(props: { workArea: string; progress: AreaProgress; work: WorkStatus | null; current: string; folded?: boolean }) {
+export function SetupStepsBar(props: { workArea: string; progress: AreaProgress; work: WorkStatus | null; current: string; folded?: boolean; waiting?: AreaProgress }) {
   const base = `?area=${encodeURIComponent(props.workArea)}`;
   const list = (
     <>
-      {setupLinks(props.progress, props.work).map((l) => {
+      {setupLinks(props.progress, props.work, props.waiting).map((l) => {
         const text = (
           <span className={f.toggleText}>
             <strong>
-              {l.state === "done" ? "✓ " : ""}
+              {l.state === "done" && !l.notSent ? "✓ " : ""}
               {l.label}
               {l.key === props.current ? " (open now)" : ""}
             </strong>

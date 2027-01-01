@@ -15,6 +15,21 @@ Entry format:
 
 ---
 
+## 2027-01-01: Offline step B2 (morning setup with no signal)
+- Built: checked in with signal, a tech can lose it and still do the briefing, scope, scope
+  change, inspection and "Fix and check again"; each waits on the phone in amber ("not sent
+  yet") and is sent in order with its tap time. "Authorize work" works with no signal on a
+  passing reading or no containment (owner's yes), checked again by the server. If the
+  server turns an entry down, what builds on it is held, the phone says "Work isn't
+  authorized" in red, and the check-out waits until it's sorted out.
+- Commits / migrations: branch offline-b2; no migration.
+- Review routine: see the merge message.
+- Left / next: owner's airplane-mode test on an iPhone; step C (photos later). Not covered:
+  setup when the check-in itself had no signal.
+- Questions: none new.
+
+---
+
 ## 2027-01-01: Isolation suite and security headers
 - Built: (1) security headers on every page and the reviewer's AI change request escaped;
   a script that gives the test people new passwords. (2) Repeatable isolation tests, no

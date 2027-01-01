@@ -109,6 +109,9 @@ test("no signal: briefing, scope, work stopped, re-check and Authorize work wait
   await btn("Authorize work").click();
   await expect(p.getByText(/Kitchen: work authorized on this phone at .* not sent yet/)).toBeVisible();
   await expect(p.getByText("Kitchen is set up.")).toHaveCount(0);
+  // Nothing on the screen says saved: no green "done", no "Saved", no tick.
+  await expect(p.getByText(/^Saved|✓/)).toHaveCount(0);
+  await expect(p.getByText(/Work authorized on this phone at .* after a re-check, not sent yet/)).toBeVisible();
   await shotOf("02 authorized on this phone, not sent yet");
 
   // The visit screen says so too, and nothing has reached the server.

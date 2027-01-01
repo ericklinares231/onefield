@@ -95,9 +95,16 @@ export function SetupScreens(props: {
       <WaitingPanel onlyNotSaved />
     </>
   );
+  const isWaiting = (ids: (string | undefined)[]) => ids.some((id) => id !== undefined && waiting.has(id));
+  const { inspection } = setup ?? { inspection: null };
+  const notSent = {
+    briefing: isWaiting([setup?.briefing.id]),
+    scope: isWaiting([scope?.id, ...(scope?.changes.map((c) => c.id) ?? [])]),
+    inspection: isWaiting([inspection?.id, ...(inspection?.rechecks.map((r) => r.id) ?? [])]),
+  };
   // Every part of this work area's setup, tappable (not one by one).
   const parts = (current: string) =>
-    setup ? <SetupStepsBar workArea={setup.briefing.workArea} progress={progress} work={setup.work} current={current} folded={current !== "done"} /> : null;
+    setup ? <SetupStepsBar workArea={setup.briefing.workArea} progress={progress} work={setup.work} current={current} folded={current !== "done"} waiting={notSent} /> : null;
 
   // A scope change for one item in today's scope.
   const changeItem = setup && scope ? scope.items.find((i) => i.id === query.change) : undefined;
@@ -196,8 +203,6 @@ export function SetupScreens(props: {
     );
   }
 
-  const { inspection } = setup;
-  const ids = [setup.briefing.id, scope?.id, ...(scope?.changes.map((c) => c.id) ?? []), inspection?.id, ...(inspection?.rechecks.map((r) => r.id) ?? [])];
   const authorizedBy = inspection?.workAuthorized ? inspection.id : inspection?.rechecks.find((r) => r.workAuthorized)?.id;
   return (
     <FieldPage back={back} eyebrow={address} title={title}>
@@ -210,7 +215,7 @@ export function SetupScreens(props: {
         rows={rows}
         areaHref={areaHref}
         visitHref={visitHref}
-        waiting={{ any: ids.some((id) => id !== undefined && waiting.has(id)), authorized: authorizedBy !== undefined && waiting.has(authorizedBy) }}
+        waiting={{ any: notSent.briefing || notSent.scope || notSent.inspection, authorized: isWaiting([authorizedBy]) }}
       />
     </FieldPage>
   );

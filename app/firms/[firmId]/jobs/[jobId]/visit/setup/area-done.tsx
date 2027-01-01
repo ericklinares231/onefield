@@ -99,7 +99,7 @@ export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null
       </section>
       {inspection && (
         <section className={styles.card}>
-          <InspectionSummary inspection={inspection} briefing={briefing} />
+          <InspectionSummary inspection={inspection} briefing={briefing} authorizationNotSent={props.waiting.authorized} />
         </section>
       )}
 

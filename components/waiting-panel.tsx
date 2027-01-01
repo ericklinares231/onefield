@@ -58,7 +58,7 @@ export function WaitingPanel({ onlyNotSaved = false }: { onlyNotSaved?: boolean 
         </>
       )}
       {[...refused, ...held].some(authorizes) && (
-        <Flag kind="fix" role="alert">
+        <Flag kind="error" role="alert">
           <strong>Work isn&apos;t authorized.</strong> OneField couldn&apos;t save an authorization made on this phone. Stop work until it&apos;s saved.
         </Flag>
       )}
