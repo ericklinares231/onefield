@@ -15,20 +15,23 @@ Entry format:
 
 ---
 
-## 2027-01-01: Isolation suite (another firm's people try everything)
-- Built: two repeatable tests, no app change. In the database: an admin, a reviewer and a
-  tech of another firm, and someone with no firm, try every table, function and file
-  folder; a new table or function fails the test until it's covered. In the app: a second
-  made-up firm ("Test firm two", kept on the live project, @example.test people) opens
-  every Test firm page and download by its address, and sends the office's and tech's
-  own recorded button requests again.
-- Commits / migrations: branch isolation-suite; no migration.
-- Review routine: see the merge message. Nothing got through: 43 tables, 738 database
-  attempts all refused; pages and downloads all "not found"; 38 requests changed nothing.
-- Live?: on branch isolation-suite, waiting for the owner's merge yes. Branch
-  security-headers also waits.
-- Left / next: leaked-password protection (owner's toggle in Supabase), phone test of
-  offline A and B, then offline B2.
+## 2027-01-01: Isolation suite and security headers
+- Built: (1) security headers on every page and the reviewer's AI change request escaped;
+  a script that gives the test people new passwords. (2) Repeatable isolation tests, no
+  app change: another firm's admin, reviewer and tech, and someone with no firm, try every
+  table, function and file folder (a new one fails the test until it's covered); and a
+  second made-up firm ("Test firm two", kept on the live project, @example.test people)
+  opens every kind of Test firm page and download by its address, and sends the office's
+  and tech's own recorded button requests again.
+- Commits / migrations: 55152ce, 8abf67e, 10f1db1, 7481b4a, 209e9e1; no migration.
+- Review routine: unit 585 pass; typecheck + lint + build clean; npm run e2e 29/29; both
+  database tests pass (43 tables). /code-review 10 findings, all in the new tests, all
+  fixed. /security-review no findings. Not run: slow-4G (no field screen changed).
+- Live?: merged to main (owner's yes, 2027-01-01).
+- Left / next: offline B2 (morning setup with no signal). Owner's yes: "Authorize work"
+  may be tapped with no signal, only on a passing reading or with no containment, marked
+  "not sent yet" and checked again by the server. Owner: leaked-password protection in
+  Supabase, airplane-mode test on an iPhone.
 - Questions: none new.
 
 ---
