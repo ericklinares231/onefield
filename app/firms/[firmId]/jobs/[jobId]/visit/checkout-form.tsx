@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
-import { timeOf } from "@/lib/db/outbox";
+import { isHeld, timeOf } from "@/lib/db/outbox";
 import { useWaitingList } from "@/lib/db/outbox-store";
 import styles from "@/components/ui.module.css";
 import { clearAllDrafts } from "@/lib/db/use-draft";
@@ -40,7 +40,8 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
   const [problem, setProblem] = useProblem();
   // A check-out kept on this phone with no signal (offline step A): once it's sent,
   // on to visit details as usual.
-  const waitingOut = useWaitingList().find((w) => w.key === `check-out:${visitId}`);
+  const list = useWaitingList();
+  const waitingOut = list.find((w) => w.key === `check-out:${visitId}`);
   const wasWaiting = useRef(false);
   useEffect(() => {
     if (waitingOut && waitingOut.refused === null) wasWaiting.current = true;
@@ -72,8 +73,10 @@ export function CheckOutForm(props: { firmId: string; jobId: string; visitId: st
       <section className={`${styles.card} ${styles.stack}`}>
         <h2 className={styles.h2}>End of day · step 1 of 2: check out</h2>
         <Flag kind="waiting" role="status">
-          Checked out at <LocalTime iso={timeOf(waitingOut)} />: kept on this phone, not saved yet. It&apos;s sent by itself when signal
-          comes back; then visit details.
+          Checked out at <LocalTime iso={timeOf(waitingOut)} />: kept on this phone, not saved yet.{" "}
+          {isHeld(list, waitingOut)
+            ? "Some of morning setup wasn't saved: under Waiting to send, try it again or remove it. Then the check-out is sent."
+            : "It's sent by itself when signal comes back; then visit details."}
         </Flag>
       </section>
     );

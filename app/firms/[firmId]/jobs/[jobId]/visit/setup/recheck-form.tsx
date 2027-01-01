@@ -5,8 +5,6 @@
 // passes, or save that it's still stopped. Kept on the phone until the server
 // confirms; every attempt is saved for the reviewer.
 
-import { useRouter } from "next/navigation";
-
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
@@ -17,6 +15,7 @@ import { useDraft } from "@/lib/db/use-draft";
 import { useFieldSave } from "@/lib/db/use-field-save";
 import { ManometerScreen } from "./manometer-screen";
 import { FixProblem, useProblem } from "@/components/fix-problem";
+import { useSetupDone } from "@/components/setup-link";
 
 type Saved = { recheckId: string; cause: string; fix: string; typed: string; positiveOk: boolean; later: LaterState; screen: number };
 
@@ -30,7 +29,7 @@ export function RecheckForm(props: {
   reason: string | null;
   doneHref: string;
 }) {
-  const router = useRouter();
+  const goOn = useSetupDone();
   const save = useFieldSave(props.firmId);
   const stored = useDraft<Saved>(`${props.visitId}:${props.inspectionId}:recheck`, () => ({
     recheckId: crypto.randomUUID(),
@@ -98,13 +97,12 @@ export function RecheckForm(props: {
       typed: props.hasContainment ? d.typed : null,
       workAuthorized,
     });
-    if (ok) done();
+    if (ok) done(ok);
   }
 
-  function done() {
+  function done(result: "saved" | "waiting") {
     stored.clear();
-    router.push(props.doneHref);
-    router.refresh();
+    goOn(result, props.doneHref);
   }
 
   const position = <p className={styles.muted}>Part {screen + 1} of {screens}</p>;
@@ -196,7 +194,7 @@ export function RecheckForm(props: {
       <FixProblem problem={problem} />
       <BottomBar>
         {failed && save.state.status === "failed" ? (
-          <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && done())} onEdit={save.reset} />
+          <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && done(ok))} onEdit={save.reset} />
         ) : (
           <>
             {passes && (

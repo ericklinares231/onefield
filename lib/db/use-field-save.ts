@@ -5,12 +5,14 @@
 // never what was typed) so it can be reported with the next save that works.
 // On a screen that lets live taps wait (offline step A, lib/db/outbox.ts), a check
 // in, note, Start or Stop pump or check out with no signal goes into the phone's
-// "Waiting to send" list instead, and is sent by itself when signal comes back.
+// "Waiting to send" list instead, and is sent by itself when signal comes back; so is
+// morning setup (offline step B2).
 import { useContext, useState } from "react";
 import { fieldSaveAction } from "./field-save-action";
 import type { FailedAttempt, FieldSaveRequest, FieldSaveResult } from "./field-save-types";
 import { canWait, type WaitingRequest } from "./outbox";
-import { hasWaiting, keepWaiting, sendWaiting, WaitingUser } from "./outbox-store";
+import { hasWaiting, keepWaiting, sendWaiting, WaitingUser, wouldBeHeld } from "./outbox-store";
+import { rememberConfirmed } from "./use-setup-data";
 
 const STORE_KEY = "onefield.failedSaves";
 const MAX_KEPT = 20;
@@ -58,6 +60,7 @@ export async function saveField(firmId: string, request: FieldSaveRequest): Prom
     const result = await fieldSaveAction(firmId, request, { deviceOnline, earlierFailures: earlier });
     // Forget them only once the server's log has them.
     if (result.earlierLogged) writeFailures(readFailures().filter((f) => !earlier.some((e) => e.triedAt === f.triedAt && e.action === f.action)));
+    if (result.ok) rememberConfirmed(request);
     return result;
   } catch (e) {
     rememberFailedAttempt(firmId, request, e);
@@ -116,8 +119,8 @@ export function useFieldSave(firmId: string) {
 
   async function run(request: FieldSaveRequest): Promise<"saved" | "waiting" | false> {
     setSavedAt(null);
-    // Earlier taps still waiting: this one goes after them, so they're saved in order.
-    if (userId && canWait(request) && hasWaiting(userId)) {
+    // Earlier taps still waiting, or one it builds on was turned down: this one goes after them, so they're saved in order.
+    if (userId && canWait(request) && (hasWaiting(userId) || wouldBeHeld(userId, request))) {
       const w = wait(request);
       void sendWaiting(userId);
       return w;

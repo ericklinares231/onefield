@@ -6,12 +6,17 @@
 //
 // Kept in this phone's storage until the server confirms it (like a draft: the
 // decision of 2026-11-26 lets the phone keep typed text only while it's unsaved).
+// Step B2 (owner, 2027-01-01) adds morning setup: briefing, today's scope, scope change,
+// inspection ("Authorize work" too, only on a passing reading) and re-check. One that
+// builds on a turned-down entry is held behind it, and so is the check-out.
 // Never a new personal-sample worker's name or SSN digits: that start needs signal.
 // Sent when the phone says signal is back, when the app is opened again, or on
 // "Send now" (never on a timer). Sign-out is blocked while anything waits.
 import type { FieldSaveRequest, FieldSaveResult } from "./field-save-types";
 
-export type WaitingRequest = Extract<FieldSaveRequest, { type: "check-in" | "add-note" | "check-out" | "start-sample" | "stop-sample" | "set-clearance-area" }>;
+/** Morning setup's saves (offline step B2). */
+export type SetupRequest = Extract<FieldSaveRequest, { type: "save-briefing" | "save-scope" | "save-scope-change" | "save-inspection" | "save-recheck" }>;
+export type WaitingRequest = SetupRequest | Extract<FieldSaveRequest, { type: "check-in" | "add-note" | "check-out" | "start-sample" | "stop-sample" | "set-clearance-area" }>;
 
 export type Waiting = {
   /** One per entry (the request's type and the id made on the phone). */
@@ -32,7 +37,10 @@ export type Waiting = {
 export const MAX_TRIES = 3;
 export const NOT_SENT_AFTER_TRIES = "OneField couldn't save this (tried 3 times). Tap Try again, or reload the page first.";
 
-const TYPES = new Set(["check-in", "add-note", "check-out", "start-sample", "stop-sample", "set-clearance-area"]);
+const SETUP_TYPES = new Set(["save-briefing", "save-scope", "save-scope-change", "save-inspection", "save-recheck"]);
+const TYPES = new Set(["check-in", "add-note", "check-out", "start-sample", "stop-sample", "set-clearance-area", ...SETUP_TYPES]);
+
+export const isSetupRequest = (r: FieldSaveRequest): r is SetupRequest => SETUP_TYPES.has(r.type);
 
 /** Whether this save can wait on the phone (a new worker's details never do). */
 export function canWait(r: FieldSaveRequest): r is WaitingRequest {
@@ -52,7 +60,64 @@ export function keyOf(r: WaitingRequest): string {
       return `${r.type}:${r.sampleId}`;
     case "set-clearance-area":
       return `${r.type}:${r.areaId}`;
+    case "save-briefing":
+      return `${r.type}:${r.briefingId}`;
+    case "save-scope":
+      // Adding to today's scope later reuses the scope's id: each batch of items is its own entry.
+      return `${r.type}:${r.scopeId}:${r.items[0]?.id ?? "none"}`;
+    case "save-scope-change":
+      return `${r.type}:${r.changeId}`;
+    case "save-inspection":
+      return `${r.type}:${r.inspectionId}`;
+    case "save-recheck":
+      return `${r.type}:${r.recheckId}`;
   }
+}
+
+/** The ids other entries can build on. */
+function provides(r: WaitingRequest): string[] {
+  switch (r.type) {
+    case "save-briefing":
+      return [r.briefingId];
+    case "save-scope":
+      return [...r.items.map((i) => i.id), ...r.newMaterials.map((m) => m.id)];
+    case "save-scope-change":
+      return [r.materialRowId];
+    case "save-inspection":
+      return [r.inspectionId];
+    default:
+      return [];
+  }
+}
+
+function needs(r: WaitingRequest): string[] {
+  switch (r.type) {
+    case "save-scope":
+      return [r.briefingId, ...r.items.flatMap((i) => (i.materialId ? [i.materialId] : []))];
+    case "save-scope-change":
+      return [r.scopeItemId];
+    case "save-inspection":
+      return [r.briefingId];
+    case "save-recheck":
+      return [r.inspectionId];
+    default:
+      return [];
+  }
+}
+
+/** Would this entry, added to the end of the list, wait behind one the server turned down? */
+export function heldBehind(list: Waiting[], userId: string, r: WaitingRequest): boolean {
+  const stuck = list.filter((w) => w.userId === userId && (w.refused !== null || isHeld(list, w)));
+  // After check-out the visit takes no more entries: its setup is sorted out first.
+  if (r.type === "check-out") return stuck.some((w) => isSetupRequest(w.request) && w.request.visitId === r.visitId);
+  const wanted = needs(r);
+  return wanted.length > 0 && stuck.some((w) => provides(w.request).some((id) => wanted.includes(id)));
+}
+
+/** Is this entry held behind an earlier one the server turned down? */
+export function isHeld(list: Waiting[], w: Waiting): boolean {
+  const at = list.findIndex((x) => x.key === w.key);
+  return heldBehind(list.slice(0, Math.max(at, 0)), w.userId, w.request);
 }
 
 /** The time the entry happened: the tap, or the time typed with a reason (a containment size has none: when it was kept). */
@@ -76,6 +141,16 @@ export function describe(r: WaitingRequest): string {
       return `Stop pump · post flow ${r.flowPost} LPM`;
     case "set-clearance-area":
       return `Containment size · ${r.workArea} · ${r.squareFeet} SF`;
+    case "save-briefing":
+      return `Supervisor briefing · ${r.workArea} · ${r.answers.supervisorName}`;
+    case "save-scope":
+      return `Today's scope · ${r.noRemoval ? "no removal today" : `${r.items.length} ${r.items.length === 1 ? "material" : "materials"}`}`;
+    case "save-scope-change":
+      return `Scope change · ${r.material} · ${r.location} · approved by ${r.approvedBy}`;
+    case "save-inspection":
+      return `Pre-work inspection${"typed" in r.manometer ? ` · manometer ${r.manometer.typed}` : ""} · ${r.workAuthorized ? "work authorized" : "work not authorized"}`;
+    case "save-recheck":
+      return `Re-check${r.typed === null ? "" : ` · manometer ${r.typed}`} · fixed: ${r.fix} · ${r.workAuthorized ? "work authorized" : "work still stopped"}`;
   }
 }
 
@@ -98,8 +173,8 @@ export function retryWaiting(store: Store, key: string): void {
   store.write(store.read().map((w) => (w.key === key ? { ...w, refused: null, tries: 0 } : w)));
 }
 
-/** This person's entries still to send (not turned down), in order. */
-export const stillToSend = (list: Waiting[], userId: string) => list.filter((w) => w.userId === userId && w.refused === null);
+/** This person's entries still to send (not turned down, or held behind one that was), in order. */
+export const stillToSend = (list: Waiting[], userId: string) => list.filter((w) => w.userId === userId && w.refused === null && !isHeld(list, w));
 
 export function removeWaiting(store: Store, key: string): void {
   store.write(store.read().filter((w) => w.key !== key));

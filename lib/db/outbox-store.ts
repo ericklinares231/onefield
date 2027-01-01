@@ -4,7 +4,7 @@
 // function every field screen uses.
 import { createContext, useSyncExternalStore } from "react";
 import { saveField } from "./use-field-save";
-import { addWaiting, keyOf, sendInOrder, stillToSend, type Store, type Waiting, type WaitingRequest } from "./outbox";
+import { addWaiting, heldBehind, keyOf, sendInOrder, stillToSend, type Store, type Waiting, type WaitingRequest } from "./outbox";
 
 const KEY = "onefield.outbox";
 const CHANGED = "onefield-outbox-changed";
@@ -58,6 +58,9 @@ export function keepWaiting(userId: string, firmId: string, request: WaitingRequ
 }
 
 export const hasWaiting = (userId: string) => stillToSend(phoneStore.read(), userId).length > 0;
+
+/** Would this save wait behind one the server turned down (a briefing, or setup before a check-out)? */
+export const wouldBeHeld = (userId: string, request: WaitingRequest) => heldBehind(phoneStore.read(), userId, request);
 
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGED, onChange);

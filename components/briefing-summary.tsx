@@ -3,6 +3,7 @@
 import { BRIEFING_GROUPS, briefingChanges, briefingFlags, describeGroup, GROUP_LABEL } from "@/lib/checks/briefing";
 import type { BriefingRecord } from "@/lib/db/morning-setup";
 import { LocalTime } from "./local-time";
+import { SavedTime } from "./saved-time";
 import { Flag } from "./flag";
 import styles from "./ui.module.css";
 
@@ -47,7 +48,7 @@ export function BriefingSummary({ briefing, previous }: { briefing: BriefingReco
       ))}
       {briefing.enteredLater && (
         <Flag kind="review">
-          Entered later (saved <LocalTime iso={briefing.savedAt} />): {briefing.laterReason}
+          Entered later (<SavedTime iso={briefing.savedAt} />): {briefing.laterReason}
         </Flag>
       )}
     </div>

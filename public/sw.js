@@ -1,9 +1,10 @@
 // OneField's service worker: offline step B (owner, 2026-12-31). Lets today's visit
-// screen and its Start a sample screen open with no signal.
+// screen, its Start a sample screen and its morning setup (step B2) open with no signal.
 //
 // What the phone keeps:
 // - the app's own files (code, styles, icons; no firm data), so the app can start;
-// - a copy of the visit you're checked in to, and its Start a sample screen, only
+// - a copy of the visit you're checked in to, its Start a sample screen and its
+//   morning setup (one copy for every ?area and ?step), only
 //   when the page marks itself as that visit (data-onefield-keep, components/
 //   keep-on-phone.tsx). Refreshed as the visit screen is used with signal; another
 //   job's copy is dropped; ignored after a day; deleted at check-out and sign-out
@@ -27,8 +28,9 @@ const MARK = /data-onefield-keep="([0-9a-f-]{36})"/;
 
 const visitPath = /^\/firms\/[^/]+\/jobs\/[^/]+\/visit$/;
 const samplePath = /^\/firms\/[^/]+\/jobs\/[^/]+\/visit\/samples\/new$/;
-const isKeptPath = (p) => visitPath.test(p) || samplePath.test(p);
-const visitOf = (p) => p.replace(/\/samples\/new$/, "");
+const setupPath = /^\/firms\/[^/]+\/jobs\/[^/]+\/visit\/setup$/;
+const isKeptPath = (p) => visitPath.test(p) || samplePath.test(p) || setupPath.test(p);
+const visitOf = (p) => p.replace(/\/(samples\/new|setup)$/, "");
 const isBuildFile = (p) => p.startsWith("/_next/static/");
 const isIcon = (p) => p.startsWith("/brand/") || p === "/icon.svg" || p === "/apple-icon.png" || p === "/favicon.ico";
 const isSignIn = (p) => p === "/login" || p.startsWith("/auth/");
@@ -150,6 +152,7 @@ async function keepOrForget(path, res, started) {
     const visit = visitOf(path);
     await cache.delete(visit);
     await cache.delete(`${visit}/samples/new`);
+    await cache.delete(`${visit}/setup`);
     return;
   }
   if (started < forgottenAt) return; // checked out or signed out meanwhile
@@ -167,8 +170,11 @@ async function keepOrForget(path, res, started) {
   await keepBuildFiles(text);
   if (started < forgottenAt) return;
   await cache.put(path, new Response(html, { headers: { "content-type": "text/html; charset=utf-8", "x-onefield-visit": visitId, "x-onefield-kept-at": keptAt } }));
-  // The visit's Start a sample screen too, so it opens with no signal.
-  if (visitPath.test(path)) await keepIfStale(`${path}/samples/new`);
+  // The visit's Start a sample screen and morning setup too, so they open with no signal.
+  if (visitPath.test(path)) {
+    await keepIfStale(`${path}/samples/new`);
+    await keepIfStale(`${path}/setup`);
+  }
 }
 
 /** The page's code and style files (no firm data), so a kept page can start with no signal; old builds' unused files go. */

@@ -5,13 +5,11 @@
 // with what the list says at that place. Later days start from the last scope
 // for this work area. Kept on the phone until the server confirms the save.
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import { ScopeSummary } from "@/components/scope-summary";
+import { SetupLink, useSetupDone } from "@/components/setup-link";
 import { Toggle } from "@/components/toggle";
 import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
@@ -41,7 +39,7 @@ export function ScopeForm(props: {
   areaHref: string;
 }) {
   const { firmId, visitId, briefingId, workArea, rows, existing, carried, areaHref } = props;
-  const router = useRouter();
+  const goOn = useSetupDone();
   const save = useFieldSave(firmId);
   const stored = useDraft<Saved>(`${visitId}:${workArea.toLowerCase()}:scope`, () => ({
     scopeId: existing?.id ?? crypto.randomUUID(),
@@ -75,11 +73,10 @@ export function ScopeForm(props: {
       workArea,
     );
 
-  function finish(sent: Pick[]) {
+  function finish(result: "saved" | "waiting", sent: Pick[]) {
     stored.clear();
     const flagged = sent.find((p) => needsScopeChange(statusOf(p)));
-    router.replace(flagged ? `${areaHref}&change=${flagged.itemId}` : areaHref);
-    router.refresh();
+    goOn(result, flagged ? `${areaHref}&change=${flagged.itemId}` : areaHref);
   }
 
   async function send(noRemoval: boolean) {
@@ -113,11 +110,11 @@ export function ScopeForm(props: {
         removalOther: p.removal.method === "other" ? p.removal.other.trim() : null,
       })),
     });
-    if (ok) finish(sent);
+    if (ok) finish(ok, sent);
   }
 
   const failure = failed && save.state.status === "failed" && (
-    <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish(picks))} onEdit={save.reset} />
+    <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish(ok, picks))} onEdit={save.reset} />
   );
 
   // --- How each is removed: one material per screen --------------------------
@@ -276,9 +273,9 @@ export function ScopeForm(props: {
             {busy ? "Saving…" : "No removal today (prep / setup only)"}
           </button>
         )}
-        <Link href={existing ? areaHref : props.skipHref} className={`${styles.secondary} ${f.buttonLink}`}>
+        <SetupLink href={existing ? areaHref : props.skipHref} className={`${styles.secondary} ${f.buttonLink}`}>
           {existing ? `Back to ${workArea}` : "Skip for now"}
-        </Link>
+        </SetupLink>
       </div>
       <BottomBar>
         {failure || (

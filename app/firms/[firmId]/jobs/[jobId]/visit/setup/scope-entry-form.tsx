@@ -6,8 +6,6 @@
 // (the reviewer confirms them before reports are signed) and straight into
 // today's scope. Rows entered on earlier days can be tapped again.
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
@@ -22,6 +20,7 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import type { ScopeRecord } from "@/lib/db/visit-scope";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { SetupLink, useSetupDone } from "@/components/setup-link";
 import { NO_REMOVAL_YET, RemovalPicker, removalProblem } from "./removal-picker";
 import { BLANK, type NewRow, SiteMaterialForm } from "./site-material-form";
 import { type CarriedScope, carriedPicks, type Pick, rowHint } from "./scope-picks";
@@ -51,7 +50,7 @@ export function ScopeEntryForm(props: {
   areaHref: string;
 }) {
   const { firmId, visitId, briefingId, workArea, rows, existing, carried, areaHref } = props;
-  const router = useRouter();
+  const goOn = useSetupDone();
   const save = useFieldSave(firmId);
   const stored = useDraft<Saved>(`${visitId}:${workArea.toLowerCase()}:scope-entry`, () => ({
     scopeId: existing?.id ?? crypto.randomUUID(),
@@ -82,10 +81,9 @@ export function ScopeEntryForm(props: {
   const togglePick = (id: string, on: boolean) =>
     patch({ picks: on ? [...picks, { itemId: crypto.randomUUID(), materialId: id, typedMaterial: null, typedLocation: null, removal: NO_REMOVAL_YET }] : picks.filter((p) => p.materialId !== id) });
 
-  function finish() {
+  function finish(result: "saved" | "waiting") {
     stored.clear();
-    router.replace(areaHref);
-    router.refresh();
+    goOn(result, areaHref);
   }
 
   async function send(noRemoval: boolean) {
@@ -122,11 +120,11 @@ export function ScopeEntryForm(props: {
         removalOther: p.removal.method === "other" ? p.removal.other.trim() : null,
       })),
     });
-    if (ok) finish();
+    if (ok) finish(ok);
   }
 
   const failure = failed && save.state.status === "failed" && (
-    <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
+    <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish(ok))} onEdit={save.reset} />
   );
 
   // --- Where today's scope came from (asked once, before the first new row) --
@@ -276,9 +274,9 @@ export function ScopeEntryForm(props: {
             {busy ? "Saving…" : "No removal today (prep / setup only)"}
           </button>
         )}
-        <Link href={existing ? areaHref : props.skipHref} className={`${styles.secondary} ${f.buttonLink}`}>
+        <SetupLink href={existing ? areaHref : props.skipHref} className={`${styles.secondary} ${f.buttonLink}`}>
           {existing ? `Back to ${workArea}` : "Skip for now"}
-        </Link>
+        </SetupLink>
       </div>
       <BottomBar>
         {failure || (

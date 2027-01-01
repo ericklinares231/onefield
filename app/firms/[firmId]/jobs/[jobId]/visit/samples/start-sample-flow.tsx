@@ -28,6 +28,7 @@ import { enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/enter
 import { SaveStatus } from "@/components/save-status";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 import { useWaitingList } from "@/lib/db/outbox-store";
+import { useSetupAreas } from "@/lib/db/use-setup-data";
 import { StartWaiting } from "./start-waiting";
 import { NoSignalBanner } from "@/components/no-signal-banner";
 
@@ -65,7 +66,8 @@ type Props = {
   workers: JobWorker[];
 };
 
-export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas, sizes, workers }: Props) {
+export function StartSampleFlow({ firmId, visitId, visitHref, types, workAreas: loadedAreas, sizes, workers }: Props) {
+  const workAreas = useSetupAreas(loadedAreas, visitId);
   const router = useRouter();
   const save = useFieldSave(firmId);
   const draft = useDraft<Draft>(`${visitId}:sample`, () => ({

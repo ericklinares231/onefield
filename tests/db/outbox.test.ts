@@ -2,7 +2,7 @@
 // stops with no signal, a turned-down entry doesn't hold up the next, nothing twice,
 // only the person who tapped it sends it, a new worker's details never wait.
 import { describe, expect, it } from "vitest";
-import { addWaiting, canWait, describe as describeEntry, keyOf, MAX_TRIES, NOT_SENT_AFTER_TRIES, retryWaiting, sendInOrder, stillToSend, timeOf, type SendResult, type Store, type Waiting, type WaitingRequest } from "@/lib/db/outbox";
+import { addWaiting, canWait, describe as describeEntry, heldBehind, isHeld, keyOf, MAX_TRIES, NOT_SENT_AFTER_TRIES, retryWaiting, sendInOrder, stillToSend, timeOf, type SendResult, type Store, type Waiting, type WaitingRequest } from "@/lib/db/outbox";
 
 const VISIT = "00000000-0000-4000-8000-000000000001";
 const ME = "user-me";
@@ -41,7 +41,7 @@ const ok: SendResult = { ok: true };
 const noSignal: SendResult = { ok: false, message: "Not saved.", reached: false };
 
 describe("what can wait on the phone", () => {
-  it("the live taps can; morning setup, counts and photos can't", () => {
+  it("the live taps can; counts and photos can't", () => {
     expect([checkIn, note("n1"), startPump, stopPump].every(canWait)).toBe(true);
     expect(canWait({ type: "check-out", visitId: VISIT, tappedAt: "x", enteredLater: null })).toBe(true);
     expect(canWait({ type: "count-sample", countId: "c", sampleId: "s-1", visitId: VISIT, fibers: "8.5", fields: "100", recountReason: null })).toBe(false);
@@ -159,5 +159,48 @@ describe("sending", () => {
     await sendInOrder(s, ME, async (w) => (sent.push(w.key), ok));
     expect(sent).toEqual([keyOf(note("mine"))]);
     expect(s.list.map((w) => w.userId)).toEqual(["someone-else"]);
+  });
+});
+
+describe("morning setup waits too (offline step B2)", () => {
+  const live = { visitId: VISIT, tappedAt: "2026-12-31T12:00:00.000Z", enteredLater: null };
+  const briefing = { type: "save-briefing", briefingId: "b1", workArea: "Kitchen", answers: { supervisorName: "Test Supervisor" }, carriedFrom: null, confirmations: null, ...live } as unknown as WaitingRequest;
+  const inspection: WaitingRequest = { type: "save-inspection", inspectionId: "i1", briefingId: "b1", ...live, manometer: { typed: "-0.012" }, crew: { licensed: true, workers: "3" }, items: [], workAuthorized: false, notAuthorizedReason: null };
+  const recheck: WaitingRequest = { type: "save-recheck", recheckId: "r1", inspectionId: "i1", ...live, cause: "Hose off", fix: "Hose taped", typed: "-0.025", workAuthorized: true };
+  const out: WaitingRequest = { type: "check-out", visitId: VISIT, tappedAt: "2026-12-31T19:00:00.000Z", enteredLater: null };
+  const turnDown = (type: string) => async (w: Waiting): Promise<SendResult> => (w.request.type === type ? { ok: false, message: "Turned down." } : ok);
+
+  it("sent in order", async () => {
+    const s = memory();
+    for (const r of [briefing, inspection, recheck]) add(s, r);
+    const sent: string[] = [];
+    await sendInOrder(s, ME, async (w) => (sent.push(w.request.type), ok));
+    expect(sent).toEqual(["save-briefing", "save-inspection", "save-recheck"]);
+  });
+  it("a turned-down briefing holds what builds on it and the check-out, not a note; nothing held is sent", async () => {
+    const s = memory();
+    for (const r of [briefing, inspection, recheck, note("n1"), out]) add(s, r);
+    await sendInOrder(s, ME, turnDown("save-briefing"));
+    expect(s.list.map((w) => [w.request.type, w.refused !== null, isHeld(s.list, w)])).toEqual([
+      ["save-briefing", true, false],
+      ["save-inspection", false, true],
+      ["save-recheck", false, true],
+      ["check-out", false, true],
+    ]);
+    expect(stillToSend(s.list, ME)).toEqual([]);
+    expect(heldBehind(s.list, ME, out)).toBe(true);
+    expect(heldBehind(s.list, "someone-else", out)).toBe(false);
+  });
+  it("try again that works lets the rest go", async () => {
+    const s = memory();
+    for (const r of [briefing, inspection, recheck, out]) add(s, r);
+    await sendInOrder(s, ME, turnDown("save-briefing"));
+    retryWaiting(s, "save-briefing:b1");
+    expect((await sendInOrder(s, ME, async () => ok)).sent).toBe(4);
+    expect(s.list).toEqual([]);
+  });
+  it("adding to today's scope twice is two entries", () => {
+    const scope = (item: string) => ({ type: "save-scope", scopeId: "s1", items: [{ id: item }] }) as unknown as WaitingRequest;
+    expect(keyOf(scope("x1"))).not.toBe(keyOf(scope("x2")));
   });
 });

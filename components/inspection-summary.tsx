@@ -6,6 +6,7 @@ import { inspectionBullets, itemsFor } from "@/lib/checklists/pre-work";
 import { type RecheckRecord, workStatus } from "@/lib/checks/work-status";
 import type { BriefingRecord, InspectionRecord } from "@/lib/db/morning-setup";
 import { LocalTime } from "./local-time";
+import { SavedTime } from "./saved-time";
 import { Flag } from "./flag";
 import styles from "./ui.module.css";
 
@@ -72,7 +73,7 @@ export function InspectionSummary({
       )}
       {inspection.enteredLater && (
         <Flag kind="review">
-          Entered later (saved <LocalTime iso={inspection.savedAt} />): {inspection.laterReason}
+          Entered later (<SavedTime iso={inspection.savedAt} />): {inspection.laterReason}
         </Flag>
       )}
     </div>
@@ -92,7 +93,7 @@ export function RecheckSummary({ recheck: r, workArea }: { recheck: RecheckRecor
       {r.workAuthorized ? " Work authorized." : " Work still stopped."}
       {r.enteredLater && (
         <>
-          {" "}Entered later (saved <LocalTime iso={r.savedAt} />): {r.laterReason}
+          {" "}Entered later (<SavedTime iso={r.savedAt} />): {r.laterReason}
         </>
       )}
     </>

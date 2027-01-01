@@ -5,8 +5,6 @@
 // and nothing saves until every line is tapped. Answers stay on the phone
 // until the server confirms the save.
 
-import { useRouter } from "next/navigation";
-
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
@@ -29,6 +27,7 @@ import { SaveStatus } from "@/components/save-status";
 import { blankDraft, type Draft, draftFrom, draftToAnswers, GroupEditor, groupProblem } from "./briefing-editors";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 import { PartPicker } from "@/components/part-picker";
+import { useSetupDone } from "@/components/setup-link";
 
 export type PreviousBriefing = { id: string; at: string; answers: BriefingAnswers };
 
@@ -51,7 +50,7 @@ export function BriefingForm(props: {
   laterHref: string;
 }) {
   const { firmId, visitId, workArea, previous } = props;
-  const router = useRouter();
+  const goOn = useSetupDone();
   const save = useFieldSave(firmId);
   const stored = useDraft<Saved>(`${visitId}:${workArea.toLowerCase()}:briefing`, () => ({
     briefingId: crypto.randomUUID(),
@@ -68,11 +67,10 @@ export function BriefingForm(props: {
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
-  const finish = () => {
+  const finish = (result: "saved" | "waiting") => {
     stored.clear();
     // On to step 2 (today's scope).
-    router.replace(`?area=${encodeURIComponent(workArea)}`);
-    router.refresh();
+    goOn(result, `?area=${encodeURIComponent(workArea)}`);
   };
 
   const asAnswers = draftToAnswers(draft);
@@ -130,7 +128,7 @@ export function BriefingForm(props: {
       carriedFrom: previous?.id ?? null,
       confirmations: previous ? allTaps : null,
     });
-    if (ok) finish();
+    if (ok) finish(ok);
   }
 
   return (
@@ -205,7 +203,7 @@ export function BriefingForm(props: {
 
       <BottomBar>
         {failed ? (
-          <SaveStatus message={save.state.status === "failed" ? save.state.message : null} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
+          <SaveStatus message={save.state.status === "failed" ? save.state.message : null} onRetry={() => void save.retry().then((ok) => ok && finish(ok))} onEdit={save.reset} />
         ) : lastScreen ? (
           <button type="button" onClick={submit} disabled={busy} className={styles.primary}>
             {busy ? "Saving…" : "Save briefing · next: today's scope"}

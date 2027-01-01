@@ -175,6 +175,14 @@ export async function latestScopeFor(
   return scope ?? null;
 }
 
+/** The latest scope of each work area from the job's other visits (what a new day's scope starts from). */
+export async function lastScopesByArea(firmId: string, jobId: string, visitId: string, jobBriefings: BriefingRecord[]): Promise<{ workArea: string; scope: ScopeRecord }[]> {
+  const areas: string[] = [];
+  for (const b of jobBriefings) if (b.visitId !== visitId && !areas.some((a) => sameWorkArea(a, b.workArea))) areas.push(b.workArea);
+  const found = await Promise.all(areas.map(async (workArea) => ({ workArea, scope: await latestScopeFor(firmId, jobId, workArea, visitId, jobBriefings) })));
+  return found.flatMap(({ workArea, scope }) => (scope ? [{ workArea, scope }] : []));
+}
+
 /** Who has approved scope changes on this job before (tap choices for the next one). */
 export async function listJobApprovers(firmId: string, jobId: string): Promise<string[]> {
   if (!isUuid(jobId)) return [];
