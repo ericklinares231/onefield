@@ -38,10 +38,14 @@ export const NOT_SAVED = "Not saved. Check your connection and tap to retry.";
 
 /**
  * No signal: the request never got an answer (the browser's fetch fails with a TypeError,
- * or the phone says it's offline). Any other error (the server failed, or the page is
+ * it was cut off, or the phone says it's offline). Any other error (the server failed, or the page is
  * from before an update) reached the server: it's shown, and never left waiting.
  */
-const noSignal = (e: unknown) => e instanceof TypeError || (typeof navigator !== "undefined" && navigator.onLine === false);
+const noSignal = (e: unknown) =>
+  e instanceof TypeError ||
+  // Cut off by the page reloading or closing: unknown whether it arrived, so sent again (same id: never twice).
+  (e instanceof DOMException && e.name === "AbortError") ||
+  (typeof navigator !== "undefined" && navigator.onLine === false);
 
 /** `reached: false`: the server couldn't be reached (no signal). */
 export async function saveField(firmId: string, request: FieldSaveRequest): Promise<FieldSaveResult & { reached?: boolean }> {

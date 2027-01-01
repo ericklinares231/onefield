@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/db/session";
 import { getMyOpenVisit } from "@/lib/db/visits";
 import { listJobWorkers } from "@/lib/db/workers";
 import { OutboxProvider } from "@/components/outbox-provider";
+import { KeepOnPhone } from "@/components/keep-on-phone";
 import { StartSampleFlow } from "../start-sample-flow";
 
 /** Start a sample on today's visit (the tech checked in on this job). */
@@ -32,6 +33,7 @@ export default async function NewSamplePage({ params }: PageProps<"/firms/[firmI
   // Start pump can wait on the phone with no signal here (offline step A).
   return (
     <OutboxProvider userId={user.id}>
+    <KeepOnPhone visitId={open.id} />
     <StartSampleFlow
       firmId={firmId}
       visitId={open.id}

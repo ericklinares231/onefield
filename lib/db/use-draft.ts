@@ -35,8 +35,14 @@ function write<T>(key: string, value: T): void {
   }
 }
 
-/** Deletes every draft on this phone (after check-out and before sign-out), photos included; resolves when done. */
+/** Deletes every draft on this phone (after check-out and before sign-out), photos and the kept copy of the visit included; resolves when done. */
 export async function clearAllDrafts(): Promise<void> {
+  try {
+    // The copy of today's visit kept for no signal (public/sw.js, offline step B).
+    if ("caches" in window) await caches.delete("onefield-visit");
+  } catch {
+    // Nothing kept.
+  }
   try {
     for (const k of Object.keys(window.localStorage)) if (k.startsWith(PREFIX)) window.localStorage.removeItem(k);
   } catch {
