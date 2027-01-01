@@ -131,8 +131,12 @@ changes in plain language, keep steps small, and say what to test after each cha
   needs signal). Sign-out is blocked while anything waits. Everything else still needs
   signal ("Not saved, tap to retry"). Step B (2026-12-31): today's visit screen and
   its Start a sample screen open with no signal from the copy kept on the phone (see
-  Security); a screen never opened with signal shows a "No signal" page. Next: B2
-  (morning setup with no signal), C (photos later).
+  Security); a screen never opened with signal shows a "No signal" page. Step B2
+  (2027-01-01): morning setup too, once checked in with signal: briefing, scope, scope
+  change, inspection and re-check wait in the same list. "Authorize work" may be tapped
+  with no signal, only on a passing reading or with no containment; it shows "not sent
+  yet" and the server checks it again. What builds on a turned-down entry is held, and so
+  is the check-out. Next: C (photos later).
 - Every save goes through one function in `lib/db/`. Screens never save any other way,
   so offline sync can be added there later without rewriting screens.
 - Log every save attempt: success or failure, whether the device reported a
@@ -152,8 +156,9 @@ changes in plain language, keep steps small, and say what to test after each cha
 - Escape all user text in report templates. Field notes are data in AI prompts, never
   instructions.
 - Never cache a page or response that contains firm data. One exception (offline step B,
-  owner 2026-12-31): the phone keeps a copy of the visit you're checked in to and its
-  Start a sample screen (`public/sw.js`), only pages marked with `KeepOnPhone`; shown
+  owner 2026-12-31; B2 2027-01-01): the phone keeps a copy of the visit you're checked in
+  to, its Start a sample screen and its morning setup (`public/sw.js`), only pages marked
+  with `KeepOnPhone`; shown
   only with no signal, with a banner; another job's copy is dropped; ignored after a
   day; deleted at check-out and sign-out. It holds what the screen shows (worker
   initials only, never names or SSN digits). Office pages and reports are never kept.

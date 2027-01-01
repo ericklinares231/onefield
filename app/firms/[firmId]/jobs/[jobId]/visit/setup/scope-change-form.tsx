@@ -4,8 +4,6 @@
 // also adds the material to the work area's list as "entered by tech" for the
 // reviewer to confirm. Two short screens; kept on the phone until saved.
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 import { ChoiceButtons } from "@/components/choice-buttons";
 import { BottomBar } from "@/components/field-page";
@@ -21,6 +19,7 @@ import { useFieldSave } from "@/lib/db/use-field-save";
 import type { ScopeChangeRecord, ScopeItemRecord } from "@/lib/db/visit-scope";
 import { EnteredLaterFields, enteredLaterFrom, type LaterState, NOT_LATER } from "@/components/entered-later-fields";
 import { SaveStatus } from "@/components/save-status";
+import { SetupLink, useSetupDone } from "@/components/setup-link";
 import { ListRecordsBox } from "./list-records-box";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 
@@ -44,13 +43,15 @@ export function ScopeChangeForm(props: {
   workArea: string;
   item: ScopeItemRecord;
   change: ScopeChangeRecord | null;
+  /** That change is still on this phone. */
+  notSent: boolean;
   rows: ListRow[];
   approvers: string[];
   /** Where to go once it's recorded (or "record later"). */
   next: string;
 }) {
   const { firmId, visitId, workArea, item, change, rows } = props;
-  const router = useRouter();
+  const goOn = useSetupDone();
   const save = useFieldSave(firmId);
   const row = item.materialId ? rows.find((r) => r.id === item.materialId) : undefined;
   const stored = useDraft<Saved>(`${visitId}:change:${item.id}`, () => ({
@@ -73,21 +74,21 @@ export function ScopeChangeForm(props: {
   const failed = save.state.status === "failed";
   const locked = busy || failed;
   const recordLater = (
-    <Link href={props.next} className={`${styles.secondary} ${f.buttonLink}`}>
+    <SetupLink href={props.next} className={`${styles.secondary} ${f.buttonLink}`}>
       Record it later (stays flagged)
-    </Link>
+    </SetupLink>
   );
 
   if (change) {
     return (
       <>
-        <Flag kind="ok">
-          Scope change recorded for {change.material} ({change.location}): approved by {change.approvedBy}, {change.basis}.
+        <Flag kind={props.notSent ? "waiting" : "ok"}>
+          Scope change {props.notSent ? "on this phone, not sent yet" : "recorded"} for {change.material} ({change.location}): approved by {change.approvedBy}, {change.basis}.
         </Flag>
         <BottomBar>
-          <Link href={props.next} className={styles.linkButton}>
+          <SetupLink href={props.next} className={styles.linkButton}>
             Continue
-          </Link>
+          </SetupLink>
         </BottomBar>
       </>
     );
@@ -99,10 +100,9 @@ export function ScopeChangeForm(props: {
     workArea,
   );
 
-  function finish() {
+  function finish(result: "saved" | "waiting") {
     stored.clear();
-    router.replace(props.next);
-    router.refresh();
+    goOn(result, props.next);
   }
 
   function toPart2() {
@@ -136,7 +136,7 @@ export function ScopeChangeForm(props: {
       quantity: d.quantity.trim() || null,
       unit: d.unit,
     });
-    if (ok) finish();
+    if (ok) finish(ok);
   }
 
   if (d.part === 1) {
@@ -221,7 +221,7 @@ export function ScopeChangeForm(props: {
       <FixProblem problem={problem} />
       <BottomBar>
         {failed && save.state.status === "failed" ? (
-          <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
+          <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish(ok))} onEdit={save.reset} />
         ) : (
           <button type="button" onClick={submit} disabled={busy} className={styles.primary}>
             {busy ? "Saving…" : "Save scope change"}

@@ -56,23 +56,29 @@ export type StepLink = {
   step: string | null;
   /** Plain words under the label. */
   note: string;
+  /** Done on this phone, but not sent yet: never shown as saved. */
+  notSent: boolean;
 };
+
+const ALL_SENT: AreaProgress = { briefing: false, scope: false, inspection: false };
+const NOT_SENT_NOTE = "On this phone, not sent yet";
 
 /**
  * Every part of a work area's setup, so the tech can open any of them directly
  * (owner, 2026-12-12). The briefing comes first: the scope and the inspection
  * depend on its answers (the inspection's checklist and manometer follow the
  * containment), so they say so until it's saved.
+ * `waiting`: the parts still on this phone, not sent yet (offline step B2).
  */
-export function setupLinks(p: AreaProgress, work: WorkStatus | null): StepLink[] {
+export function setupLinks(p: AreaProgress, work: WorkStatus | null, waiting: AreaProgress = ALL_SENT): StepLink[] {
   const needs = "After the briefing";
   const links: StepLink[] = [
-    { key: "briefing", label: STEP_LABEL.briefing, state: p.briefing ? "done" : "open", step: null, note: p.briefing ? "Saved" : "Start here" },
-    { key: "scope", label: STEP_LABEL.scope, state: !p.briefing ? "locked" : p.scope ? "done" : "open", step: "scope", note: !p.briefing ? needs : p.scope ? "Saved · tap to add more" : "Can be skipped and added later" },
-    { key: "inspection", label: STEP_LABEL.inspection, state: !p.briefing ? "locked" : p.inspection ? "done" : "open", step: p.inspection ? null : "inspection", note: !p.briefing ? needs : p.inspection ? "Saved" : "Not done yet" },
+    { key: "briefing", label: STEP_LABEL.briefing, state: p.briefing ? "done" : "open", step: null, note: waiting.briefing ? NOT_SENT_NOTE : p.briefing ? "Saved" : "Start here", notSent: waiting.briefing },
+    { key: "scope", label: STEP_LABEL.scope, state: !p.briefing ? "locked" : p.scope ? "done" : "open", step: "scope", note: !p.briefing ? needs : waiting.scope ? `${NOT_SENT_NOTE} · tap to add more` : p.scope ? "Saved · tap to add more" : "Can be skipped and added later", notSent: waiting.scope },
+    { key: "inspection", label: STEP_LABEL.inspection, state: !p.briefing ? "locked" : p.inspection ? "done" : "open", step: p.inspection ? null : "inspection", note: !p.briefing ? needs : waiting.inspection ? NOT_SENT_NOTE : p.inspection ? "Saved" : "Not done yet", notSent: waiting.inspection },
   ];
   if (p.inspection && work && !work.authorized) {
-    links.push({ key: "recheck", label: "Fix and check again", state: "open", step: "recheck", note: work.stop === "other" ? "Work not authorized yet" : "Work is stopped" });
+    links.push({ key: "recheck", label: "Fix and check again", state: "open", step: "recheck", note: work.stop === "other" ? "Work not authorized yet" : "Work is stopped", notSent: false });
   }
   return links;
 }

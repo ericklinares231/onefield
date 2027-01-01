@@ -6,6 +6,7 @@ import { inspectionBullets, itemsFor } from "@/lib/checklists/pre-work";
 import { type RecheckRecord, workStatus } from "@/lib/checks/work-status";
 import type { BriefingRecord, InspectionRecord } from "@/lib/db/morning-setup";
 import { LocalTime } from "./local-time";
+import { SavedTime } from "./saved-time";
 import { Flag } from "./flag";
 import styles from "./ui.module.css";
 
@@ -17,10 +18,13 @@ export function InspectionSummary({
   inspection,
   briefing,
   rechecks = "inline",
+  authorizationNotSent = false,
 }: {
   inspection: InspectionRecord;
   briefing: BriefingRecord;
   rechecks?: "inline" | "apart";
+  /** The work authorization is still on this phone (offline step B2): never shown as done. */
+  authorizationNotSent?: boolean;
 }) {
   const bullets = inspectionBullets(inspection.items, briefing.answers, briefing.workArea);
   const pressure = checkPressure(inspection.manometer);
@@ -60,19 +64,19 @@ export function InspectionSummary({
         </Flag>
       )}
       {inspection.workAuthorized ? (
-        <span>Work authorized to start.</span>
+        <span>{authorizationNotSent ? "Work authorized on this phone, not sent yet." : "Work authorized to start."}</span>
       ) : (
         <Flag kind="review">At the inspection: {inspection.notAuthorizedReason}</Flag>
       )}
       {rechecks === "inline" && inspection.rechecks.map((r) => <RecheckSummary key={r.id} recheck={r} />)}
       {rechecks === "inline" && work.authorized && work.byRecheck && (
-        <Flag kind="ok">
-          Work authorized at <LocalTime iso={work.at} /> after a re-check.
+        <Flag kind={authorizationNotSent ? "waiting" : "ok"}>
+          Work authorized {authorizationNotSent ? "on this phone " : ""}at <LocalTime iso={work.at} /> after a re-check{authorizationNotSent ? ", not sent yet" : ""}.
         </Flag>
       )}
       {inspection.enteredLater && (
         <Flag kind="review">
-          Entered later (saved <LocalTime iso={inspection.savedAt} />): {inspection.laterReason}
+          Entered later (<SavedTime iso={inspection.savedAt} />): {inspection.laterReason}
         </Flag>
       )}
     </div>
@@ -92,7 +96,7 @@ export function RecheckSummary({ recheck: r, workArea }: { recheck: RecheckRecor
       {r.workAuthorized ? " Work authorized." : " Work still stopped."}
       {r.enteredLater && (
         <>
-          {" "}Entered later (saved <LocalTime iso={r.savedAt} />): {r.laterReason}
+          {" "}Entered later (<SavedTime iso={r.savedAt} />): {r.laterReason}
         </>
       )}
     </>

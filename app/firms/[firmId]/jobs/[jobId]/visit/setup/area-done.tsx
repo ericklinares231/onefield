@@ -7,6 +7,7 @@ import { Flag } from "@/components/flag";
 import { InspectionSummary } from "@/components/inspection-summary";
 import { LocalTime } from "@/components/local-time";
 import { ScopeSummary } from "@/components/scope-summary";
+import { SetupLink } from "@/components/setup-link";
 import f from "@/components/field.module.css";
 import styles from "@/components/ui.module.css";
 import { briefingFlags } from "@/lib/checks/briefing";
@@ -43,13 +44,18 @@ function countFlags(setup: MorningSetup, scope: ScopeRecord | null, rows: ListRo
   return n;
 }
 
-export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null; rows: ListRow[]; areaHref: string; visitHref: string }) {
+export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null; rows: ListRow[]; areaHref: string; visitHref: string; /** Ids of what's still on this phone. */ notSent: Set<string>; /** Part of it is still on this phone; `authorized`: the work authorization too. */ waiting: { any: boolean; authorized: boolean } }) {
   const { setup, scope, rows, areaHref } = props;
   const { briefing, inspection, previous, work } = setup;
   const flags = countFlags(setup, scope, rows);
   return (
     <>
-      {work?.authorized ? (
+      {work?.authorized && props.waiting.authorized ? (
+        <Flag kind="waiting" role="status">
+          <strong>{briefing.workArea}: work authorized on this phone at <LocalTime iso={work.at} />, not sent yet.</strong> It&apos;s sent by itself when
+          signal comes back. If OneField turns it down you&apos;ll see it here: stop work then.
+        </Flag>
+      ) : work?.authorized ? (
         <Flag kind="ok">
           <strong>{briefing.workArea} is set up.</strong> Work authorized at <LocalTime iso={work.at} />.
         </Flag>
@@ -63,9 +69,14 @@ export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null
         )
       )}
       {work && !work.authorized && (
-        <Link href={`${areaHref}&step=recheck`} className={`${styles.primary} ${f.buttonLink}`}>
+        <SetupLink href={`${areaHref}&step=recheck`} className={`${styles.primary} ${f.buttonLink}`}>
           Fix and check again
-        </Link>
+        </SetupLink>
+      )}
+      {props.waiting.any && !props.waiting.authorized && (
+        <Flag kind="waiting" role="status">
+          Kept on this phone, not saved yet. It&apos;s sent by itself when signal comes back.
+        </Flag>
       )}
       {flags > 0 ? (
         <Flag kind="review">
@@ -81,23 +92,23 @@ export function AreaDone(props: { setup: MorningSetup; scope: ScopeRecord | null
       <section className={`${styles.card} ${styles.stack}`}>
         <strong>Today&apos;s scope · {briefing.workArea}</strong>
         {scope ? (
-          <ScopeSummary scope={scope} rows={rows} workArea={briefing.workArea} changeHref={(id) => `${areaHref}&change=${id}`} />
+          <ScopeSummary notSent={props.notSent} scope={scope} rows={rows} workArea={briefing.workArea} changeHref={(id) => `${areaHref}&change=${id}`} />
         ) : (
           <Flag kind="info">Not entered. You can add it now or later today.</Flag>
         )}
       </section>
       {inspection && (
         <section className={styles.card}>
-          <InspectionSummary inspection={inspection} briefing={briefing} />
+          <InspectionSummary inspection={inspection} briefing={briefing} authorizationNotSent={props.waiting.authorized} />
         </section>
       )}
 
-      <Link href={`${areaHref}&step=scope`} className={`${styles.secondary} ${f.buttonLink}`}>
+      <SetupLink href={`${areaHref}&step=scope`} className={`${styles.secondary} ${f.buttonLink}`}>
         {scope ? "Add to today's scope" : "Enter today's scope"}
-      </Link>
-      <Link href="?" className={`${styles.secondary} ${f.buttonLink}`}>
+      </SetupLink>
+      <SetupLink href="?" className={`${styles.secondary} ${f.buttonLink}`}>
         Set up another work area
-      </Link>
+      </SetupLink>
       <BottomBar>
         <Link href={props.visitHref} className={styles.linkButton}>
           Back to today&apos;s visit

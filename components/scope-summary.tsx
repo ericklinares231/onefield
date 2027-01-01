@@ -1,18 +1,20 @@
 // Today's scope for one work area, read-only: each material with how it's
 // removed, and its flag (not on the list, scope change recorded, entered by
 // tech). Whether it's on the list is worked out now, never stored.
-import Link from "next/link";
 import { describeRemoval } from "@/lib/checklists/removal-methods";
 import { describeRow, type ListRow, needsScopeChange, scopeFlag, scopeStatus } from "@/lib/checks/scope";
 import type { ScopeRecord } from "@/lib/db/visit-scope";
 import { Flag } from "./flag";
-import { LocalTime } from "./local-time";
+import { SetupLink } from "./setup-link";
+import { SavedTime } from "./saved-time";
 import styles from "./ui.module.css";
 
 export function ScopeSummary(props: {
   scope: ScopeRecord;
   rows: ListRow[];
   workArea: string;
+  /** Ids of scope changes still on this phone (offline step B2). */
+  notSent?: Set<string>;
   /** On the tech's own screens: a link to record a missing scope change. */
   changeHref?: (itemId: string) => string;
 }) {
@@ -30,7 +32,7 @@ export function ScopeSummary(props: {
           workArea,
         );
         const change = scope.changes.find((c) => c.scopeItemId === item.id) ?? null;
-        const flag = scopeFlag(status, workArea, change);
+        const flag = scopeFlag(status, workArea, change, change !== null && props.notSent?.has(change.id));
         const name =
           status.kind === "on-list" || status.kind === "other-area" || status.kind === "no-area"
             ? describeRow(status.row)
@@ -45,13 +47,13 @@ export function ScopeSummary(props: {
             {flag && <Flag kind={flag.level}>{flag.text}</Flag>}
             {change?.basisNote && <span className={styles.muted}>Scope change note: {change.basisNote}</span>}
             {!change && needsScopeChange(status) && props.changeHref && (
-              <Link href={props.changeHref(item.id)} className={styles.linkButton}>
+              <SetupLink href={props.changeHref(item.id)} className={styles.linkButton}>
                 Record the scope change
-              </Link>
+              </SetupLink>
             )}
             {item.enteredLater && (
               <Flag kind="review">
-                Entered later (saved <LocalTime iso={item.savedAt} />): {item.laterReason}
+                Entered later (<SavedTime iso={item.savedAt} />): {item.laterReason}
               </Flag>
             )}
           </div>

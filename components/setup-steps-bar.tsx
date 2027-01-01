@@ -1,22 +1,22 @@
 // Every part of a work area's morning setup, each one tappable, so the tech
 // isn't walked one by one (owner, 2026-12-12). Saved parts show ✓; parts that
 // need the briefing first say so; "Fix and check again" appears when work is stopped.
-import Link from "next/link";
 import f from "@/components/field.module.css";
+import { SetupLink } from "@/components/setup-link";
 import styles from "@/components/ui.module.css";
 import { type AreaProgress, setupLinks } from "@/lib/checks/setup-steps";
 import type { WorkStatus } from "@/lib/checks/work-status";
 
 /** `folded`: on a step's own screen, one "All parts of setup" row that opens the list (fewer choices per screen). */
-export function SetupStepsBar(props: { workArea: string; progress: AreaProgress; work: WorkStatus | null; current: string; folded?: boolean }) {
+export function SetupStepsBar(props: { workArea: string; progress: AreaProgress; work: WorkStatus | null; current: string; folded?: boolean; waiting?: AreaProgress }) {
   const base = `?area=${encodeURIComponent(props.workArea)}`;
   const list = (
     <>
-      {setupLinks(props.progress, props.work).map((l) => {
+      {setupLinks(props.progress, props.work, props.waiting).map((l) => {
         const text = (
           <span className={f.toggleText}>
             <strong>
-              {l.state === "done" ? "✓ " : ""}
+              {l.state === "done" && !l.notSent ? "✓ " : ""}
               {l.label}
               {l.key === props.current ? " (open now)" : ""}
             </strong>
@@ -29,10 +29,10 @@ export function SetupStepsBar(props: { workArea: string; progress: AreaProgress;
             {text}
           </div>
         ) : (
-          <Link key={l.key} href={l.step ? `${base}&step=${l.step}` : base} className={f.rowLink}>
+          <SetupLink key={l.key} href={l.step ? `${base}&step=${l.step}` : base} className={f.rowLink}>
             {text}
             <span aria-hidden="true">›</span>
-          </Link>
+          </SetupLink>
         );
       })}
     </>

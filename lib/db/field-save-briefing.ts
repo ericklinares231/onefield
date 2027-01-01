@@ -4,10 +4,11 @@ import "server-only";
 // from the latest earlier one for that work area, with each line confirmed.
 
 import { checkBriefingAnswers, checkConfirmations } from "@/lib/checks/briefing";
+import { latestBriefingFor } from "@/lib/checks/setup-records";
 import { isUuid } from "@/lib/checks/uuid";
 import type { FieldSaveRequest } from "./field-save-types";
 import { entryTime, fail, loadMyOpenVisit, NOT_SAVED_RETRY, type Outcome, type Supabase } from "./field-save-shared";
-import { latestBriefingFor, listJobBriefings } from "./morning-setup";
+import { listJobBriefings } from "./morning-setup";
 
 const MAX_AREA = 120;
 const RELOAD = "Something changed since you opened this screen. Reload the page and check the briefing again.";

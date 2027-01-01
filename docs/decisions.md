@@ -28,6 +28,20 @@ deleting it when a decision changes.
   dashboard and the field screens, installable to the phone home screen. Why: no App
   Store review or Apple payment rules, works on Android and laptops, updates ship
   instantly.
+- **2027-01-01: Offline step B2: morning setup with no signal.** Once checked in with
+  signal, the whole setup works without it: the phone keeps one copy of the setup screen
+  (with the visit's: same rules, deleted at check-out and sign-out; it holds what the
+  screen shows, supervisor names and the material list included), works out the next step
+  itself, and puts the briefing, today's scope, scope changes, the inspection and
+  re-checks in "Waiting to send". **"Authorize work" may be tapped with no signal (owner's
+  choice)**, only on a passing reading or with no containment: it shows "authorized on
+  this phone, not sent yet" in amber, never as saved, and the server checks it again when
+  it arrives. Why: a crew in a basement can't wait for signal. Known limit: if the server
+  turns it down, work may already have started; the phone then shows "Work isn't
+  authorized" in red, and the office learns of it only once the phone has signal. An entry
+  that builds on a turned-down one is held behind it (one thing to fix, not three), and so
+  is the check-out, because a closed visit takes no more entries. A check-in that had no
+  signal itself still has to be sent before setup opens. No database change.
 - **2027-01-01: Security headers on every page (from the security review).** The app
   sends X-Frame-Options: DENY and Content-Security-Policy: frame-ancestors 'none' (it
   can't be put in a frame, so a Sign or Authorize button can't be clickjacked),

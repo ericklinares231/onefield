@@ -4,6 +4,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import f from "./field.module.css";
+import { SetupLink } from "./setup-link";
 import styles from "./ui.module.css";
 
 export function FieldPage(props: {
@@ -16,9 +17,15 @@ export function FieldPage(props: {
 }) {
   return (
     <main className={`${styles.page} ${f.fieldPage}`}>
-      <Link href={props.back.href} className={styles.back}>
-        ← {props.back.label}
-      </Link>
+      {props.back.href.startsWith("?") ? (
+        <SetupLink href={props.back.href} className={styles.back}>
+          ← {props.back.label}
+        </SetupLink>
+      ) : (
+        <Link href={props.back.href} className={styles.back}>
+          ← {props.back.label}
+        </Link>
+      )}
       <header className={styles.header}>
         {props.eyebrow && <p className={styles.muted}>{props.eyebrow}</p>}
         <h1 className={styles.title}>{props.title}</h1>

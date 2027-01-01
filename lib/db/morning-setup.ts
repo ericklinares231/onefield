@@ -119,12 +119,6 @@ export async function listJobBriefings(firmId: string, jobId: string): Promise<B
   return (data as BriefingRow[]).map(toBriefing);
 }
 
-/** The latest earlier briefing for this work area on another visit: the one a new briefing starts from. */
-export function latestBriefingFor(briefings: BriefingRecord[], workArea: string, visitId: string): BriefingRecord | null {
-  const matches = briefings.filter((b) => sameWorkArea(b.workArea, workArea) && b.visitId !== visitId);
-  return matches.length === 0 ? null : matches.reduce((a, b) => (Date.parse(b.at) > Date.parse(a.at) ? b : a));
-}
-
 /** Work areas to pick from: the job's material list and earlier briefings. */
 export async function workAreaChoices(firmId: string, jobId: string, briefings: BriefingRecord[]): Promise<string[]> {
   const materials = await listMaterials(firmId, jobId);

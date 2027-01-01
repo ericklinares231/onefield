@@ -4,16 +4,16 @@
 // the job's material list or earlier briefings, or type one and tap Start.
 
 import type { WorkStatus } from "@/lib/checks/work-status";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BottomBar } from "@/components/field-page";
 import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
+import { openSetup, SetupLink } from "@/components/setup-link";
 import styles from "@/components/ui.module.css";
 import { type AreaProgress, progressText } from "@/lib/checks/setup-steps";
 
-type Area = { workArea: string; progress: AreaProgress; work: WorkStatus | null };
+/** `notSent`: part of it is still on this phone. */
+type Area = { workArea: string; progress: AreaProgress; work: WorkStatus | null; notSent: boolean };
 
 /** Briefings started on this phone and not saved yet (Finish later), by their draft key. */
 function unfinishedBriefings(visitId: string): string[] {
@@ -28,7 +28,6 @@ function unfinishedBriefings(visitId: string): string[] {
 }
 
 export function WorkAreaPicker({ choices, areas, visitId }: { choices: string[]; areas: Area[]; visitId: string }) {
-  const router = useRouter();
   const [typed, setTyped] = useState("");
   const [unfinished, setUnfinished] = useState<string[]>([]);
   useEffect(() => {
@@ -37,7 +36,7 @@ export function WorkAreaPicker({ choices, areas, visitId }: { choices: string[];
   }, [visitId]);
   const isDone = (area: string) => areas.some((d) => d.workArea.trim().toLowerCase() === area.trim().toLowerCase());
   const open = choices.filter((c) => !isDone(c) && !unfinished.includes(c.trim().toLowerCase()));
-  const start = (area: string) => router.push(`?area=${encodeURIComponent(area.trim())}`);
+  const start = (area: string) => openSetup(`?area=${encodeURIComponent(area.trim())}`);
   const chosen = typed.trim() || null;
 
   // The draft key is lower case: show the name as listed when it's one of the choices.
@@ -65,13 +64,16 @@ export function WorkAreaPicker({ choices, areas, visitId }: { choices: string[];
         <section className={`${styles.card} ${styles.stack}`}>
           <h2 className={styles.h2}>Today</h2>
           {areas.map((a) => (
-            <Link key={a.workArea} href={`?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>
+            <SetupLink key={a.workArea} href={`?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>
               <span className={f.toggleText}>
                 <strong>{a.workArea}</strong>
-                <span className={f.toggleHint}>{progressText(a.progress, a.work)}</span>
+                <span className={f.toggleHint}>
+                  {progressText(a.progress, a.work)}
+                  {a.notSent ? " · on this phone, not sent yet" : ""}
+                </span>
               </span>
               <span aria-hidden="true">›</span>
-            </Link>
+            </SetupLink>
           ))}
         </section>
       )}

@@ -5,7 +5,6 @@ import f from "@/components/field.module.css";
 import { Flag } from "@/components/flag";
 import { LocalTime } from "@/components/local-time";
 import styles from "@/components/ui.module.css";
-import { progressText } from "@/lib/checks/setup-steps";
 import { listAssignments } from "@/lib/db/job-people";
 import { getJob, takesFieldWork } from "@/lib/db/jobs";
 import { requireFirmRole } from "@/lib/db/memberships";
@@ -13,7 +12,6 @@ import { listVisitMorningSetup } from "@/lib/db/morning-setup";
 import { requireUser } from "@/lib/db/session";
 import { myFullName } from "@/lib/db/signoffs";
 import { isRunning } from "@/lib/checks/samples";
-import { stoppedText } from "@/lib/checks/work-status";
 import { listClearanceAreas, listVisitCounts, listVisitSamples } from "@/lib/db/samples";
 import { listJobActivities, listJobMinimumChanges, listMinimumVersions } from "@/lib/db/minimums";
 import { listJobWorkers } from "@/lib/db/workers";
@@ -23,12 +21,14 @@ import { listVisitScopes } from "@/lib/db/visit-scope";
 import { getMyOpenVisit, listVisitLog } from "@/lib/db/visits";
 import { CheckInArea } from "./check-in-area";
 import { OutboxProvider } from "@/components/outbox-provider";
+import { AfterCheckOut } from "@/components/after-check-out";
 import { KeepOnPhone } from "@/components/keep-on-phone";
 import { NoSignalBanner } from "@/components/no-signal-banner";
 import { WaitingPanel } from "@/components/waiting-panel";
 import { WaitingSamples } from "@/components/waiting-samples";
 import { CheckOutForm } from "./checkout-form";
 import { NoteForm } from "./note-form";
+import { ContinueSetup, SetupToday } from "./setup-today";
 import { VisitQuickActions } from "@/components/visit-quick-actions";
 import { SamplesSection } from "@/components/samples-section";
 import { PhotosSection } from "@/components/photos-section";
@@ -66,18 +66,8 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
   const needs = new Map(minimums.areas.map((a) => [a.workArea, a.clearanceNeed]));
 
   const setupHref = `/firms/${firmId}/jobs/${jobId}/visit/setup`;
-  const areas = setups.map((s) => {
-    const scope = scopes.find((x) => x.briefingId === s.briefing.id) ?? null;
-    const progress = { briefing: true, scope: scope !== null, inspection: s.inspection !== null };
-    return {
-      workArea: s.briefing.workArea,
-      done: progress.inspection,
-      text: progressText(progress, s.work),
-      notAuthorized: s.work !== null && !s.work.authorized,
-      stopped: s.work && !s.work.authorized && s.work.stop !== "other" ? stoppedText(s.briefing.workArea, s.work) : null,
-    };
-  });
-  const unfinished = areas.find((a) => !a.done);
+  const setupProps = hereVisit ? { data: { setups, scopes, rows: [] }, visit: { id: hereVisit.id, jobId }, setupHref } : null;
+  const setupDone = setups.length > 0 && setups.every((s) => s.inspection !== null);
   const canCheckIn = !hereVisit && !open && isAssigned && takesFieldWork(job.status);
 
   // Live taps can wait on the phone with no signal here (offline step A).
@@ -107,46 +97,19 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
       {canCheckIn && myName && <CheckInArea firmId={firmId} jobId={jobId} />}
 
       <NoSignalBanner />
-      {hereVisit && (
+      {hereVisit && setupProps && (
         <>
           <KeepOnPhone visitId={hereVisit.id} />
+          <AfterCheckOut firmId={firmId} jobId={jobId} visitId={hereVisit.id} />
           <section className={`${styles.card} ${styles.stack}`}>
             <h2 className={styles.h2}>Today</h2>
             <p style={{ margin: 0 }}>
               Checked in at <strong><LocalTime iso={hereVisit.checkedInAt} /></strong>
             </p>
-            {areas.length === 0 ? (
-              <Flag kind="info">Morning setup not started.</Flag>
-            ) : (
-              areas.map((a) => (
-                <Link key={a.workArea} href={`${setupHref}?area=${encodeURIComponent(a.workArea)}`} className={f.rowLink}>
-                  <span className={f.toggleText}>
-                    <strong>{a.workArea}</strong>
-                    <span className={f.toggleHint}>{a.text}</span>
-                  </span>
-                  <span aria-hidden="true">›</span>
-                </Link>
-              ))
-            )}
-            {areas.flatMap((a) => (a.stopped ? [a] : [])).map((a) => (
-              <div key={a.workArea} className={styles.stack}>
-                <Flag kind="review" role="alert">
-                  <strong>{a.stopped}</strong> No work until a re-check passes.
-                </Flag>
-                <Link href={`${setupHref}?area=${encodeURIComponent(a.workArea)}&step=recheck`} className={styles.linkButton}>
-                  Fix and check again · {a.workArea}
-                </Link>
-              </div>
-            ))}
-            {areas.some((a) => a.notAuthorized && !a.stopped) && <Flag kind="review">Work isn&apos;t authorized yet in one work area.</Flag>}
+            <SetupToday {...setupProps} />
             <p className={styles.muted}>
               Log: {lines.length === 0 ? "nothing yet" : `${lines.length} ${lines.length === 1 ? "entry" : "entries"}`}
             </p>
-            {areas.length > 0 && !unfinished && (
-              <Link href={setupHref} className={`${styles.secondary} ${f.buttonLink}`}>
-                Set up another work area
-              </Link>
-            )}
           </section>
 
           <WaitingPanel />
@@ -174,7 +137,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
               </ul>
             </section>
           )}
-          <NoteForm firmId={firmId} visitId={hereVisit.id} quiet={areas.length === 0 || !!unfinished} />
+          <NoteForm firmId={firmId} visitId={hereVisit.id} quiet={!setupDone} />
           <CheckOutForm
             firmId={firmId}
             jobId={jobId}
@@ -184,14 +147,7 @@ export default async function VisitPage({ params }: PageProps<"/firms/[firmId]/j
           />
 
           <BottomBar>
-            {(areas.length === 0 || unfinished) && (
-              <Link
-                href={unfinished ? `${setupHref}?area=${encodeURIComponent(unfinished.workArea)}` : setupHref}
-                className={styles.linkButton}
-              >
-                {areas.length === 0 ? "Start morning setup" : `Continue morning setup · ${unfinished?.workArea}`}
-              </Link>
-            )}
+            <ContinueSetup {...setupProps} />
             <VisitQuickActions photoHref={`/firms/${firmId}/jobs/${jobId}/visit/photos/new`} sampleHref={`/firms/${firmId}/jobs/${jobId}/visit/samples/new`} />
           </BottomBar>
         </>

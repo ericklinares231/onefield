@@ -33,6 +33,8 @@ export function NoSignalBanner() {
     const back = async () => {
       if (done || !(await reachable())) return;
       done = true;
+      // Gone for good: morning setup's steps each draw this banner anew.
+      delete (window as unknown as { __onefieldCopyAt?: string }).__onefieldCopyAt;
       if (userId) await sendWaiting(userId);
       setFresh(true);
       router.refresh();

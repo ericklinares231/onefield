@@ -5,8 +5,6 @@
 // the manometer reading or "No manometer on site", then authorize work to
 // start (or say why not yet). Kept on the phone until the server confirms.
 
-import { useRouter } from "next/navigation";
-
 import { BottomBar } from "@/components/field-page";
 import { Flag } from "@/components/flag";
 import styles from "@/components/ui.module.css";
@@ -23,6 +21,7 @@ import { InspectionReviewCard } from "./inspection-review-card";
 import { ManometerScreen } from "./manometer-screen";
 import { FixProblem, useProblem } from "@/components/fix-problem";
 import { PartPicker } from "@/components/part-picker";
+import { useSetupDone } from "@/components/setup-link";
 
 type Saved = {
   inspectionId: string;
@@ -51,7 +50,7 @@ function upgrade(s: Saved): Saved {
 
 export function InspectionForm(props: { firmId: string; visitId: string; briefingId: string; workArea: string; briefing: BriefingAnswers; /** "Finish later" goes here. */ laterHref: string }) {
   const { firmId, visitId, briefingId, workArea } = props;
-  const router = useRouter();
+  const goOn = useSetupDone();
   const save = useFieldSave(firmId);
   const stored = useDraft<Saved>(`${visitId}:${workArea.toLowerCase()}:inspection`, () => ({
     inspectionId: crypto.randomUUID(),
@@ -73,9 +72,9 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
   const busy = save.state.status === "saving";
   const failed = save.state.status === "failed";
   const locked = busy || failed;
-  const finish = () => {
+  const finish = (result: "saved" | "waiting") => {
     stored.clear();
-    router.refresh();
+    goOn(result);
   };
 
   const items = itemsFor(props.briefing);
@@ -153,7 +152,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       workAuthorized,
       notAuthorizedReason: workAuthorized ? null : d.notYetReason,
     });
-    if (ok) finish();
+    if (ok) finish(ok);
   }
 
   const back = screen > 0 && !busy && !failed && (
@@ -288,7 +287,7 @@ export function InspectionForm(props: { firmId: string; visitId: string; briefin
       <FixProblem problem={problem} />
       <BottomBar>
         {failed && save.state.status === "failed" ? (
-          <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish())} onEdit={save.reset} />
+          <SaveStatus message={save.state.message} onRetry={() => void save.retry().then((ok) => ok && finish(ok))} onEdit={save.reset} />
         ) : stop || d.notYet ? (
           <>
             <button type="button" onClick={() => submit(false)} disabled={busy} className={styles.primary}>

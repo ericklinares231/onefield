@@ -61,4 +61,11 @@ describe("every part of a work area's setup, tappable", () => {
     expect(links.at(-1)).toMatchObject({ key: "recheck", step: "recheck", note: "Work is stopped" });
     expect(setupLinks({ briefing: true, scope: true, inspection: true }, { authorized: true, at: "", byRecheck: false })).toHaveLength(3);
   });
+  it("a part still on the phone never says Saved", async () => {
+    const { setupLinks } = await import("@/lib/checks/setup-steps");
+    const all = { briefing: true, scope: true, inspection: true };
+    const links = setupLinks(all, { authorized: true, at: "", byRecheck: false }, all);
+    expect(links.every((l) => l.notSent && l.note.includes("not sent yet") && !/saved/i.test(l.note))).toBe(true);
+    expect(setupLinks(all, null).some((l) => l.notSent)).toBe(false);
+  });
 });
